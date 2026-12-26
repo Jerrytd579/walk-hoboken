@@ -18,7 +18,7 @@ interface Walker { on: Path | null; job: 'walk' | 'run' | 'stand' | 'talk'; /** 
 interface Sitter { x: number; y: number; z: number; yaw: number; act: Act; dress: Dress; more: number; look: number; seen: number; /** Who sits across the table. */ to?: Sitter; table: boolean; seed: number }
 /** A place where people wait for something, and what they look at. */
 export interface Spot { x: number; z: number; yaw: number; many: number }
-export interface Me { x: number; y: number; z: number; yaw: number; v: number; /** On a bridge. */ deck?: boolean }
+export interface Me { walking?: boolean; x: number; y: number; z: number; yaw: number; v: number; /** On a bridge. */ deck?: boolean }
 
 const CARRY = bit('skis') | bit('board');
 const BOOTS: Partial<Record<Doing, Doing>> = { walk: 'bootWalk', stroll: 'bootStroll', sip: 'bootSip', text: 'bootText' };

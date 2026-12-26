@@ -1,7 +1,7 @@
 import { ICONS, say, type Kind } from './guide';
 import { phone } from './machine';
 import { fits, join, suggest, type Found } from './cities';
-import { READY, search, SOON, type Place, type Stop } from './places';
+import { READY, START, search, SOON, type Place, type Stop } from './places';
 import { distance, tileAt, toLocal } from './shared/geo';
 import type { World } from './world';
 import type { BigMap, MapRide } from './map';
@@ -23,11 +23,12 @@ export interface Actions {
   /** Looks for places again after it did not work. */ guide(): void;
   /** Shows or hides the name tags, and says which it is now. */ names(): boolean;
   /** Changes between the view from behind and the one from the saddle; true for the first. */ view(): boolean;
+  walk(): void;
   /** On with the jetpack, or down again. */ pack(): void;
 }
 
 /** The pictures are the ones on the buttons. On a keyboard the key itself takes their place. */
-function lessons(skiing: boolean) {
+function lessons(skiing: boolean, walking: boolean) {
   $('lessons').querySelectorAll('section').forEach(s => s.remove());
   const group = (title: string, rows: [string, string][]) => {
     const section = el('section'), list = el('ul');
@@ -49,7 +50,14 @@ function lessons(skiing: boolean) {
     phone ? ['down', 'Tap the city name to switch cities'] : ['C', 'Search all cities'],
     phone ? ['more', 'Tap Time of day in the menu'] : ['T', 'Switch between day and night'],
   ]);
-  if (skiing) group('On skis', phone ? [
+  if (walking) group('On foot', phone ? [
+    ['hold', 'Hold to walk'], ['slide', 'Slide sideways to turn'], ['fast', 'Slide up to run'], ['brake', 'Slide down to back up'],
+    ['eye', 'Drag a second finger to look around'], ['Jump', 'Tap Jump'], ['bike', 'Switch to the bike in the menu'],
+  ] : [
+    ['W A S D', 'Walk in any direction'], ['eye', 'Click to look with the mouse, or drag to look around'],
+    ['Esc', 'Release the mouse'], ['Shift', 'Run forward'], ['Space', 'Jump'], ['F', 'Get on the bike'], ['J', 'Take off'],
+  ]);
+  else if (skiing) group('On skis', phone ? [
     ['hold', 'Hold to glide'], ['slide', 'Slide left or right to carve'], ['brake', 'Slide down to brake'], ['fast', 'Slide up to tuck'], ['Jump', 'Tap Jump'], ['pack', 'Double-tap to fly uphill'],
   ] : [
     ['W', 'Glide or push on the flat'], ['A D', 'Carve left or right'], ['S', 'Brake, hold to stop'], ['Shift', 'Tuck'], ['Space', 'Jump'], ['J', 'Fly uphill'],
@@ -91,7 +99,7 @@ export class Ui {
     $('help').onmousedown = (e) => e.preventDefault();
     $('help').onclick = () => {
       if (this.busy) return;
-      lessons(this.onSkis);
+      lessons(this.onSkis, this.onFoot);
       act.opened(true); how.showModal(); $('lessons').scrollTop = 0;
     };
     $('howclose').onclick = () => how.close();
@@ -116,6 +124,7 @@ export class Ui {
     $('sound').onclick = () => this.sound(act.mute());
     $('back').onclick = () => act.reset();
     $('names').onclick = $('tags').onclick = () => { const on = act.names(); this.names(on); this.say(on ? 'Labels are on' : 'Labels are off'); };
+    $('travel').onclick = () => act.walk();
     $('seat').onclick = () => this.view(act.view());
     $('pack').onclick = () => act.pack();
     $('again').onclick = () => act.again();
@@ -139,8 +148,8 @@ export class Ui {
     };
     const lands = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return null; } })();
     const land = (c: Place) => (c.cc === 'hk' ? 'China' : (lands?.of(c.cc.toUpperCase()) ?? ''));
-    $('ready').append(...READY.map((c) => this.row(c.name, land(c), 'bike', () => this.choose(c))));
-    $('cities').append(...SOON.map((c) => this.row(c.name, land(c), 'bike', () => this.choose(c))));
+    $('ready').append(this.row(START.name, 'Terminal to Stevens', 'walk', () => this.choose(START)), ...READY.map((c) => this.row(c.name, land(c), 'bike', () => this.choose(c))));
+    $('cities').append(...SOON.filter(c => c !== START).map((c) => this.row(c.name, land(c), 'bike', () => this.choose(c))));
     const wish = $<HTMLInputElement>('addcity'), tell = () => { $('promptcity').textContent = wish.value.trim() || '<city>'; };
     // What was typed into the search is most likely the city that is missing. On a phone the keyboard would hide the steps.
     $('add').onclick = () => { wish.value = input.value.trim(); tell(); this.adding(true); if (matchMedia('(pointer: fine)').matches) wish.focus(); };
@@ -271,7 +280,7 @@ export class Ui {
   private mark() { [...$('results').querySelectorAll('.row')].forEach((b, i) => { b.classList.toggle('on', i === this.at); if (i === this.at) b.scrollIntoView({ block: 'nearest' }); }); }
 
   city(p: Place) {
-    document.title = `${p.name} by bike · Jetpack City`;
+    document.title = p.name === START.name ? 'Walk Hoboken · Terminal to Stevens' : `${p.name} · Jetpack City`;
     $('title').textContent = $('cityname').textContent = p.name;
     $('guidename').textContent = `Landmarks in ${p.name}`;
     this.guide(false);
@@ -309,6 +318,17 @@ export class Ui {
   }
   riding(on: boolean) { if (!on) { this.big?.close(true); this.how.close(); } else $('note').classList.remove('on'); document.body.classList.toggle('riding', on); }
   names(on: boolean) { $('names').setAttribute('aria-pressed', String(on)); $('tags').setAttribute('aria-checked', String(on)); }
+  private onFoot = false;
+  walking(on: boolean) {
+    if (this.onFoot === on) return;
+    this.onFoot = on;
+    document.body.classList.toggle('walking', on);
+    $('view').setAttribute('aria-label', on ? 'Walking in first person' : 'Exploring the city');
+    swap('travel', on ? 'bike' : 'walk');
+    $('travel').dataset.tip = on ? 'Ride a bike' : 'Walk';
+    $('travel').setAttribute('aria-label', $('travel').dataset.tip!);
+    if (!this.onSkis) document.querySelector<HTMLElement>('[data-hold="hop"]')!.textContent = on ? 'Jump' : 'Hop';
+  }
   private onSkis = false;
   skiing(on: boolean, outside: boolean) {
     if (on === this.onSkis) return;

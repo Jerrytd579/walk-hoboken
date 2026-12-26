@@ -10,7 +10,7 @@ import { bodiesOf, clearingsOf, floorsOf, frontagesOf, Landmarks, landmarksNear,
 import { blend, say, sightsNear, type Kind } from './guide';
 import { Labels, type Pin } from './labels';
 import { countCity, countVisit } from './count';
-import { CITIES, HOME, readHash, stopsNear, stopsOf, writeHash, type Place, type Stop } from './places';
+import { CITIES, START, inHoboken, readHash, stopsNear, stopsOf, writeHash, type Place, type Stop } from './places';
 import { inSteamboat } from './shared/region';
 import { Flurries, capLandmark } from './scene/snow';
 import { Rider, type Input } from './rider';
@@ -106,17 +106,18 @@ const ui = new Ui({
   mute: () => { sound.mute(); return sound.muted; },
   share: () => { const u = new URL(location.href); if (city) u.hash = writeHash(spot(city)); return u.href; },
   reset,
-  opened: (open) => { if (open) letGo(); },
+  opened: (open) => { if (open) { releaseMouse(); letGo(); } },
   firstMap: () => tips.firstMap(),
-  again: () => void load(readHash(location.hash) ?? HOME),
+  again: () => void load(readHash(location.hash) ?? START),
   here: () => { if (!city) return null; const [lat, lon] = toLatLon(city.world.origin, rider.x, rider.z); return { lat, lon, miles: city.world.region.mph }; },
   guide: () => void findPlaces(asked()),
-  view: () => { seat(!rider.outside); return rider.outside; },
+  view: () => { if (!rider.walking) seat(!rider.outside); return rider.outside; },
+  walk: changeTravel,
   pack,
   names: () => { labels.on = !labels.on; try { localStorage.setItem('names', labels.on ? '1' : '0'); } catch { /* not allowed here */ } return labels.on; },
 });
 /** The city on show, or the one that could not be shown. */
-function asked(): Place { return city?.place ?? readHash(location.hash) ?? HOME; }
+function asked(): Place { return city?.place ?? readHash(location.hash) ?? START; }
 /** The very spot where the rider is now, up on a bridge or below it. */
 function spot({ place, world: w }: City): Place {
   const { x, y, z, yaw } = rider, [lat, lon] = toLatLon(w.origin, x, z), f = w.floor(x, z, Infinity);
@@ -245,11 +246,15 @@ function closeCity() {
 const passed = (name: string) => performance.mark(`city: ${name}`);
 async function load({ result, aim, ...place }: Place) {
   const wasAlpine = city?.world.region.alpine;
+  releaseMouse(); letGo();
+  if (!city || inHoboken(place) !== inHoboken(city.place) || (place.lat === START.lat && place.lon === START.lon)) {
+    rider.onFoot = inHoboken(place);
+  }
   closeCity();
   const turn = turnOfCity, began = performance.now();
   passed('asked for'); stage('fetching the map');
   mode = 'loading';
-  ui.riding(false); ui.city(place); ui.cover(true, 'Looking up the streets…');
+  ui.riding(false); ui.city(place); ui.walking(rider.walking); ui.cover(true, 'Looking up the streets…');
   // A page that has been open for a while may be an old one: see index.html.
   if (turn > 1) dispatchEvent(new Event('city:asked'));
   labels.clear(); pins = [];
@@ -410,6 +415,7 @@ async function load({ result, aim, ...place }: Place) {
     soon(2000, () => { if (turn === turnOfCity) countCity(place); });
     if (phone && !calm.matches) ui.say('Tap to skip', 2.6);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) land();
+    else if (rider.walking) fly = 0.67;
   } catch (e) {
     if (turn !== turnOfCity) return;
     console.error(e);
@@ -459,7 +465,7 @@ function stand(w: World, x: number, z: number, look?: number, see = false, stop:
 let focus: Spot | undefined;
 let wide = 0;
 function arrive(c: City, at: Spot) {
-  at = opening(c.world, at);
+  if (!rider.walking) at = opening(c.world, at);
   focus = at;
   labels.clear();
   areaWait = 0;
@@ -522,6 +528,7 @@ async function jump(s: Stop) {
 /** On with the jetpack and up, or straight down onto whatever is below. */
 async function pack() {
   if (!city || mode !== 'riding' || rider.keen) return;
+  releaseMouse();
   const w = city.world, f = rider.flight;
   if (!f.on) {
     if (rider.tunnel === 'covered') { ui.say('Ride out of the tunnel to take off.', 2); return; }
@@ -544,9 +551,22 @@ async function pack() {
   ui.say('Coming down…', clamp(f.high / 22, 0.7, 2.4));
 }
 /** Feet back on the ground. */
-function landed() { ui.flying(false); ui.keys(rider.skiing || rider.ridden < 60); if (rider.skiing) sound.snow(2); else sound.clack(); }
+function landed() { ui.flying(false); ui.walking(rider.walking); ui.keys(rider.skiing || rider.ridden < 60); if (rider.skiing) sound.snow(2); else if (!rider.walking) sound.clack(); }
 let aloft = 0;
 const tips = new Tips($('tip'));
+
+function changeTravel() {
+  if (!city || mode !== 'riding' || rider.keen || rider.skiing) return;
+  if (rider.flight.on || rider.air) { ui.say('Land first to change how you travel.'); return; }
+  releaseMouse(); letGo();
+  const yaw = rider.yaw + rider.look.yaw;
+  rider.onFoot = !rider.walking;
+  const at = { x: rider.x, z: rider.z, yaw, look: yaw, level: rider.y, feet: rider.roof ? rider.y : undefined };
+  arrive(city, at);
+  rider.show(true);
+  ui.walking(rider.walking); ui.view(rider.outside); ui.keys(true);
+  ui.say(rider.walking ? 'On foot' : 'On the bike', 1.4);
+}
 
 function reset() {
   if (!city || mode !== 'riding') return;
@@ -559,7 +579,16 @@ function reset() {
 const held = new Set<string>(), touch = { up: false, down: false };
 let drag: { id: number; x: number; y: number } | null = null, looked = 0;
 /** Turns the head by so many points of a finger or a mouse. */
-function lookBy(dx: number, dy: number) { rider.look.yaw = rider.outside && rider.mounted ? rider.look.yaw + dx * -0.0042 : clamp(rider.look.yaw + dx * -0.0034, -2.7, 2.7); rider.look.pitch = clamp(rider.look.pitch + dy * 0.0028, -1.1, 1.1); looked = 1.6; }
+function lookBy(dx: number, dy: number) {
+  if (rider.walking) {
+    rider.yaw += dx * 0.0028;
+    rider.look.pitch = clamp(rider.look.pitch - dy * 0.0028, -1.42, 1.42);
+    rider.gazing = false;
+    return;
+  }
+  rider.look.yaw = rider.outside && rider.mounted ? rider.look.yaw + dx * -0.0042 : clamp(rider.look.yaw + dx * -0.0034, -2.7, 2.7);
+  rider.look.pitch = clamp(rider.look.pitch + dy * 0.0028, -1.1, 1.1); looked = 1.6;
+}
 /** On the way down to a street with the jetpack. */
 const landing = () => rider.flight.on && !!rider.flight.home;
 /** On a phone. A double tap does what the jetpack's button does, except on the way down, where it would only be a mistake. */
@@ -577,22 +606,23 @@ function listen() {
 for (const event of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(event, listen, { capture: true, passive: true });
 let hopped = false;
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (ui.open) ui.toggle(false); else ui.guide(false); return; }
+  if (e.key === 'Escape') { releaseMouse(); if (ui.open) ui.toggle(false); else ui.guide(false); return; }
   // While Cmd is down a Mac never says that another key was let go, so nothing may stay pressed.
   if (e.metaKey || e.ctrlKey || e.altKey) held.clear();
-  if (ui.open || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  if (ui.open || ui.helping || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   // Keep the steering keys together. Shortcuts follow the letters on the keyboard.
   const move = /^Key[WASDQEX]$/.test(e.code);
   const c = move ? e.code : e.key === '/' ? 'Slash' : /^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code;
   // Nobody rides behind the large map. Only the cities, the landmarks and the sound still listen.
   if (ui.mapped && !/^Key[CLMP]$/.test(c)) return;
   if (/Space|Enter/.test(c) && (e.target as Element).closest?.('button, a')) return; // that key presses the button
-  if (move || /^(Arrow|Space$|Slash$|Key[BRTNVJMCLP]$)/.test(c)) e.preventDefault(); // also before a repeat starts Firefox's Quick Find
+  if (move || /^(Arrow|Space$|Slash$|Key[BFRTNVJMCLP]$)/.test(c)) e.preventDefault(); // also before a repeat starts Firefox's Quick Find
   if (e.repeat) return;
   held.add(e.code);
   if (mode === 'flying' && fly > 0.05 && /Space|Enter|KeyW|ArrowUp/.test(c)) fly = Math.max(fly, 0.8);
   if (c === 'Space' && mode === 'riding') hopped = true;
-  if (c === 'KeyB' && !rider.skiing) sound.bell();
+  if (c === 'KeyB' && !rider.skiing && !rider.walking) sound.bell();
+  if (c === 'KeyF') changeTravel();
   if (c === 'KeyR') reset();
   if (c === 'KeyT') $('light').click();
   if (c === 'KeyN') $('names').click();
@@ -600,18 +630,40 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyJ') $('pack').click();
   if (c === 'KeyM') { sound.mute(); ui.sound(sound.muted); }
   if (c === 'KeyC' || c === 'Slash') ui.toggle(true);
-  if ((c === 'KeyL' || c === 'KeyP') && mode === 'riding') $('see').click();
+  if ((c === 'KeyL' || c === 'KeyP') && mode === 'riding') { releaseMouse(); $('see').click(); }
 });
 addEventListener('keyup', (e) => held.delete(e.code));
-const letGo = () => { held.clear(); drag = null; thumb.clear(); Object.assign(touch, { up: false, down: false }); for (const b of document.querySelectorAll('[data-hold]')) b.classList.remove('on'); };
+const letGo = () => { held.clear(); hopped = false; drag = null; thumb.clear(); Object.assign(touch, { up: false, down: false }); for (const b of document.querySelectorAll('[data-hold]')) b.classList.remove('on'); };
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); sound.sleep(document.hidden); });
 // A click on the bar must not leave the keyboard there, or the space bar would press the button again instead of hopping.
 $('bar').addEventListener('mousedown', (e) => e.preventDefault());
 const view = renderer.domElement;
+function releaseMouse() { if (document.pointerLockElement === view) document.exitPointerLock(); }
+document.addEventListener('pointerlockchange', () => {
+  drag = null;
+  document.body.classList.toggle('looking', document.pointerLockElement === view);
+  if (!document.pointerLockElement) letGo();
+});
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement === view && rider.walking && mode === 'riding' && !ui.busy) lookBy(e.movementX, e.movementY);
+});
+view.addEventListener('click', (e) => {
+  if (phone || !rider.walking || mode !== 'riding' || document.pointerLockElement || e.button !== 0 || dragged) return;
+  if (ui.shut()) return;
+  // Dragging still works in embeds and browsers that withhold pointer lock.
+  try { view.requestPointerLock?.()?.catch(() => ui.say('Drag to look around.')); } catch { ui.say('Drag to look around.'); }
+});
+let dragged = false;
+view.addEventListener('pointerdown', () => { dragged = false; });
 if (phone) thumb.listen(view);
 view.addEventListener('pointerdown', (e) => { view.focus(); if (phone) { if (ui.shut()) thumb.clear(); /* that touch was for closing */ if (mode === 'flying' && fly > 0.02) fly = Math.max(fly, 0.8); } if (phone && e.pointerType !== 'mouse') return; if (e.pointerType === 'mouse' || e.clientY < innerHeight * 0.5) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; view.setPointerCapture(e.pointerId); } });
-view.addEventListener('pointermove', (e) => { if (drag?.id !== e.pointerId) return; lookBy(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; });
+view.addEventListener('pointermove', (e) => {
+  if (drag?.id !== e.pointerId || document.pointerLockElement) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  dragged ||= !!(dx || dy);
+  lookBy(dx, dy); drag.x = e.clientX; drag.y = e.clientY;
+});
 for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => { if (drag?.id === (e as PointerEvent).pointerId) drag = null; });
 for (const b of document.querySelectorAll<HTMLElement>('[data-hold]')) {
   const set = (on: boolean) => { const w = b.dataset.hold; if (w === 'hop') hopped ||= on && mode === 'riding'; else touch[w as 'up' | 'down'] = on; b.classList.toggle('on', on); };
@@ -627,6 +679,12 @@ function input(): Input {
   hopped = false;
   // On the way down to a street only the button for up stops it. A thumb that has just tapped still lies on the glass.
   const air = rider.flight.on, home = landing(), grip = home ? { go: 0, brake: 0, turn: 0 } : thumb.read(performance.now() / 1000, air ? rider.flight.speed : rider.v);
+  if (rider.walking) return {
+    hop, go: on('KeyW', 'ArrowUp') ? 1 : grip.go, brake: on('KeyS', 'ArrowDown') ? 1 : grip.brake,
+    strafe: Number(on('KeyD')) - Number(on('KeyA')),
+    turn: clamp(Number(on('ArrowRight')) - Number(on('ArrowLeft')) + grip.turn, -1, 1),
+    sprint: on('ShiftLeft', 'ShiftRight') || thumb.tuck,
+  };
   return { hop, up: on('Space', 'KeyE') || touch.up, down: on('KeyQ', 'KeyX') || (touch.down && !home), go: on('KeyW', 'ArrowUp') ? 1 : grip.go, brake: on('KeyS', 'ArrowDown') ? 1 : air ? 0 : grip.brake, turn: clamp((on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0) + grip.turn, -1, 1), sprint: on('ShiftLeft', 'ShiftRight') || (rider.skiing && thumb.tuck), thumb: phone };
 }
 
@@ -796,16 +854,17 @@ function step(dt: number, real: number) {
       rush += (wide - rush) * Math.min(1, dt * 2.2);
       if (f.on ? aloft > 45 : rider.skiing ? rider.skis.distance > 180 : rider.ridden > 90) ui.keys(false);
       // In the air the view stays where it was turned to, until the flight goes on.
-      if (!drag && !thumb.looking && !rider.gazing && (looked -= dt) < 0 && (!f.on || (i.go && f.speed > 4))) admire(dt);
+      if (!rider.walking && !drag && !thumb.looking && !rider.gazing && (looked -= dt) < 0 && (!f.on || (i.go && f.speed > 4))) admire(dt);
       if (rider.bump > 1.5 && wasBump <= 1.5) rider.skiing ? sound.snow(rider.bump) : sound.thud(rider.bump);
       wasBump = rider.bump;
       if (rider.knock > 0.8) rider.skiing ? sound.snow(rider.knock) : sound.thud(rider.knock * 1.4, rider.hard);
     }
     if (Math.abs(camera.fov - fov()) > 0.02) for (const o of [camera, farCamera]) { o.fov = fov(); o.updateProjectionMatrix(); }
     ui.skiing(rider.skiing, rider.outside);
+    ui.walking(rider.walking);
     const m = rider.manner;
-    sound.update(dt, noise = { skiing: rider.skiing, edge: Math.min(1, rider.skis.spray + .35 * Math.abs(rider.skis.lean)), v: rider.flight.on ? Math.hypot(rider.v, rider.flight.vy) : rider.v, push: m.ride.push, pace: m.pace, phase: rider.phase, brake: m.ride.brake, effort: m.effort, air: rider.air, surface: rider.surface, wet: c.flakes ? 0 : shared.wet.value, night: shared.night.value, sea: shore(c.world, dt), busy: c.life.traffic, flying: mode === 'flying', outside: rider.out > 0.5, jet: rider.flight.on ? rider.flight.thrust : -1, high: rider.flight.on ? rider.flight.over : rider.roof ? rider.y - c.world.land(rider.x, rider.z) : 0 });
-    tips.update(Math.min(real, 0.3), mode === 'riding' && !ui.busy && !landing(), rider.flight.on, rider.skiing);
+    sound.update(dt, noise = { walking: rider.walking, footfall: rider.walking && rider.walk.footfall && mode === 'riding', skiing: rider.skiing, edge: Math.min(1, rider.skis.spray + .35 * Math.abs(rider.skis.lean)), v: rider.flight.on ? Math.hypot(rider.v, rider.flight.vy) : rider.v, push: m.ride.push, pace: m.pace, phase: rider.phase, brake: m.ride.brake, effort: rider.walking ? rider.v / 5.5 : m.effort, air: rider.air, surface: rider.surface, wet: c.flakes ? 0 : shared.wet.value, night: shared.night.value, sea: shore(c.world, dt), busy: c.life.traffic, flying: mode === 'flying', outside: rider.out > 0.5, jet: rider.flight.on ? rider.flight.thrust : -1, high: rider.flight.on ? rider.flight.over : rider.roof ? rider.y - c.world.land(rider.x, rider.z) : 0 });
+    tips.update(Math.min(real, 0.3), mode === 'riding' && !ui.busy && !landing() && !rider.walking, rider.flight.on, rider.skiing);
     c.world.update(rider.x, rider.z, { camera, ...(rider.flight.on ? { flight: rider.flight } : { rider }) });
     c.world.grow(dt);
     if (c.world.blend) c.world.blend = mode === 'riding' ? Math.max(0, c.world.blend - dt) : 0;
@@ -917,13 +976,13 @@ function showHud(c: City) {
   else if (here) ui.hud(here, area || town, speed, unit);
   else if (up > 60) ui.hud(area || town, area && area !== town && town !== 'Somewhere' ? town : '', speed, unit);
   else ui.hud(street, [cross ? `at ${cross}` : near && `near ${near}`, area || town].filter(Boolean).join(', '), speed, unit);
-  rider.screenText(speed, unit);
+  if (!rider.walking) rider.screenText(speed, unit);
   ui.drawMap(w, rider.x, rider.z, rider.yaw);
 }
 
 // A new version of the page is not a death of the old one: see machine.ts.
 addEventListener('city:leave', () => { stage(''); closeCity(); });
-addEventListener('hashchange', () => { dropped = false; const p = location.hash.length > 1 ? readHash(location.hash) : HOME; if (p) void load(p); });
+addEventListener('hashchange', () => { dropped = false; const p = location.hash.length > 1 ? readHash(location.hash) : START; if (p) void load(p); });
 size();
 ui.lightName(LIGHTS[0].name);
 ui.machine(tells(), eased, less, () => { anew(); location.reload(); });
@@ -931,7 +990,7 @@ ui.machine(tells(), eased, less, () => { anew(); location.reload(); });
 if ('rideRobot' in window && typeof window.rideRobot === 'function') window.rideRobot({ World, Cells, WHEELS, Ray: THREE.Ray, pack });
 dispatchEvent(new Event('city:started'));
 countVisit();
-if (stuck) { stage(''); ui.city(asked()); stopped('The page has stopped twice, even with the least detail. Close other tabs and apps, then try again.', () => void load(asked())); } else void load(readHash(location.hash) ?? HOME);
+if (stuck) { stage(''); ui.city(asked()); stopped('The page has stopped twice, even with the least detail. Close other tabs and apps, then try again.', () => void load(asked())); } else void load(readHash(location.hash) ?? START);
 requestAnimationFrame(frame);
 
 // For the checks in test/ride.mjs.

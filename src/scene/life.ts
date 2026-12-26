@@ -53,7 +53,8 @@ export class Life {
     // Whoever rides a bike belongs to the traffic, but is drawn with all the other people.
     const { crowd } = this.walkers; this.eye.look(camera); crowd.begin(); this.wheels.begin(); this.wake.begin();
     // Snow throws back so much light that a weak lamp is enough.
-    bridge.y = me.deck && me.y > this.streets.world.land(me.x, me.z) + 3 ? me.y : NaN; beams.length = 0; beams.push(me.x, me.z, me.yaw, shared.snow.value ? -0.42 : -1.6);
+    bridge.y = me.deck && me.y > this.streets.world.land(me.x, me.z) + 3 ? me.y : NaN; beams.length = 0;
+    if (!me.walking) beams.push(me.x, me.z, me.yaw, shared.snow.value ? -0.42 : -1.6);
     this.cars.update(dt, me, (fn) => this.walkers.crossing(fn)); this.stream?.update(dt, me); this.props.fleet.show();
     this.walkers.update(dt, me, this.busy); for (const b of this.streets.world.bystanders) b.show?.(dt, this.walkers, me); this.transit.hired(this.wheels);
     crowd.done(); this.wheels.done(); this.wake.done(); this.wild?.update(dt, me, shared.night.value > 0.5);

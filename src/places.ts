@@ -29,6 +29,10 @@ const existing: Place[] = [
 
 export const FOLDERS = readCities(existing, import.meta.glob<{ default: City }>('../cities/*/city.ts', { eager: true }));
 const added = [...FOLDERS.values()];
+/** Default of the walking fork. Keep the original Seattle home and its district preloads separate. */
+export const START = FOLDERS.get('hoboken')!.start;
+export const inHoboken = (p: Pick<Place, 'lat' | 'lon'>) =>
+  p.lat >= 40.7339 && p.lat <= 40.757 && p.lon >= -74.041 && p.lon <= -74.0215;
 export const READY: Place[] = [HOME, ...added.filter((c) => c.state === 'ready').map((c) => c.start)];
 /** The menu promises only what is really next. The others stay in the search, with their good corner and their places to see. */
 const NEXT = ['New York'];

@@ -2,11 +2,11 @@
 import { begin } from './crew';
 import { districts } from './landmarks/districts';
 import { stuck } from './machine';
-import { HOME, readHash } from './places';
+import { HOME, START, readHash } from './places';
 
-const place = readHash(location.hash) ?? HOME;
+const place = readHash(location.hash) ?? START;
 if (!stuck) {
   begin(place);
   // Warm the module cache. The deadline for using these files still starts in landmarksNear.
-  if (place === HOME) void Promise.allSettled(districts.map((f) => f.load()));
+  if (place.name === HOME.name) void Promise.allSettled(districts.map((f) => f.load()));
 }
