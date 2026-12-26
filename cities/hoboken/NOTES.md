@@ -4,6 +4,8 @@
 
 - © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, ODbL 1.0. Street geometry, building outlines and sight locations from https://overpass-api.de/api/interpreter. The first survey used 40.7324,-74.0452 to 40.7573,-74.0214 on 26 December 2026.
 - U.S. Geological Survey, The National Map, https://basemap.nationalmap.gov, public domain. Aerial reference for the terminal plaza and street junctions.
+- Meta and World Resources Institute, High Resolution Canopy Height Maps v2, https://registry.opendata.aws/dataforgood-fb-forestsv2/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Source imagery for CHM © 2016 Vantor. The tree layer estimates 7,345 crowns from canopy height along the route and in the surrounding blocks. Retrieved 26 December 2026.
+- Street widths, paving, cycle lanes and tagged wall finishes in the processed street and building layers come from the OpenStreetMap survey above. The map tables are offered under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/.
 
 ## First walk
 
