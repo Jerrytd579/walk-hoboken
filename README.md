@@ -1,95 +1,78 @@
-# Jetpack City
+# Walk Hoboken
 
-Ride a bike or fly a jetpack through a real city, right in your browser. Start in Seattle, or search for any other city or address and ride there. Nothing to install, no account. It works on computers and phones, and looks best on a computer.
+A first-person walk from **Hoboken Terminal to Stevens Institute of Technology**. Follow the route up Washington Street, look around campus, or take a detour to the Hudson waterfront.
 
-**[Start riding in Seattle](https://jetpackcity.com)** &nbsp;·&nbsp; **[Add your own city](#add-your-own-city)**
+[Run locally](#run-locally) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
 
-https://github.com/user-attachments/assets/680404b1-f46d-4607-a99d-ca63190c331c
+![The illuminated clock tower and waiting room reflected in the wet plaza at Hoboken Terminal](docs/hoboken/terminal.jpg)
 
-## Add your own city
+**Built on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city) by [@dannomayernotabot](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, a guided route through Hoboken and custom local landmarks.
 
-**Give one prompt to your AI agent. It does all the work.** We expect nothing else from you. No coding, no design.
+## The first walk
 
-1. **Copy this prompt** and replace `<city>` with the city, region and country.
+Step out of the terminal and follow the teal line along Hudson Place. Turn onto Hudson Street, take Newark Street to Washington Street, and head north past City Hall. At 5th Street, turn toward Stevens. The walk is about **0.7 miles**.
 
-   ```text
-   Add <city>. Clone https://github.com/dannomayernotabot/jetpack-city and follow cities/README.md, setup included.
-   Check sights and ordinary streets against real photos and open data, and keep fixing until two fresh rounds find no obvious flaws.
-   Do all the work yourself. Ask me only for a sign-in or my OK, then open a pull request.
-   ```
-
-2. **Paste it into any AI coding agent** on your computer: Codex, Cursor, Claude Code, Gemini CLI, GitHub Copilot or any other. A plain chat can’t do it.
-
-**That’s it, you’re done.** Your agent builds and tests the city, shows you pictures, asks for your OK and sends it to us through GitHub. No GitHub account? Your agent shows you where to make a free one. We review the city, then it joins the menu.
-
-### Why we need your help
-
-You can already ride in any city, but only a few feel like the real place. We want to add many more over time. That’s a lot of work, even for an AI agent. It has to learn what the place is known for, model the landmarks, ride around and fix whatever looks wrong. All of that uses up tokens, the units AI use is measured in, and ours aren’t unlimited.
-
-So if you have tokens to spare, give them to a city you love.
-
-## Where you can ride
-
-| Seattle | Steamboat Springs, Colorado |
+| From the terminal to campus | North on Washington Street |
 | --- | --- |
-| ![The Space Needle, downtown Seattle and Mount Rainier from Kerry Park](docs/kerry-park.jpg) | ![Snow on Ninth Street in Steamboat Springs, with Howelsen Hill at its end](docs/steamboat-springs.jpg) |
-| Where most of our work goes: Pike Place Market, the Space Needle, a football game at Lumen Field, the Ballard Locks and more. | Downtown, the ski hills and the hot springs. [Find your way around](docs/steamboat-springs.md). |
+| ![The route map shows the turns from the station to Stevens](docs/hoboken/route.jpg) | ![First-person view of Washington Street with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
 
-New York and Detroit have early versions. Everywhere else, the game builds the streets, hills and buildings from open map data while you ride.
+Open the round map to see the whole route. If you wander off, the guide points back to the nearest part of the walk. The **Landmarks** menu also lets you jump to places like Church Square Park, Hoboken Public Library and Pier A Park.
 
-## Riding
+## Campus tour plans
 
-| Key | What it does |
-| --- | --- |
-| `W` `A` `S` `D` or arrows | Pedal, steer, brake |
-| `Shift` | Sprint |
-| `Space` | Hop |
-| `J` | Jetpack on, and again to come straight down onto whatever is below: a street, a field, a roof. `Space` climbs, `Q` sinks, `Shift` flies faster |
-| `L` | List of landmarks. Pick one to go there |
-| `T` | Day or night |
-| `V` | See the rider, or ride from the saddle |
-| `C` | Ride in another city |
-| `N` `B` `M` `R` | Labels, bell, sound, back to the street |
-| Drag | Look around |
+For a student catching the PATH to Hoboken for the first time, recognizing the turn onto 5th Street can be as useful as knowing the address. The long-term goal is a virtual campus tour that connects Stevens buildings with the places students use around town.
 
-**On a phone,** hold a finger on the screen to pedal, and slide it to steer. A second finger looks around. Double-tap to fly, and again to come down. In the air, hold **Up** to climb. The longer you hold the screen, the faster you fly. Everything else is behind the menu button.
+Three features are planned for that tour.
 
-Click or tap the round map to open a large one. Search it for a place or an address, or pick any point to drop in right there.
+- **Find a building.** Recognize lecture halls, residence halls and the library from the street, then see which entrance to look for.
+- **Explore student life.** Discover study spots, places to eat, grocery stores, parks and transit stops along the way.
+- **Choose a tour.** Follow a campus highlights walk, a commuter route or a loop through downtown Hoboken.
 
-The link button copies a link to where you are.
+This is an independent prototype. Many façades and storefronts are generated from map data. Routes, building entrances and accessibility details still need on-site verification.
 
-## Run it yourself
+## Run locally
 
-You need [Node.js](https://nodejs.org/) 22.12 or newer.
+Use [Node.js 24](https://nodejs.org/), a WebGL 2 browser and an internet connection for map tiles.
 
 ```sh
-git clone https://github.com/dannomayernotabot/jetpack-city.git
+git clone https://github.com/Jerrytd579/jetpack-city.git
 cd jetpack-city
-npm install
+npm ci
 npm run dev
 ```
 
-[How it works](docs/how-it-works.md) explains how a city is built from open data, what is real and what is made up.
+Open the local URL printed by Vite. The simulator starts on foot at Hoboken Terminal. The first load can take longer while the browser compiles shaders.
 
-## If something goes wrong
+## Walking controls
 
-- **It does not start.** Use an up-to-date browser. The game needs WebGL 2. If it says so, turn on graphics acceleration in your browser’s settings or try another browser.
-- **The page stops on a phone.** Close other tabs and apps, then open it again. It starts with less detail after that.
-- **The city does not load.** The map comes from free public servers that are sometimes busy. Wait a moment and press **Try again**.
-- **You found a mistake.** [Open an issue](https://github.com/dannomayernotabot/jetpack-city/issues/new) and paste what the link button copies, so that we see the same spot. Wrong streets and missing houses are best fixed in [OpenStreetMap](https://www.openstreetmap.org/).
-- **You want a city but can’t add it yourself.** [Request it here](https://github.com/dannomayernotabot/jetpack-city/issues/new?template=city.yml).
+| Action | Control |
+| --- | --- |
+| Walk or sidestep | `W` `A` `S` `D` |
+| Look around | Drag, or click to capture the mouse and press `Esc` to release it |
+| Turn with the keyboard | `←` `→` |
+| Run forward | `Shift` + `W` |
+| Jump | `Space` |
+| Restart at Hoboken Terminal | `R` while on foot in Hoboken |
+| Open landmarks | `L` |
+| Switch day and night | `T` |
+| Switch between walking and cycling | `F` |
+| Take off or land with the jetpack | `J` |
 
-## Privacy
+On a phone, hold to walk, slide sideways to turn, and slide up to run. Tap the round map for a larger view.
 
-This site sets no cookies and shows no ads. It counts visits with [GoatCounter](https://www.goatcounter.com/help/privacy), so its author sees daily totals: how many people came, from which site and country, with which browser and screen size, and which cities they opened. A place that isn't in our city menu is only counted as "Another place". Where you ride in a city and what you search for are never part of the count. GoatCounter keeps your IP address in memory for up to eight hours, so that it counts you only once, and never stores it. A copy of the game on another address counts nothing.
+## How it works
 
-Your browser keeps a few small notes for your next visit: your choices for sound, labels and view, and which hints you no longer need. A phone also notes how the last start went, so that the game can show less if the phone ran out of memory. These notes never leave your device.
+The simulator uses TypeScript, Three.js and Vite. [Hoboken’s route and stops](cities/hoboken/city.ts) use geographic coordinates. The [walking controller](src/walk.ts) handles movement, curbs, collisions and jumping. The [route guide](src/walk-route.ts) projects your position onto the path to calculate the next turn and distance remaining.
 
-The pages are hosted by GitHub Pages, and your browser talks directly to the services listed below. All of them see your IP address. The map services also see which parts of the map you load. The search service, Photon, sees what you type or the coordinates you enter. If you search on the large map, it also sees roughly where you are in the city. When we have no list of landmarks for a city, your browser also asks Wikipedia for the sights around you, so Wikipedia sees which area you are in.
+The [city notes](cities/hoboken/NOTES.md) document the map survey and architectural references. The [original engine guide](docs/how-it-works.md) explains how streets, terrain and buildings are generated. Run `npm test` for the test suite and `npm run build` for a production build in `dist/`.
 
-## Data and thanks
+## Credits and data
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The idea comes from [bikearoundnyc.com](https://bikearoundnyc.com) and [ridearoundsf.com](https://ridearoundsf.com). Go ride those too. This project shares no code or art with them.
+- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city) © 2026 dannomayernotabot, released under the [MIT license](LICENSE). The original project also credits [Bike Around NYC](https://bikearoundnyc.com) and [Ride Around SF](https://ridearoundsf.com) as inspiration.
+- [Hoboken adaptation](https://github.com/Jerrytd579/jetpack-city) by [@Jerrytd579](https://github.com/Jerrytd579). Screenshots on this page show the simulator.
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [Hoboken sources](cities/hoboken/NOTES.md#sources) for local imagery, canopy data and credits.
+
+The browser requests map data directly from third-party services and saves preferences on your device. Location searches go to Photon. The original project's visit counter is restricted to its own hosts.
 
 <details>
 <summary>All sources and their licenses</summary>
