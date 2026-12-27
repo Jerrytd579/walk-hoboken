@@ -35,6 +35,13 @@
 - ajay_suresh, https://commons.wikimedia.org/wiki/File:University_Center_Complex_-_Stevens_Institute_of_Technology_(55190363817).jpg, CC BY 4.0. University Center Complex from the river.
 - USGS, The National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer, public domain. The aerial view helped check the arrangement of campus roofs. Later construction follows the newer photos above.
 
+- EvanSheppard, https://commons.wikimedia.org/wiki/File:Stevens_Lawns,_October_2023.jpg, CC0. Howe Center and lawn seen from the paths near the library.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Howe_Center_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Howe's concrete piers, dark cladding, windows and entrance canopy.
+- SirHaydn 314, https://commons.wikimedia.org/wiki/File:Anchor_of_the_SS_Stevens_on_Stevens_Institute_of_Technology_Campus_September_2025.jpg, CC0. Memorial anchor, its chain and planting bed.
+
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:S.C._Williams_Library_-_Stevens_Institute_of_Technology_(55191655540).jpg, CC BY 4.0. Williams Library's brick walls, sheltered entrance and east arcade.
+- Sharkface217, https://commons.wikimedia.org/wiki/File:Campus_of_Stevens_Institute_of_Technology,_with_Palmer_Hall_on_the_left_and_the_Samuel_C._Williams_Library_on_the_right.JPG, Public domain. North wall of the library and the path to Palmer Hall.
+
 All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -63,6 +70,8 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 - Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.
 - Walker Gymnasium follows way 158973822. Walk up the steps to the arched entrance or around the oval track wing.
 - The University Center Complex uses the footprints of South Hall (1022643736), Harries Hall (1022643735), the connecting bridge (1038144848) and the pavilion (1104580197). The lawn view looks southeast through the gap between the towers. The lower floors follow the simulated hillside.
+- The Wesley J. Howe Center uses way 26974143 and its separately mapped tower, podium and entry canopy (735409876, 735409877, 744680940). The S.S. Stevens anchor stands on the lawn at node 13016208878.
+- Samuel C. Williams Library (26974141) has an open arcade and a separate collision shape for each support. The campus lawn stop looks across the anchor toward Howe, with the library behind the viewer.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing

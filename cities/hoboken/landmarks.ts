@@ -78,7 +78,7 @@ function word(f: Wall, text: string, x: number, y: number, z: number, h: number,
       const dx = (a - c) * h * 0.31, dy = (b - d) * h * 0.25;
       f(ink === undefined ? 'lamp' : 'paint', ink ?? 0xe6c180, x + (vertical ? 0 : offset * h * 0.94) + (2 - a - c) * h * 0.155,
         y + (vertical ? offset * h * 1.51 : 0) + (4 - b - d) * h * 0.125, z,
-        Math.hypot(dx, dy) + h * 0.069, h * 0.105, 0.065, Math.atan2(dy, dx));
+        Math.hypot(dx, dy) + h * 0.069, h * 0.105, Math.min(0.065, h * 0.14), Math.atan2(dy, dx));
     }
   }
 }
@@ -918,6 +918,149 @@ function universityCenter() {
   return b.build();
 }
 
+// The tower sits on the north side of a lower, dark metal-clad podium.
+// Recess the glazing behind the pale piers. The blind end bays conceal the plant.
+const howeTower: P2[] = [[-12.3, 2.45], [13.85, 2.45], [13.85, 4.5], [12.25, 4.5],
+  [12.25, 9.35], [20.35, 9.35], [20.35, 24.35], [11.75, 24.35], [11.75, 27.35],
+  [-3.4, 27.35], [-3.4, 24.15], [-12.3, 24.15]];
+const howePodium: P2[] = [[-20.35, -27.35], [13.85, -27.35], [13.85, 2.45], [-12.3, 2.45],
+  [-12.3, 10.2], [-20.35, 10.2]];
+
+function howeCenter() {
+  const b = new Building(), f = b.wall(), cladding = 0x414044, pier = 0xd9cbb2, iron = 0x2a292d;
+  b.part('concrete', prism(howeTower, -6.5, 3.88, 0x585253));
+  b.part('paint', prism(howeTower, 3.88, 52.54, cladding));
+  b.part('concrete', prism(howeTower, 52.54, 53.04, 0x817f77));
+  // Alternate the dark spandrels with bands of strip windows, twelve above the lobby.
+  for (const [x, z, a, width, bays, start] of [
+    [0.775, 2.45, 0, 26.15, 16, 3], [12.25, 6.92, pi / 2, 4.85, 2, 0],
+    [16.3, 9.35, 0, 8.1, 4, 0], [20.35, 16.85, pi / 2, 15, 8, 0],
+    [16.05, 24.35, pi, 8.6, 4, 0], [4.175, 27.35, pi, 15.15, 8, 0],
+    [-7.85, 24.15, pi, 8.9, 4, 0], [-12.3, 13.3, -pi / 2, 21.7, 13, 0],
+  ]) {
+    const face = b.wall(x, z, a), w = (width - 2.4) / bays;
+    for (const side of [-1, 1]) face('concrete', pier, side * (width / 2 - 0.57), 28.45, -0.09, 1.28, 49.14, 0.5);
+    for (let j = 0; j <= bays; j++) {
+      const u = (j - bays / 2) * w;
+      face('paint', iron, u, 28.5, -0.21, 0.17, 49.23, 0.4);
+      if (j === bays) continue;
+      face('concrete', pier, u + w / 2, 50.27, -0.11, w - 0.1, 5.45, 0.23);
+      for (let i = start; i < 12; i++) {
+        const tint = [0x46515a, 0x526068, 0x394851, 0x46535a, 0x637480][(j * 2 + i * 3) % 5];
+        face('glass', tint, u + w / 2, 5.66 + i * 3.66, -0.075, w - 0.14, 1.96, 0.11);
+      }
+    }
+  }
+  // Metal screens stand proud of an inset glass ground floor and a clerestory.
+  b.part('concrete', prism(howePodium, -6.76, 0.06, 0x71685b));
+  b.part('paint', prism(howePodium, 0.06, 14.55, cladding));
+  for (const [x, z, a, length] of [[-3.25, -27.35, 0, 34.2], [13.85, -12.45, pi / 2, 29.8], [-20.35, -8.575, -pi / 2, 37.55]]) {
+    const face = b.wall(x, z, a), bays = Math.round(length / 1.69);
+    for (const [y, top] of [[0.07, 3.78], [11.34, 13.84]]) glazing(face, 0, -0.12, length, y, top, bays, 1, iron);
+    for (let i = 0; i < bays; i++) {
+      face('paint', i % 4 ? 0x48474b : 0x434146, length * ((i + 0.5) / bays - 0.5), 7.6, -0.38, length / bays - 0.047, 7.61, 0.86);
+    }
+    face('concrete', 0x979184, 0, 14.21, -0.2, length + 0.59, 0.84, 0.69);
+  }
+  const west = b.wall(20.35, 18.1, pi / 2);
+  glazing(west, -1.25, -0.07, 14.84, -0.57, 3.89, 10, 2, iron);
+  entrance(west, 0, -0.34, -0.48, 3);
+  // The drop-off canopy and its shallow ridge project west toward the lawn.
+  west('paint', 0x615f5e, 0, 3.85, -4.52, 8.38, 0.92, 9.24);
+  b.part('paint', prism(rect(9.57, 8.82, 24.89, 18.1), 4.31, 5.62, 0xc6ccbe, rect(5, 0.13, 24.89, 18.1)));
+  word(west, 'HOWE CENTER', 0, 3.87, -9.2, 0.4);
+  for (const s of [-1, 1]) {
+    west('steel', 0x787a79, 3.79 * s, 1.17, -8.52, 0.32, 4.65, 0.32);
+    west('lamp', cream, 2.84 * s, 3.37, -5.27, 0.15, 0.09, 5.64);
+  }
+  for (const x of [-6, 1.8, 9]) {
+    f('paint', 0x73716f, x, 54.14, 15.76, 0.21, 2.64, 0.21);
+    f('paint', 0xaba8a0, x, 53.08, 15.76, 1.47, 0.66, 1.47);
+  }
+  return b.build();
+}
+
+// S.S. Stevens memorial, looking out over the Hudson from the lawn.
+function anchor() {
+  const b = new Building(), f = b.wall(), iron = 0x222128;
+  b.part('stone', prism(oval(2.06, 1.18, 24), -0.32, 0.105, 0x6b5039));
+  f('stone', 0xa6a097, 0, 0.235, 0.14, 2.63, 0.36, 0.86);
+  f('paint', iron, 0, 0.59, 0, 2, 0.33, 0.39);
+  for (const s of [-1, 1]) {
+    const arm: P2[] = [[0.38, 0.49], [0.51, 0.8], [0.53, 1.13], [0.65, 1.45], [0.91, 1.74],
+      [1.07, 1.53], [1.16, 1.19], [0.99, 0.83], [0.94, 0.47]];
+    panel(b, 'paint', iron, arm.map(([x, y]) => [s * x, y]), -0.09, 0.21);
+  }
+  f('paint', 0x393739, 0, 1.24, -0.2, 0.163, 1.63, 0.19);
+  f('paint', iron, 0, 1.96, -0.19, 0.35, 0.17, 0.21);
+  // Interlocking chain, alternating between parallel and perpendicular links.
+  for (let i = 0; i < 11; i++) {
+    const link = b.wall(i * 0.06, -0.22 - 0.13 * Math.sin(i * 0.72), i % 2 ? 1.17 : -0.31);
+    for (let k = 0; k < 8; k++) {
+      const a = (k + 0.5) * pi / 4;
+      link('paint', 0x474548, 0.082 * cos(a), 2.05 - 0.163 * i + 0.135 * sin(a), 0, 0.102, 0.04, 0.045, a + pi / 2);
+    }
+  }
+  for (let i = 0; i < 23; i++) {
+    const a = i * 2 * pi / 23, h = 0.14 + 0.25 * Math.abs(sin(a)) ** 6;
+    b.part('paint', dye(new IcosahedronGeometry(1, 0).scale(0.37, h, 0.24)
+      .translate(1.77 * sin(a), 0.12 + 0.38 * h, 0.85 * cos(a)), [0x57693a, 0x7a863c, 0x8b944b, 0x405e35][i % 4]));
+  }
+  for (const s of [-1, 1]) for (let i = -5; i <= 5; i++) {
+    const leaf = b.wall(1.46 * s, -0.36, i * 1.78);
+    leaf('paint', i % 2 ? 0x809343 : 0xb2ab55, i * 0.077, 0.38, 0, 0.052, 0.62, 0.024, -i * 0.17);
+  }
+  f('paint', iron, 1.77, 0.43, -0.6, 0.053, 1.12, 0.061);
+  f('stone', 0xe1d8bf, 1.77, 1.04, -0.64, 0.78, 0.38, 0.054);
+  word(f, 'SS STEVENS', 1.77, 1.1, -0.677, 0.069, false, iron);
+  for (let j = 0; j < 3; j++) f('paint', 0x767066, 1.77, 1 - j * 0.039, -0.676, 0.55 - 0.045 * j, 0.013, 0.012);
+  return b.build();
+}
+
+// Samuel C. Williams Library. The roof extends over an open arcade facing the lawn.
+const stacks: P2[] = [[-10.3, -27.85], [17, -27.85], [17.35, 27.8], [-17.18, 27.8],
+  [-17.18, 23.38], [-13.28, 23.38], [-13.28, -12.38], [-6.92, -12.38],
+  [-6.92, -16.66], [-13.28, -16.66], [-13.28, -23.64], [-10.3, -23.64]];
+const porchPiers = [[-21.77, 0.57], [-18.56, 0.85], [-12.05, 0.69], [-5.3, 0.79],
+  [1.35, 3.3], [8.4, 0.75], [15.2, 0.89], [21.96, 0.75]];
+
+function williamsLibrary() {
+  const b = new Building(), brick = 0x8e5545, soffit = 0xd3be95;
+  b.part('brick', prism(stacks, -4.8, 16.28, brick));
+  const f = b.wall();
+  f('brick', brick, -13.71, 13.58, -25.745, 6.82, 5.4, 4.21);
+  f('brick', brick, -15.18, 3.38, -25.745, 3.88, 15, 4.21);
+  // The stair cut and ground-level recess face the athletic center.
+  const south = b.wall(0, -27.85);
+  for (const u of [-6.21, -1.09]) {
+    south('paint', black, u, 2.86, -0.1, 2.15, 3.15, 0.21);
+    for (const s of [-1, 1]) south('glass', pane, u + s * 0.49, 3, -0.25, 0.87, 2.42, 0.1);
+  }
+  f('brick', brick, -12.05, 14.7, 0.09, 10.11, 3.16, 48.1);
+  f('concrete', soffit, -15.15, 13.04, -0.02, 3.84, 0.16, 47.74);
+  for (const [z, span] of porchPiers) f('brick', 0x854d3f, -15.18, 6.28, z, 3.89, 14.4, span);
+  const east = b.wall(-13.28, 0, -pi / 2);
+  for (const [z, len] of [[-20.1, 6.52], [-6.14, 12.28], [13.24, 20.24]]) {
+    glazing(east, -z, -0.07, len, 1.35, 12.8, Math.ceil(len / 1.54), 3, 0x373536);
+    for (const y of [5.14, 8.94]) east('paint', 0x51372f, -z, y, -0.13, len, 1.31, 0.42);
+  }
+  for (const [z, span] of porchPiers) {
+    if (span > 1) continue;
+    f('lamp', cream, -15.2, 12.89, z + 1.35, 0.53, 0.13, 0.55);
+  }
+  entrance(east, 8.6, -0.38, 1.61, 2);
+  word(east, 'WILLIAMS LIBRARY', 8.6, 5.82, -0.52, 0.31, false, ivory);
+  f('concrete', 0x827470, 0, 16.4, 0, 34.5, 0.28, 55.91);
+  f('paint', 0x6b6a68, 0, 17.46, -2.5, 15, 1.98, 20.1);
+  for (const s of [-1, 1]) {
+    const side = b.wall(0, 27.8, pi);
+    for (let j = 0; j < 5; j++) for (const y of [5.72, 10.62]) {
+      side('glass', 0x30383b, s * (1.15 + j * 1.98), y, -0.1, 0.66, 1.75, 0.18);
+    }
+  }
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -986,5 +1129,24 @@ export default [
     frontage: { width: 0, noParking: 0, free: [[0, 0, 10.7], [1, 16, 9.8], [3, 36, 6.5]],
       lights: [[0, 11.8, 0, 100, 20, 0, 0, 1, 0.9, 0.74]] },
     build: universityCenter, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'Wesley J. Howe Center', lat: 40.7448209, lon: -74.0238943, look: 193, high: true, clear: 14,
+    spots: [[4, 15, 13], [-4, -10, 14], [24.5, 18.1, 7], [-14, -24, 6], [7, -25, 6]],
+    body: [howeTower, howePodium, rect(0.32, 0.32, 28.87, 14.31), rect(0.32, 0.32, 28.87, 21.89)],
+    frontage: { width: 0, noParking: 0, free: [[24.9, 18.1, 7], [17, -12, 4]] },
+    build: howeCenter, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'S.S. Stevens Memorial Anchor', lat: 40.7445881, lon: -74.0244522, look: 283, clear: 1.5,
+    body: [oval(1.94, 0.96, 14)], frontage: { width: 0, noParking: 0, free: [[0, 0, 3.5]] },
+    build: anchor,
+  },
+  {
+    name: 'Samuel C. Williams Library', lat: 40.7447889, lon: -74.0253343, look: 193,
+    clear: 15.72, spots: [[-11.8, -14.5, 4.67], [11, -29.75, 4.6]],
+    body: [stacks, rect(3.88, 4.21, -15.18, -25.745), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z))],
+    frontage: { width: 0, noParking: 0, free: [[-15.6, -7.2, 4.35], [-15.7, -14, 4.4]] },
+    build: williamsLibrary, move(o, _, night) { shine(o, night); },
   },
 ] satisfies Landmark[];

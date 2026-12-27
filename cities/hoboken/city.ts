@@ -27,7 +27,7 @@ export default {
     { name: 'Hoboken City Hall', kind: 'Landmark', lat: 40.737291, lon: -74.030881, look: 259, exact: true, up: 12 },
     { name: 'Washington Street', kind: 'Street', lat: 40.73895, lon: -74.030444, look: 13, exact: true, up: 3 },
     { name: 'Edwin A. Stevens Hall', kind: 'Landmark', lat: 40.741976, lon: -74.027862, look: 13, exact: true, up: 21 },
-    { name: 'Stevens Institute of Technology', kind: 'Square', lat: 40.7433684, lon: -74.0281496, look: 110, exact: true, up: 10 },
+    { name: 'Stevens Institute of Technology', kind: 'Square', lat: 40.7445247, lon: -74.0246782, look: 60, exact: true, up: 17 },
     { name: 'Gateway Academic Center', kind: 'Bridge', lat: 40.743317, lon: -74.027861, look: 116, exact: true, up: 19 },
     { name: 'Babbio Center', kind: 'Landmark', lat: 40.7428056, lon: -74.0271604, look: 101, exact: true, up: 21 },
     { name: 'Walker Gymnasium', kind: 'Landmark', lat: 40.7434828, lon: -74.0259891, look: 29, exact: true, up: 11 },
