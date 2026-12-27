@@ -163,7 +163,7 @@ function inspect(slug, final) {
  * The far plane clips individual branches. The real materials preserve the gaps in the leaf pictures. */
 function foliage() {
   const { rider, city, camera, post, fov, clear } = window.ride, { props, marks, world, life } = city();
-  if (rider.out !== 1) throw new Error('Cannot check nearby trees until the chase camera is ready.');
+  if (!rider.walking && rider.out !== 1) throw new Error('Cannot check nearby trees until the chase camera is ready.');
   const { renderer } = post, was = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(), old = clear.value;
   const { aspect, far } = camera, plants = new props.group.constructor(), target = new post.full.constructor(192, 300, { count: 2 });
   // Borrow the meshes in place, including the ones that belong to a landmark.
@@ -176,7 +176,9 @@ function foliage() {
   function compose(a, end) {
     camera.aspect = a; camera.fov = fov(a < 1); camera.far = end; camera.updateProjectionMatrix();
     // Portrait moves the camera round to a different shoulder. Cropping the wide picture would miss it.
-    rider.chase.update(0, rider, world, life); rider.pose(0); rider.rig.updateMatrixWorld(true);
+    // Walking uses the player's eye position at both aspect ratios.
+    if (!rider.walking) rider.chase.update(0, rider, world, life);
+    rider.pose(0); rider.rig.updateMatrixWorld(true);
     if (props.flora.on) props.flora.frame(renderer, camera, 0);
   }
   // Pack all three pictures into one buffer. Read it just once so the CPU waits for the GPU only once.
@@ -569,7 +571,7 @@ async function ride(browser, base, slug, city, chunk, { writeHash, toLocal, slug
         return ![0, 4, 8, 12].some((n) => city().life.cars.push({ x: r.x + n * Math.sin(a), z: r.z - n * Math.cos(a) }, 5, r.y) > 0);
       }, null, { timeout: 5000 }).catch(() => {});
       // The detailed crowns come once, after the first ride starts. Even if they fail to load, check the simple trees.
-      if (!i) await page.waitForFunction(() => window.ride.rider.out === 1 && window.ride.city().props.flora.there, null, { timeout: 5000 }).catch(() => {});
+      if (!i) await page.waitForFunction(() => (window.ride.rider.walking || window.ride.rider.out === 1) && window.ride.city().props.flora.there, null, { timeout: 5000 }).catch(() => {});
       const origin = await page.evaluate(() => window.ride.city().world.origin);
       const at = toLocal(origin, point.lat, point.lon);
       const trees = await page.evaluate(foliage);
