@@ -1,5 +1,21 @@
 import type { City } from '../../src/city';
 
+// North sidewalk on Hudson Place and 5th, east sidewalk on Washington.
+// Unlabelled points run around street furniture without adding a turn prompt.
+export const toStevens = [
+  [40.735942, -74.027433, 'Hoboken Terminal'],
+  [40.735762, -74.0278598, 'Hudson Place'],
+  [40.7358737, -74.0286403],
+  [40.7359159, -74.0287625],
+  [40.7359187, -74.0289548],
+  [40.7360774, -74.0300627, 'Hudson Street'],
+  [40.7367243, -74.0298782, 'Newark Street'],
+  [40.7369132, -74.0309389, 'Washington Street'],
+  [40.7422228, -74.0293271, '5th Street'],
+  [40.7420378, -74.0282563, 'Hudson Street'],
+  [40.742423, -74.0281399, 'Stevens Institute of Technology'],
+] as const;
+
 export default {
   state: 'soon',
   author: 'Jerrytd579',
