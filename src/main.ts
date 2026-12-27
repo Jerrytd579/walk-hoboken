@@ -281,7 +281,7 @@ async function load({ result, aim, ...place }: Place) {
     passed('landmarks'); stage('building the first streets');
     const centres = [place, ...CITIES].map((c) => toLocal(origin, c.lat, c.lon)).filter(([x, z], i) => !i || (Math.hypot(x, z) > 1500 && Math.hypot(x, z) < 25000));
     const frontages = frontagesOf(marks);
-    const world = new World(place.lat, place.lon, place.cc, clearingsOf(marks), known(place), centres, bodiesOf(marks), frontages, summer, floorsOf(marks));
+    const world = new World(place.lat, place.lon, place.cc, clearingsOf(marks), known(place), centres, bodiesOf(marks), frontages, summer, floorsOf(marks), inHoboken(place));
     for (const { mark, x, z } of marks) mark.arrive?.(world, x, z);
     world.start(railsOf(marks), stadiumsOf(marks));
     // Let the workers raise the first streets while the card is still making the sky.

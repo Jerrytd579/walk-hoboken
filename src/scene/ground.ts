@@ -243,7 +243,7 @@ Look woodland(vec2 at, bool close_) {
 }`;
 
 // A surface is one of sixteen kinds. The four bits below say more about some of them: see STREET and its neighbours in src/worker/geom.ts.
-const SURFACE = /* glsl */ `
+const START = /* glsl */ `
   float sRough = .95, sMetal = 0.; vec3 sGlow = vec3(0.);
   float byte_ = floor(vTint.a * 255. + .5), kind = floor(byte_ / 16. + .5), sub = byte_ - kind * 16., dist = length(vViewPosition);
   // The tunnel roof blocks direct sun even where the shadow map leaks at a joint.
@@ -261,6 +261,80 @@ const SURFACE = /* glsl */ `
   #ifdef SNOW
   float powder = smoothstep(.42, .79, abs(gUp.y) + (big - .5) * .18);
   #endif
+`;
+
+const WATERFRONT = /* glsl */ `
+  // The Hudson waterfront is low, mostly level and paved. Choose the scan once
+  // per fragment instead of compiling a separate parallax loop for each use.
+  const float wild = 0., town_ = 0.;
+  bool courtyard = kind == 9.;
+  vec3 cv = courtyard ? photo_(at, vGrid.y, atX, atY) : vec3(-1.);
+  bool hard = courtyard && (cv.x > .5 || (cv.x < -.5 && vGrid.x > .5));
+  bool road = kind == 0. || (hard && cv.z < .5 && cv.y > 0. && cv.y < .66);
+  bool grass = kind == 2. || (courtyard && !hard);
+  bool dirt = kind == 3. || kind == 8.;
+  bool paint = kind == 4.;
+  bool sett = kind == 13. || kind == 14.;
+  bool walk = kind == 1. || (hard && !road);
+  bool curb = kind == 10. || kind == 12.;
+  int layer = road || paint ? TARMAC : grass ? TURF : dirt ? (sub == 3. ? LEAVES : EARTH) : CONCRETE;
+  vec2 sampleAt = upright > .5 ? vec2(vGrid.x, vSpot.y) : at;
+  Soil q = plain_();
+  if (close_) q = soil(layer, sampleAt);
+  float grain = dot(q.rel, vec3(.3, .59, .11)), fleck = vnoise(at * 1.1);
+  vec3 texture_ = mix(vec3(grain), q.rel, .72) * (.77 + .29 * big + .17 * fleck);
+  float hold = .31;
+  slope = q.n * .58;
+  if (kind == 15.) {
+    float rail = abs(abs(vGrid.y) - .72), e = .003 + pp.y * .8;
+    sMetal = 1. - smoothstep(.026 - e, .026 + e, rail);
+    c = mix(vec3(.068), vec3(.32), sMetal); sRough = .85 - .51 * sMetal;
+  } else if (road || paint) {
+    float width = sub > .5 ? vTint.g * 31.875 : 5.;
+    float side = width - abs(vGrid.y);
+    float gutter = sub == 2. ? 1. - smoothstep(.05, .78, vGrid.y) : 0.;
+    float track = 1. - smoothstep(.13, .63, abs(abs(mod(vGrid.y + width, 3.5) - 1.75) - .83));
+    float wear = smoothstep(.61, .84, fleck * .53 + vnoise(at * 7.) * .47 + (q.h - .5) * .23);
+    vec3 tar = vec3(.102, .102, .106) * (.9 + .2 * big) * (1. - .15 * track * smoothstep(.3, 1.7, side));
+    if (sub > 2.5 || (sub == 2. && vTint.r > .5 && vGrid.y < .4)) tar = vec3(.246, .235, .221);
+    c = (paint ? mix(c * .82, tar, wear * .74) : tar) * texture_ * (1. - .41 * gutter);
+    hold += gutter * .48 + .17 * pool(at);
+    sRough = mix(.9, .68, track); litter = paint ? 0. : many * (.12 + 1.35 * gutter);
+  } else if (walk || sett || curb) {
+    vec2 grid = courtyard ? at : vGrid;
+    vec2 unit = sett ? vec2(.27, .135) : curb ? vec2(1.15, 8.) : vec2(1.5);
+    vec2 tile = grid / unit;
+    if (sett) tile.x += .5 * mod(floor(tile.y), 2.);
+    vec2 local = fract(tile) - .5, joints = (.5 - abs(local)) * unit;
+    if (curb) joints.y = 8.;
+    float seed = h21(floor(tile)), seam = min(joints.x, joints.y);
+    float mortar = 1. - smoothstep(.003, .012 + min(.045, min(pp.x, pp.y)), seam);
+    mortar *= 1. - smoothstep(sett ? 5. : 24., sett ? 16. : 55., dist);
+    if (walk) c = vec3(.376, .364, .339) * (courtyard ? .84 : clamp(c.g / .38, .8, 1.15));
+    if (sett && c.r > c.g * 1.5) c = mix(vec3(.204, .063, .04), vec3(.42, .181, .114), seed);
+    c *= texture_ * (.89 + .21 * seed) * (1. - .54 * mortar);
+    slope += .28 * mortar * (joints.x < joints.y ? vec2(sign(local.x), 0.) : vec2(0., sign(local.y)));
+    hold += seed * .12; litter = many * .7; sRough = .84;
+  } else if (grass || dirt) {
+    if (courtyard) c = photoGreen(smoothstep(.45, .95, cv.y));
+    if (dirt && sub > 1.5) c = sub > 2.5 ? vec3(.075, .086, .033) : vec3(.13, .078, .046);
+    c *= texture_ * (.58 + .79 * vnoise(at * .39));
+    litter = many * (grass ? .74 : 1.32); hold = .05;
+    sRough = .95; slope = q.n * .87;
+  } else if (kind == 6.) {
+    if (close_) s = skinOf(14, vGrid, 2.2);
+    c *= mix(vec3(grey(s.rel)), s.rel, .1) * (.82 + .32 * big);
+    slope = s.n; sRough = .86; hold = .1;
+  } else {
+    if (kind == 7. && sub == 2.) sGlow = c * (1. + 2. * uNight);
+    c *= mix(vec3(1.), texture_, .43); hold = .08;
+  }
+  water = rain(wet, hold);
+  soak(water, .58, c, slope, sRough);
+  if (grass || dirt) sRough = max(.73, sRough);
+`;
+
+const TERRAIN = /* glsl */ `
   // Only roofs, railings and retaining walls are drawn on both sides. Leave the whole street out of their shader.
   #ifndef DOUBLE_SIDED
   vec3 cv = kind > 8.5 && kind < 9.5 ? photo_(at, vGrid.y, atX, atY) : vec3(-1.);
@@ -408,6 +482,9 @@ const SURFACE = /* glsl */ `
       vec3 t = mix(bush, mix(stone, vec3(.4, .38, .34), lip), mix(high, wall_, seen)); c = mix(c, t, town_); slope = mix(slope, mix(-out_ * .5, out_ * .9, wall_) * seen, town_); sRough = mix(sRough, .92, town_);
     }
   }
+`;
+
+const FINISH = /* glsl */ `
   litter *= 1. - smoothstep(.1, .5, wild + town_); if (upright < .5 && dist < 90. && litter * uFall > .002) { vec2 n; float dark; vec4 l = strewn(at, litter * uFall, n, dark); l.a *= 1. - smoothstep(60., 90., dist); c = mix(c * dark, l.rgb * mix(1., .7, water.x), l.a); slope = mix(slope, n * .8, l.a); sRough = mix(sRough, mix(.72, .34, water.x), l.a); sShade = mix(sShade, 1., l.a); }
   slope = slope * (1. - smoothstep(60., 170., dist)) + normalize(uSun.xz + 1e-4) * gLean;
   if (upright < .5) gPool = 1. - smoothstep(.06, .3, sRough); diffuseColor.rgb = c;
@@ -477,15 +554,17 @@ const TILT = /* glsl */ `
   if (upright < .5) normal = normalize(normal + (viewMatrix * vec4(slope.x, 0., slope.y, 0.)).xyz);`;
 
 /** Ground, streets, pavements, paint and roofs. The kind of surface is in the colour's fourth byte. */
-export function surface(step: number, side: THREE.Side = THREE.FrontSide) {
+export function surface(step: number, side: THREE.Side = THREE.FrontSide, waterfront = false) {
   const iron = side === THREE.DoubleSide, m = new THREE.MeshStandardMaterial({ side, alphaToCoverage: iron });
   m.defines = { ...m.defines, ...MIRRORS };
   // Layers that lie on top of each other are told apart by a small push toward the eye.
   if (step) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -step * 0.4, polygonOffsetUnits: -step * 6 });
   // The shadows that pebbles and bricks throw take sun away, but no light from the sky.
   const sunny = (s: string) => s.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directLight.color *= sun_;', 'directLight.color *= sun_ * sShade;')).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${POOL}`);
-  return patch(m, iron ? 'surface+iron' : 'surface', [
+  const layer = START + (waterfront ? WATERFRONT : TERRAIN) + FINISH;
+  const key = (waterfront ? 'waterfront' : 'surface') + (iron ? '+iron' : '');
+  return patch(m, key, [
     'uniform vec3 uGroundGrid; attribute vec4 tint; attribute vec2 grid; varying vec4 vTint; varying vec2 vGrid; varying vec3 vSpot;',
     'vTint = tint; vGrid = grid; vSpot = (modelMatrix * vec4(position, 1.)).xyz; vSpot.xz = vSpot.xz * uGroundGrid.z + uGroundGrid.xy;',
-  ], ['varying vec4 vTint; varying vec2 vGrid; varying vec3 vSpot; uniform vec3 uStone; uniform float uTreeRange;\n' + SOIL + LEAVES + GRASSY + STONES + KINDS, SURFACE + (iron ? RAILING + FENCE : ''), TILT], sunny, soils);
+  ], ['varying vec4 vTint; varying vec2 vGrid; varying vec3 vSpot; uniform vec3 uStone; uniform float uTreeRange;\n' + SOIL + LEAVES + GRASSY + STONES + KINDS, layer + (iron ? RAILING + FENCE : ''), TILT], sunny, soils);
 }

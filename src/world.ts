@@ -128,7 +128,7 @@ export class World {
   }
 
   /** centres: places whose towers stay in sight from afar, in local metres. */
-  constructor(lat: number, lon: number, cc: string, private clear: [number, number, number][], private known: Known[], private centres: [number, number][], /** Walls of the models: x0, z0, x1, z1. */ private bodies: number[] = [], private frontages: Frontage[] = [], summer = false, private paved: Floor[] = []) {
+  constructor(lat: number, lon: number, cc: string, private clear: [number, number, number][], private known: Known[], private centres: [number, number][], /** Walls of the models: x0, z0, x1, z1. */ private bodies: number[] = [], private frontages: Frontage[] = [], summer = false, private paved: Floor[] = [], waterfront = false) {
     this.floors = new Floors(paved, (x, z) => this.land(x, z)); this.beds = bedsOf(paved);
     this.indexBodies(0);
     this.origin = originAt(lat, lon);
@@ -140,7 +140,8 @@ export class World {
     this.hasWinter = this.region.snow > 0;
     if (summer) this.region.snow = 0;
     this.slopes = runsNear(this.origin, this.region.snow, () => !this.dead)?.then(p => { if (!this.dead) this.pistes = p; });
-    this.mats = this.region.snow ? (winter ??= mixPaints(true)) : (paints ??= mixPaints());
+    this.mats = this.region.snow ? (winter ??= mixPaints(true)) :
+      waterfront ? (waterfrontPaints ??= mixPaints(false, true)) : (paints ??= mixPaints());
     this.crew = takeCrew();
     this.crew.late = (l) => this.plant(l);
     // One corner of nothing for every material, so that the graphics card can get ready for them before there is a street.
@@ -1117,13 +1118,14 @@ export class World {
 export const sunk = (far: number) => -6 - (far * far) / (2 * 7.4e6);
 
 const NOTHING = new Float32Array(), SHIFT = new THREE.Matrix4(), SIGHT = new THREE.Frustum();
-/** The materials are the same in every city, and it takes a while until the graphics card knows them. So they are made once. */
+/** Share one material set for each terrain shader. */
+let waterfrontPaints: Record<string, THREE.Material> | null = null;
 let paints: Record<string, THREE.Material> | null = null;
 let winter: Record<string, THREE.Material> | null = null;
-function mixPaints(snow = false): Record<string, THREE.Material> {
+function mixPaints(snow = false, waterfront = false): Record<string, THREE.Material> {
   const out: Record<string, THREE.Material> = {};
-  for (const [k, s] of Object.entries(STEP)) out[k] = surface(s!, k === 'roof' ? THREE.DoubleSide : THREE.FrontSide);
-  Object.assign(out, { wall: front(), water: waterMaterial(), woods: treetops(), wood: surface(2.3), farWall: front(), farRoof: surface(0, THREE.DoubleSide) });
+  for (const [k, s] of Object.entries(STEP)) out[k] = surface(s!, k === 'roof' ? THREE.DoubleSide : THREE.FrontSide, waterfront);
+  Object.assign(out, { wall: front(), water: waterMaterial(), woods: treetops(), wood: surface(2.3, THREE.FrontSide, waterfront), farWall: front(), farRoof: surface(0, THREE.DoubleSide, waterfront) });
   if (snow) for (const [name, m] of Object.entries(out)) {
     if (name !== 'wall' && name !== 'farWall') frost(m, name === 'water' || name === 'woods' ? name : 'ground');
   }
