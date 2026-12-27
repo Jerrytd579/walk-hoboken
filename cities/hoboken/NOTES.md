@@ -22,6 +22,12 @@
 - Antony-22, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017a.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017b.jpg, CC BY-SA 4.0. Tower, slate dormers and sandstone window surrounds.
 - Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_103.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_115.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_123.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_132.jpg, CC BY-SA 4.0. Masonry bands, pointed arches, side entrances and window details.
 
+- Antony-22, https://commons.wikimedia.org/wiki/File:Babbio_Center_Stevens_Tech_2017.jpg, https://commons.wikimedia.org/wiki/File:Burchard_Building_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Babbio's street-side massing, Burchard's recessed wing, cladding and window bands.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:Lawrence_T._Babbio_Jr._Center_for_Technology_Management_-_Stevens_Institute_of_Technology_(55191654360).jpg, CC BY 4.0. Babbio roof overhang, fifteen window bays and the three flared metal volumes.
+- Sharkface217, https://commons.wikimedia.org/wiki/File:SIT_Babbio_Center.JPG, https://commons.wikimedia.org/wiki/File:SIT_Babbio_Center_3.JPG, Public domain. Babbio glass entry and Burchard from the opposite side of River Terrace.
+- Garylopez84, https://commons.wikimedia.org/wiki/File:Stevens_Babbio_Center.jpg, CC0. Babbio's glazed river side and the doors below the canopy.
+- Stevens Institute of Technology, https://www.stevens.edu/news/stevens-institute-technology-celebrates-grand-opening-gateway-academic-center. Building names and the glass link across 6th Street. Only factual details used.
+
 All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -46,6 +52,8 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 ## Campus and downtown
 
 - Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
+- Gateway South Hall and Gianforte Family Hall use ways 723879034 and 723879033. Way 976860366 describes two elevated floors above 6th Street. The street below stays walkable. Façade details and signs are approximations.
+- Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing

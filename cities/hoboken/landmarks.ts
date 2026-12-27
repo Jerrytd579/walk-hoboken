@@ -63,17 +63,20 @@ const strokes: Record<string, string[]> = {
   A: ['0410', '1024', '0323'], B: ['0004', '0010', '1021', '2112', '1202', '1223', '2314', '1404'],
   C: ['0020', '0004', '0424'], E: ['2000', '0004', '0424', '0212'], G: ['2000', '0004', '0424', '2422', '2212'],
   H: ['0004', '2024', '0222'], I: ['0020', '1014', '0424'], K: ['0004', '0220', '0224'], L: ['0004', '0424'],
+  D: ['0400', '0010', '1021', '2123', '2314', '1404'], F: ['0400', '0020', '0212'],
+  J: ['0020', '2023', '2314', '1403'], M: ['0400', '0012', '1220', '2024'],
+  P: ['0400', '0020', '2022', '2202'], U: ['0003', '0314', '1423', '2320'], Y: ['0012', '2012', '1214'],
   N: ['0400', '0024', '2420'], O: ['0020', '2024', '2404', '0400'], R: ['0400', '0020', '2022', '2202', '1224'],
   S: ['2000', '0002', '0222', '2224', '2404'], T: ['0020', '1014'], V: ['0014', '1420'],
   W: ['0004', '0412', '1224', '2420'],
 };
-function word(f: Wall, text: string, x: number, y: number, z: number, h: number, vertical = false) {
+function word(f: Wall, text: string, x: number, y: number, z: number, h: number, vertical = false, ink?: number) {
   for (let i = 0; i < text.length; i++) {
     const offset = (text.length - 1) / 2 - i;
     for (const line of strokes[text[i]] ?? []) {
       const [a, b, c, d] = Array.from(line, Number);
       const dx = (a - c) * h * 0.31, dy = (b - d) * h * 0.25;
-      f('lamp', 0xe6c180, x + (vertical ? 0 : offset * h * 0.94) + (2 - a - c) * h * 0.155,
+      f(ink === undefined ? 'lamp' : 'paint', ink ?? 0xe6c180, x + (vertical ? 0 : offset * h * 0.94) + (2 - a - c) * h * 0.155,
         y + (vertical ? offset * h * 1.51 : 0) + (4 - b - d) * h * 0.125, z,
         Math.hypot(dx, dy) + h * 0.069, h * 0.105, 0.065, Math.atan2(dy, dx));
     }
@@ -519,6 +522,231 @@ function stevensHall() {
   return b.build();
 }
 
+// Continuous glass, split into individual panes so the reflections vary across a bay.
+const mullion = 0x48515a, aluminium = 0xbac1c2, blueGlass = [0x3d677a, 0x48788b, 0x4c8499, 0x365867];
+function glazing(f: Wall, x: number, z: number, width: number, low: number, high: number, cols: number, rows: number, frame = mullion) {
+  const w = width / cols, h = (high - low) / rows;
+  for (let j = 0; j < cols; j++) {
+    const u = x - width / 2 + w * j;
+    for (let i = 0; i < rows; i++) {
+      f('glass', blueGlass[(j + i * 3) % 4], u + w / 2, low + h * (i + 0.5), z, w, h, 0.1);
+    }
+  }
+  // Uprights and transoms span multiple panels.
+  for (let j = 0; j <= cols; j++) f('paint', frame, x + width * (j / cols - 0.5), (low + high) / 2, z - 0.11, 0.095, high - low, 0.21);
+  for (let i = 0; i <= rows; i++) f('paint', frame, x, low + h * i, z - 0.14, width + 0.1, 0.1, 0.15);
+}
+
+function entrance(f: Wall, u: number, v: number, level: number, bays: number) {
+  const w = bays * 2.23;
+  f('paint', mullion, u, level + 1.7, v, w + 0.33, 3.62, 0.26);
+  for (let i = 0; i < bays; i++) {
+    const centre = u + (i + 0.5 - bays / 2) * 2.23;
+    for (const s of [-1, 1]) {
+      f('glass', pane, centre + s * 0.53, level + 1.44, v - 0.15, 0.94, 2.44, 0.09);
+      f('steel', aluminium, centre + s * 0.14, level + 1.38, v - 0.26, 0.05, 0.84, 0.15);
+    }
+    f('glass', 0x5f909b, centre, level + 3.03, v - 0.16, 2.07, 0.54, 0.1);
+    f('lamp', cream, centre, level + 3.6, v - 0.8, 1.11, 0.056, 0.17);
+  }
+  f('paint', 0x6b747b, u, level + 3.73, v - 0.86, w + 1.15, 0.18, 2.21);
+}
+
+// Gateway Academic Center. The origin is in the gap over 6th Street.
+// Neither the skybridge nor its soffit is part of the pedestrian collision rings.
+const gatewaySouth: P2[] = [[-55, -2.9], [-28.5, -2.9], [-28.5, -21.7], [-7.6, -21.7], [-7.6, 11.9], [-55, 11.9]];
+const gianforte = rect(23.2, 30.5, 19.2, -5.2);
+function gateway() {
+  const b = new Building(), f = b.wall(), brick = 0x994e3a, coping = 0xd7cbb8, zinc = 0x64656a;
+  for (const base of [gatewaySouth, gianforte]) {
+    b.part('brick', prism(base, -4, 17.85, brick));
+    b.part('stone', prism(base, 17.85, 18.19, coping));
+    b.part('paint', prism(base, 18.19, 18.36, zinc));
+  }
+
+  // Corner stairs and curtain walls face one another across the street.
+  for (const side of [-1, 1]) {
+    const centre = side < 0 ? -18.05 : 19.2, span = side < 0 ? 20.9 : 23.2;
+    const outer = side < 0 ? -21.7 : -20.45, depth = side < 0 ? 33.6 : 30.5;
+    const front = b.wall(centre, outer);
+    const inner = b.wall(7.6 * side, outer + depth / 2, -side * pi / 2);
+    front('stone', 0x997865, 0, -0.67, -0.1, span, 1.65, 0.29);
+    front('stone', coping, 0, 17.99, -0.27, span + 1, 0.4, 0.91);
+    glazing(front, -side * (span / 2 - 4.5), -0.27, 9, -1.62, 17.19, 6, 8);
+    glazing(inner, side * (depth / 2 - 4.5), -0.27, 9, -1.62, 17.19, 6, 8);
+    for (const y of [3.68, 8.14, 12.6, 17.19]) {
+      front('paint', zinc, -side * (span / 2 - 4.5), y, -0.38, 9.22, 0.52, 0.55);
+      inner('paint', zinc, side * (depth / 2 - 4.5), y, -0.38, 9.09, 0.52, 0.56);
+    }
+    for (let j = 0; j < 3; j++) {
+      const u = side * (span / 2 - 2.35 - j * (span - 9.9) / 3);
+      for (let i = 0; i < 4; i++) {
+        const y = 1.44 + i * 4.46;
+        glazing(front, u, -0.12, 2.56, y - 1.3, y + 1.34, 2, 1);
+        front('stone', coping, u, y - 1.37, -0.23, 2.93, 0.16, 0.43);
+      }
+    }
+    const entranceAt = side * (depth / 2 - 12.2);
+    entrance(inner, entranceAt, -0.33, -0.61, 2);
+    for (let i = 0; i < 4; i++) {
+      const y = i * 4.46;
+      if (i) glazing(inner, entranceAt, -0.19, 4.72, y + 0.4, y + 3.16, 3, 1);
+      glazing(inner, -side * 7.3, -0.18, 10.9, y + 0.58, y + 3.14, 7, 1);
+      inner('stone', coping, 0, y + 3.62, -0.16, depth, 0.24, 0.36);
+    }
+    front('paint', zinc, side * 1.1, 19.45, 14.3, 9.1, 2.25, 15);
+    const back = b.wall(centre, outer + depth, pi), end = b.wall(centre + side * span / 2, outer + depth / 2, side * pi / 2);
+    for (let j = 0; j < 4; j++) {
+      const y = 0.7 + j * 4.46;
+      glazing(back, 0, -0.15, span - 3.2, y, y + 2.34, 10, 1);
+      glazing(end, side < 0 ? 7.4 : 0, -0.15, side < 0 ? 15.8 : depth - 5, y, y + 2.34, side < 0 ? 8 : 14, 1);
+    }
+  }
+  // Return of the L-shaped south building behind Carnegie Laboratory.
+  for (const z of [-3, 12]) for (let j = 0; j < 4; j++) {
+    const y = 0.77 + j * 4.46;
+    glazing(b.wall(-41.75, z, z < 0 ? 0 : pi), 0, -0.12, 23.7, y, y + 2.38, 12, 1);
+  }
+  const span = 15.4;
+  f('paint', 0x293339, 0, 8.03, 0, span, 0.53, 4.42);
+  f('paint', zinc, 0, 17.71, 0, span, 0.42, 4.62);
+  for (const a of [0, pi]) {
+    const w = b.wall(0, 0, a);
+    glazing(w, 0, -1.98, span, 8.28, 17.55, 12, 6, 0x465562);
+    for (const y of [8.23, 12.63, 17.53]) w('paint', zinc, 0, y, -2.15, span, 0.37, 0.4);
+    for (let i = -2; i <= 2; i++) w('lamp', cream, i * 3, 7.72, -1.55, 0.34, 0.08, 0.34);
+    w('paint', mullion, 0, 7.11, -2.07, span, 1.42, 0.35);
+    word(w, 'STEVENS', 0, 7.14, -2.31, 0.76);
+  }
+  return b.build();
+}
+
+// River Terrace, east side. The lecture halls flare out over the sidewalk.
+// The building stands on a slope. The glazed return is lower by the river.
+const babbioBody: P2[] = [[-29.2, -20.2], [23, -20.2], [25, -18.8], [27.6, -14], [29, -5], [29, 3.5],
+  [26.3, 3.5], [26.3, 8.6], [24, 8.6], [19, 11.3], [17.5, 8.5], [15.2, 8.5], [16, 11.1], [13.5, 11.7],
+  [11.7, 20.1], [-6.8, 16.3], [-6.8, 8], [-29.2, 8]];
+const babbioStairs = [8.5, -27, -23.8, -20.1, 2.75, 3.97, 7] as const;
+function babbio() {
+  const b = new Building(), f = b.wall(0, -20.2), buff = 0xd0a37d, band = 0xf2dfc8;
+  b.part('stone', prism(babbioBody, -9.5, 30.25, buff));
+  b.part('paint', prism(babbioBody, 30.25, 30.57, mullion));
+  // The roof projects out over a tall, paired band of windows.
+  f('paint', 0xd4d4ce, -2.1, 30.74, 14.2, 59.3, 0.39, 33);
+  f('paint', aluminium, -2.1, 30.91, -2.26, 59.5, 0.2, 0.19);
+  for (let i = 0; i < 15; i++) {
+    const x = (i - 7) * 3.45 - 3;
+    glazing(f, x, -0.12, 2.56, 22.73, 30.18, 2, 6, aluminium);
+    f('paint', mullion, x, 22.69, -0.72, 0.4, 0.38, 0.56, 0.17);
+    for (let j = 0; j < 4; j++) {
+      if (j < 3 && x > -6.8) continue;
+      const y = 6.67 + 4.38 * j;
+      f('paint', aluminium, x, y, -0.18, 1.89, 1.93, 0.41);
+      f('glass', blueGlass[(i + j) % 4], x, y, -0.41, 1.62, 1.65, 0.13);
+      f('stone', band, x, y - 0.92, -0.49, 2.04, 0.11, 0.37);
+    }
+  }
+  for (let i = 0; i < 5; i++) f('stone', band, -3, 4.82 + 4.4 * i, -0.13, 52.3, 0.41, 0.28);
+  for (const a of [pi, -pi / 2]) {
+    const side = a === pi ? b.wall(-18, 8, pi) : b.wall(-29.2, -6.1, a);
+    const w = a === pi ? 22.3 : 28.2;
+    for (let i = 0; i < 6; i++) {
+      side('stone', band, 0, -4 + i * 4.4, -0.11, w, 0.36, 0.34);
+      for (let j = -2; j <= 2; j++) {
+        side('glass', blueGlass[(i + j + 4) % 4], j * 3.67, -1.92 + i * 4.4, -0.13, 1.9, 1.81, 0.21);
+        side('stone', band, j * 3.67, -2.86 + i * 4.4, -0.2, 2.14, 0.15, 0.4);
+      }
+    }
+    glazing(side, 0, -0.12, w - 1.5, 22.8, 30.3, 12, 5, aluminium);
+  }
+  // Shape each aluminium volume with its own cant and flared top.
+  glazing(f, 9.55, -0.52, 26.8, 3.92, 17.83, 16, 5, aluminium);
+  for (const [x, drift, high] of [[6.4, -1.35, 17.82], [13.62, 0.38, 18.72], [20, 1.45, 17.44]]) {
+    const slice = (t: number) => {
+      const u = x + drift * t, z = -23.45 - 2.75 * t, r = 2.11 + 1.08 * t;
+      return [[u - r, -20.84], [u - r, z + 0.8], [u - r * 0.58, z + 0.07], [u + r * 0.58, z], [u + r, z + 0.74], [u + r, -20.84]] as P2[];
+    };
+    for (let i = 0; i < 4; i++) {
+      const y = 7.92 + (high - 7.92) * i / 4;
+      b.part('paint', prism(slice(i / 4), y, y + (high - 7.92) / 4, i % 2 ? 0xa8adb5 : 0xafb1b9, slice((i + 1) / 4)));
+    }
+    for (let j = 1; j < 4; j++) {
+      const t = j / 4, u = x + drift * t;
+      f('paint', 0x878e95, u, 7.92 + (high - 7.92) * t, -3.25 - 2.75 * t, 2.45 + 1.22 * t, 0.046, 0.06);
+    }
+    f('steel', aluminium, x, 5.47, -2.07, 0.73, 5.26, 0.83);
+  }
+  for (const x of [-3.87, -0.59, 22.83]) f('stone', buff, x, 9.93, -1.35, 0.88, 15.51, 3.54);
+  f('stone', band, 9.2, 17.98, -1.33, 27.99, 0.46, 3.66);
+  entrance(f, 0.67, -0.82, 3.98, 2);
+  // The faceted glass wall wraps the corner towards the hillside.
+  for (let i = 2; i < 15; i++) {
+    const [x, z] = babbioBody[i], [u, v] = babbioBody[i + 1], d = Math.hypot(u - x, v - z);
+    if (d < 1.8) continue;
+    const wall = b.wall((x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
+    glazing(wall, 0, -0.15, d, -1.8, 29.96, Math.ceil(d / 2.45), 11, 0x859ca1);
+  }
+  const terrace = b.wall(2.45, 18.2, pi + 0.204);
+  entrance(terrace, 0, -0.34, -2.42, 2);
+  terrace('stone', band, 0, -3.75, -0.92, 6.4, 2.62, 2.06);
+  for (let i = 0; i < 7; i++) terrace('stone', band, 0, -3.41 - i * 0.18, -2.18 - i * 0.37, 4.8, 1.68, 0.38);
+  for (const x of [-16.3, 14.2]) {
+    const w = x < 0 ? 23.9 : 19.7;
+    f('stone', buff, x, 1.22, -3.43, w, 5.4, 6.84);
+    f('stone', band, x, 3.94, -3.43, w + 0.1, 0.13, 6.96);
+    for (let j = -4; j <= 4; j++) {
+      b.part('grass', dye(new IcosahedronGeometry(0.96, 0).scale(1.6, 0.74, 1.04)
+        .translate(x + j * 1.96, 4.32, -25.3), j % 2 ? 0x4d6323 : 0x53682b));
+    }
+    for (let j = 0; j < 7; j++) b.part('paint', dye(rod(1.54, 1.54, 0.17, x * 0.57, 4 + j * 0.21, -24.86, 16), aluminium));
+  }
+  steps(b, ...babbioStairs, 0xa99c8c, true);
+  return b.build();
+}
+
+// The two offset runs of ribbon windows on Burchard face Babbio across River Terrace.
+function burchard() {
+  const b = new Building(), brick = 0xa05341, sill = 0xcac1ae;
+  const centre = b.wall(), f = b.wall(0, -13);
+  centre('brick', brick, 0, 10.8, 1, 48.5, 27.3, 24.4);
+  centre('paint', mullion, 0, 24.4, 0.45, 48.9, 0.36, 26.3);
+  centre('brick', brick, 0, 25.81, 3, 35.4, 2.75, 9);
+  for (const x of [-14, 0, 14]) centre('paint', aluminium, x, 27.39, 3, 3.8, 0.64, 5);
+  for (const [u, z, w] of [[-9.4, 1.55, 28.7], [14.35, -0.42, 18.3]]) {
+    f('brick', brick, u, 12.2, z + 0.93, w + 0.59, 24.9, 2.58);
+    f('stone', sill, u, 24.55, z, w + 1, 0.28, 1.8);
+    for (let i = 0; i < 5; i++) {
+      const y = 4.17 + i * 3.98;
+      f('stone', sill, u, y + 1.01, z - 0.44, w, 2.04, 0.65);
+      for (let j = 0; j < w; j += 3.46) f('paint', 0xa29885, u - w / 2 + j, y + 1, z - 0.77, 0.043, 1.91, 0.043);
+      glazing(f, u, z - 0.4, w, y + 2, y + 3.99, Math.round(w / 1.51), 1);
+      for (let j = 2.22; j < w; j += 6.24) f('paint', 0x837e76, u - w / 2 + j, y + 2.28, z - 0.71, 0.8, 0.5, 0.47);
+    }
+    glazing(f, u, z - 0.54, w - 0.8, -0.9, 4.16, 11, 2);
+    f('paint', aluminium, u, 4.18, z - 0.92, w + 0.72, 0.24, 1.73);
+  }
+  // The one-storey brick return is the sign wall and bicycle parking area.
+  f('brick', brick, -12.43, 1.15, -0.11, 22.6, 5.47, 2.85);
+  f('paint', 0x676862, -12.43, 3.97, -0.11, 22.96, 0.22, 3.09);
+  word(f, 'BURCHARD BUILDING', -7.94, 2.74, -1.62, 0.39, false, 0x312922);
+  entrance(f, 9.48, -1.45, 0.13, 2);
+  for (let i = 0; i < 6; i++) {
+    const hoop = b.wall(-14 + 1.29 * i, -15.56, pi / 2);
+    for (const u of [-0.42, 0.42]) hoop('steel', black, u, 0.05, 0, 0.062, 1.56, 0.062);
+    arch(hoop, 'steel', black, 0, 0.81, 0, 0.42, 0.23, 0.062, 5);
+  }
+  for (const k of [-1, 1]) {
+    const end = b.wall(k * 24.25, 0, k * pi / 2);
+    glazing(end, 1.41, -0.09, 3.3, 1.2, 24.13, 2, 12);
+    for (let i = 0; i < 6; i++) end('brick', 0x78382d, 0, i * 4, -0.042, 25, 0.14, 0.08);
+  }
+  const back = b.wall(0, 13.23, pi);
+  for (let j = 0; j < 6; j++) for (let i = -2; i <= 2; i++) {
+    glazing(back, i * 8.62, -0.11, 6.71, 1.12 + 4 * j, 3.36 + 4 * j, 4, 1);
+  }
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -543,5 +771,31 @@ export default [
     floor: () => stairCourt(...hallStairs, 6.8, -54.9, 0xa48069, 0xb17556),
     build: stevensHall,
     move(o, _, night) { flood(o, night, 0xffd5ac, 0.57, 39); shine(o, night, 1.9); },
+  },
+  {
+    name: 'Gateway Academic Center', alias: 'Gateway Academic Center Skybridge',
+    lat: 40.7432195, lon: -74.0275987, look: 283, clear: 4.5,
+    spots: [[19.2, -5.2, 11], [-18.1, -6, 11], [-30, 2, 9], [-43, 4, 6]],
+    frontage: { width: 0, noParking: 0, free: [[0, -2, 7.7], [0, -13, 8.8], [0, 8.5, 7.8]],
+      lights: [[0, 7.4, -1.6, 71, 13, 0, 0, 1, 0.88, 0.71], [0, 7.4, 1.6, 71, 13, 0, 0, 1, 0.88, 0.71]] },
+    body: [gatewaySouth, gianforte], build: gateway,
+    move(o, _, night) { flood(o, night, 0xffebcd, 0.37, 35); shine(o, night, 1.7); },
+  },
+  {
+    name: 'Babbio Center', lat: 40.7427086, lon: -74.0266059, look: 283, clear: 20,
+    spots: [[-22, -6, 8], [21.7, -6, 8], [-22, -23, 9], [14, 14, 4]], body: [babbioBody, rect(23.9, 6.85, -16.3, -23.63),
+      rect(19.7, 6.85, 14.2, -23.63), rect(0.13, 3.3, 0, -25.4)],
+    frontage: { width: 0, noParking: 0, free: [[0, -27, 7], [-14, -25, 7], [15, -25, 7], [0, -36, 11], [0, -44, 9]],
+      lights: [[0, 7.32, -22, 38, 11, 0, 0, 1, 0.88, 0.74]] },
+    floor: () => stairCourt(...babbioStairs, 5.5, -31, 0xb4a595, 0xa99486),
+    build: babbio,
+    move(o, _, night) { flood(o, night, 0xffe4bf, 0.45, 47); shine(o, night); },
+  },
+  {
+    name: 'Burchard Building', lat: 40.7428756, lon: -74.0273716, look: 103, clear: 12.2,
+    spots: [[-16, 0, 10], [16, 0, 10]], body: [rect(48.5, 25.6, 0, 0.4),
+      rect(22.6, 2.9, -12.43, -13.1), rect(18.7, 2, 14.35, -12.96)],
+    frontage: { width: 0, noParking: 0, free: [[8, -15, 5.7], [-10, -15, 5.2]] },
+    build: burchard, move(o, _, night) { shine(o, night); },
   },
 ] satisfies Landmark[];
