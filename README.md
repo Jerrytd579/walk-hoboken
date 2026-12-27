@@ -6,7 +6,7 @@ A first-person walk from **Hoboken Terminal to Stevens Institute of Technology**
 
 ![The illuminated clock tower and waiting room reflected in the wet plaza at Hoboken Terminal](docs/hoboken/terminal.jpg)
 
-**Built on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city) by [@dannomayernotabot](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, a guided route through Hoboken and custom local landmarks.
+**Based on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), created by [Danno (@dannomayernotabot)](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, a guided route through Hoboken and custom local landmarks.
 
 ## The first walk
 
@@ -20,10 +20,9 @@ Open the round map to see the whole route. If you wander off, the guide points b
 
 ## Campus tour plans
 
-For a student catching the PATH to Hoboken for the first time, recognizing the turn onto 5th Street can be as useful as knowing the address. The long-term goal is a virtual campus tour that connects Stevens buildings with the places students use around town.
+For a student catching the PATH to Hoboken for the first time, recognizing the turn onto 5th Street can be as useful as knowing the address. The long-term goal is a virtual tour of Stevens and the places students use around Hoboken.
 
-Three features are planned for that tour.
-
+- **Explore Hoboken freely.** Start anywhere in the city, turn off directions and walk at your own pace. Wander through neighborhoods, follow the waterfront or stop at a place that catches your eye. Join a guided tour whenever you like.
 - **Find a building.** Recognize lecture halls, residence halls and the library from the street, then see which entrance to look for.
 - **Explore student life.** Discover study spots, places to eat, grocery stores, parks and transit stops along the way.
 - **Choose a tour.** Follow a campus highlights walk, a commuter route or a loop through downtown Hoboken.
@@ -35,8 +34,8 @@ This is an independent prototype. Many façades and storefronts are generated fr
 Use [Node.js 24](https://nodejs.org/), a WebGL 2 browser and an internet connection for map tiles.
 
 ```sh
-git clone https://github.com/Jerrytd579/jetpack-city.git
-cd jetpack-city
+git clone https://github.com/Jerrytd579/walk-hoboken.git
+cd walk-hoboken
 npm ci
 npm run dev
 ```
@@ -69,7 +68,7 @@ The [city notes](cities/hoboken/NOTES.md) document the map survey and architectu
 ## Credits and data
 
 - [Jetpack City](https://github.com/dannomayernotabot/jetpack-city) © 2026 dannomayernotabot, released under the [MIT license](LICENSE). The original project also credits [Bike Around NYC](https://bikearoundnyc.com) and [Ride Around SF](https://ridearoundsf.com) as inspiration.
-- [Hoboken adaptation](https://github.com/Jerrytd579/jetpack-city) by [@Jerrytd579](https://github.com/Jerrytd579). Screenshots on this page show the simulator.
+- [Hoboken adaptation](https://github.com/Jerrytd579/walk-hoboken) by [@Jerrytd579](https://github.com/Jerrytd579). Screenshots on this page show the simulator.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [Hoboken sources](cities/hoboken/NOTES.md#sources) for local imagery, canopy data and credits.
 
 The browser requests map data directly from third-party services and saves preferences on your device. Location searches go to Photon. The original project's visit counter is restricted to its own hosts.

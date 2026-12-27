@@ -281,7 +281,7 @@ export class Ui {
   private mark() { [...$('results').querySelectorAll('.row')].forEach((b, i) => { b.classList.toggle('on', i === this.at); if (i === this.at) b.scrollIntoView({ block: 'nearest' }); }); }
 
   city(p: Place) {
-    document.title = p.name === START.name ? 'Walk Hoboken · Terminal to Stevens' : `${p.name} · Jetpack City`;
+    document.title = p.name === START.name ? 'Walk Hoboken · Terminal to Stevens' : `${p.name} · Walk Hoboken`;
     $('title').textContent = $('cityname').textContent = p.name;
     $('guidename').textContent = `Landmarks in ${p.name}`;
     this.guide(false);
