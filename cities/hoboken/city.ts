@@ -30,6 +30,8 @@ export default {
     { name: 'Stevens Institute of Technology', kind: 'Square', lat: 40.7433684, lon: -74.0281496, look: 110, exact: true, up: 10 },
     { name: 'Gateway Academic Center', kind: 'Bridge', lat: 40.743317, lon: -74.027861, look: 116, exact: true, up: 19 },
     { name: 'Babbio Center', kind: 'Landmark', lat: 40.7428056, lon: -74.0271604, look: 101, exact: true, up: 21 },
+    { name: 'Walker Gymnasium', kind: 'Landmark', lat: 40.7434828, lon: -74.0259891, look: 29, exact: true, up: 11 },
+    { name: 'University Center Complex', kind: 'Tower', lat: 40.744716, lon: -74.02514, look: 149, exact: true, up: 28 },
     { name: 'Castle Point', kind: 'Viewpoint', lat: 40.744414, lon: -74.023252, look: 86, exact: true, up: 1 },
     { name: 'Hoboken Public Library', kind: 'Library', lat: 40.742532, lon: -74.032075, look: 340, exact: true, up: 11 },
     { name: 'Church Square Park', kind: 'Park', lat: 40.741608, lon: -74.031812, look: 330, exact: true, up: 4 },

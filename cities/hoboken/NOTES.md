@@ -28,6 +28,13 @@
 - Garylopez84, https://commons.wikimedia.org/wiki/File:Stevens_Babbio_Center.jpg, CC0. Babbio's glazed river side and the doors below the canopy.
 - Stevens Institute of Technology, https://www.stevens.edu/news/stevens-institute-technology-celebrates-grand-opening-gateway-academic-center. Building names and the glass link across 6th Street. Only factual details used.
 
+- Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_139.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_141.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_148.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_151.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_154.jpg, CC BY-SA 4.0. Walker Gymnasium entrance, stair and clerestory details.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Walker_Gymnasium_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Walker's curved brick walls, proportions and low roof.
+- Kidfly182, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_003.jpg, CC BY-SA 4.0. Tower silhouettes and glass end walls of the University Center Complex.
+- Kidfly182, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_004.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_009.jpg, CC BY 4.0. Window bands, bridge and roofline.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:University_Center_Complex_-_Stevens_Institute_of_Technology_(55190363817).jpg, CC BY 4.0. University Center Complex from the river.
+- USGS, The National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer, public domain. The aerial view helped check the arrangement of campus roofs. Later construction follows the newer photos above.
+
 All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -54,6 +61,8 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 - Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
 - Gateway South Hall and Gianforte Family Hall use ways 723879034 and 723879033. Way 976860366 describes two elevated floors above 6th Street. The street below stays walkable. Façade details and signs are approximations.
 - Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.
+- Walker Gymnasium follows way 158973822. Walk up the steps to the arched entrance or around the oval track wing.
+- The University Center Complex uses the footprints of South Hall (1022643736), Harries Hall (1022643735), the connecting bridge (1038144848) and the pavilion (1104580197). The lawn view looks southeast through the gap between the towers. The lower floors follow the simulated hillside.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing

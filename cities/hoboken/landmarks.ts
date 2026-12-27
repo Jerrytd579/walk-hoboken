@@ -41,12 +41,12 @@ class Building {
       this.layer(m).cubes.push([x + a * u - b * v, y, z + b * u + a * v, w, h, d, rgb, a, b, roll]);
     };
   }
-  build(x = 0, z = 0) {
+  build(x = 0, z = 0, y = 0) {
     const g = new Group();
     for (const [m, { cubes, other }] of this.layers) {
       if (cubes.length) other.push(blocks(cubes));
       const mesh = m === 'lamp' || m === 'opal' ? lights(other, m === 'lamp' ? 0xffbe73 : 0xffedcc) : made(other, m);
-      mesh.position.set(x, 0, z);
+      mesh.position.set(x, y, z);
       g.add(mesh);
     }
     return g;
@@ -292,12 +292,12 @@ function lantern(b: Building, x: number, z: number, foot: number, h: number) {
 // Slabs support the walker as well as replacing the generated surfacing. The path
 // follows the slope. At each stair the footing is level with the building.
 function stairCourt(width: number, from: number, to: number, door: number, base: number, top: number,
-  count: number, pathWidth: number, street: number, rgb: number, pathColour: number) {
+  count: number, pathWidth: number, street: number, rgb: number, pathColour: number, offset = 0) {
   const strip = (w: number, a: number, b: number) => rect(w, b - a, 0, (a + b) / 2).flat();
   const f = { x: 0, z: 0, dx: 1, dz: 0 };
   const piece = (a: number, b: number, y: number) => ({
     p: strip(width, a, b), f, kind: 1, rgb, up: 0, clear: true,
-    share: [1, 1, 1, 1], level: [y, y, y, y], under: 0.1,
+    share: [1, 1, 1, 1], level: Array(4).fill(y + offset), under: 0.1,
   });
   const range = (i: number) => from + (to - from) * i / count;
   return {
@@ -747,6 +747,177 @@ function burchard() {
   return b.build();
 }
 
+// Walker Gymnasium. A rectangular entrance and terrace cut across the oval.
+// The foot of the stair is 3.1 m below the centre of the rising site.
+const gymBase = -1.84;
+const walkerSteps = [7.5, -24.45, -20.35, -14.05, -1.26, 0.5, 10] as const;
+function oval(rx: number, rz: number, n: number): P2[] {
+  return Array.from({ length: n }, (_, i) => [rx * sin(i * 2 * pi / n), -rz * cos(i * 2 * pi / n)]);
+}
+const track = oval(18.18, 14.11, 48);
+function walkerGym() {
+  const b = new Building(), brick = 0x813f34, terra = 0xb66751, frame = 0x384948, stone = 0xe3c6a3;
+  b.part('brick', prism(track, -5.2, 10.92, brick));
+  b.part('copper', prism(oval(19.15, 15.08, 48), 10.92, 11.18, frame));
+  b.part('slate', prism(oval(19.19, 15.11, 48), 11.17, 13.61, 0x676463, oval(11.1, 7.05, 48)));
+  b.part('slate', prism(oval(11.1, 7.05, 48), 13.61, 14.38, slate, oval(0.9, 0.55, 48)));
+  for (let i = 0; i < track.length; i++) {
+    const [x, z] = track[i], [u, v] = track[(i + 1) % track.length];
+    if (z + v < -20 && Math.abs(x + u) < 20.1) continue;
+    const len = Math.hypot(x - u, z - v), g = b.wall((x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
+    g('brick', terra, 0, 8.2, -0.08, len + 0.1, 0.15, 0.23);
+    g('brick', 0x643e34, 0, 1.64, -0.053, len + 0.12, 0.19, 0.16);
+    g('paint', frame, len / 2, 10.68, -0.42, 0.13, 0.42, 0.94);
+    if (i % 2) {
+      glazing(g, 0, -0.13, len * 0.86, 8.33, 10.48, 3, 2, frame);
+      glazing(g, 0, -0.14, 1.1, -1.62, 1.21, 2, 3, frame);
+    } else {
+      g('stone', stone, 0, 9.39, -0.13, len * 0.76, 1.67, 0.22);
+      g('stone', terra, 0, 9.39, -0.27, 0.71, 0.71, 0.13, pi / 4);
+      g('stone', stone, 0, 9.39, -0.35, 0.39, 0.39, 0.1, pi / 4);
+    }
+  }
+  const front = b.wall(0, -14.14);
+  front('brick', brick, 0, 4.66, 2.76, 20.9, 17.86, 5.52);
+  front('stone', stone, 0, 13.63, 2.76, 21.24, 0.18, 5.95);
+  for (const [y, h, d] of [[11.4, 0.21, 0.42], [11.95, 0.28, 0.9], [12.14, 0.16, 0.97]]) {
+    front('stone', stone, 0, y, -d / 3, 21.69, h, d);
+  }
+  for (let i = -20; i <= 20; i++) front('stone', stone, i * 0.517, 11.67, -0.36, 0.23, 0.32, 0.45);
+  front('stone', stone, 0, 10, -0.12, 12.86, 1.2, 0.31);
+  word(front, 'WALKER GYMNASIUM', 0, 10.01, -0.31, 0.47, false, 0x936350);
+  // Large half-round multi-light steel window and two brick arch rings.
+  const r = 3.76, spring = 3.91;
+  const opening: P2[] = [[-r, 2.95], [r, 2.95]];
+  for (let k = 0; k <= 24; k++) opening.push([r * cos(k * pi / 24), spring + r * sin(k * pi / 24)]);
+  panel(b, 'glass', 0x536979, opening, -14.38, 0.15);
+  for (const [radius, width, rgb] of [[3.92, 0.27, terra], [4.31, 0.47, 0x9e5341], [4.62, 0.11, terra]]) {
+    arch(front, 'brick', rgb, 0, spring, -0.32, radius, radius, width, 30);
+  }
+  for (let i = -9; i <= 9; i++) {
+    const x = i * r / 10, h = Math.sqrt(r * r - x * x) + spring - 2.95;
+    front('paint', frame, x, 2.95 + h / 2, -0.29, i % 3 ? 0.033 : 0.108, h, 0.094);
+  }
+  for (let j = 0; j < 8; j++) {
+    const y = 3.4 + j * 0.54;
+    front('paint', frame, 0, y, -0.31, 2 * Math.sqrt(r * r - Math.max(0, y - spring) ** 2), 0.048, 0.083);
+  }
+  for (const s of [-1, 1]) {
+    for (const x of [4.01, 4.38, 5.96, 7.82, 10.14]) {
+      if (x < 5) front('brick', terra, s * x, 2.3, -0.22, 0.41, 3.26, 0.38);
+      else front('brick', brick, s * x, 5.66, -0.11, 0.83, 10.84, 0.41);
+    }
+    for (const x of [5.97, 8.62]) {
+      for (const y of x > 6 ? [3.26, 6.41] : [2.81, 6.07, 8.33]) {
+        glazing(front, x * s, -0.43, x > 6 ? 1.1 : 0.59, y - 0.79, y + 0.79, 2, 3, frame);
+      }
+    }
+    front('paint', frame, s * 0.53, 1.69, -0.21, 1.02, 2.53, 0.34);
+    glazing(front, s * 0.53, -0.4, 0.77, 0.84, 2.78, 1, 3, frame);
+    b.part('lamp', dye(new IcosahedronGeometry(0.27, 1).translate(2.8 * s, 2.9, -14.88), cream));
+    front('paint', black, s * 2.8, 2.41, -0.74, 0.082, 0.67, 0.11);
+    // Brick balustrade and short return walls to the upper terrace.
+    front('brick', brick, s * 7.25, -1.48, -3.13, 7.04, 3.93, 6.22);
+    for (const h of [0.64, 1.46]) front('brick', terra, s * 7.25, h, -6.07, 7.13, 0.24, 0.46);
+    for (let k = 0; k < 17; k++) front('brick', brick, s * (3.93 + k * 0.41), 1.01, -6.07, 0.23, 0.82, 0.36);
+    for (const x of [3.93, 7.23, 10.51]) front('brick', brick, x * s, 0.89, -6.08, 0.58, 1.54, 0.65);
+  }
+  front('stone', stone, 0, 2.98, -0.34, 2.65, 0.23, 0.56);
+  steps(b, ...walkerSteps, 0xb7a290, false);
+  return b.build(0, 0, gymBase);
+}
+
+// The towers run diagonally to the street grid. The origin is the midpoint
+// of their connecting lounge. There is no wall across the lawn below it.
+const harries = rect(17.3, 51.6, -19.5, 15.5), southTower = rect(17.5, 38.5, 19.5, 7.75);
+const commons: P2[] = [[24, -14.7], [37.9, -20.1], [52, -21.5], [55.7, -14.6], [61.7, 0.4],
+  [39, 16.2], [41.2, 21.1], [19.3, 30.3], [18.7, 28.5], [24.2, 26.1], [24.3, 23.9],
+  [28.3, 23.9], [27.6, -11.5], [24.1, -11.5]];
+const towerGlass = [0x183346, 0x224659, 0x285367, 0x243f56, 0x2c5162, 0x182c40];
+const fins = 0x203947, panels = 0x285056;
+function residence(b: Building, north: boolean) {
+  const x = north ? -19.5 : 19.5, depth = north ? 51.6 : 38.5, z = north ? 15.5 : 7.75;
+  const width = north ? 17.3 : 17.5, floors = north ? 20 : 18;
+  // Floor lines sit at slightly different elevations on the two sides of the hill.
+  const podium = north ? 4.56 : 3.8, pitch = 3.12, height = podium + pitch * floors;
+  const core = b.wall(x, z);
+  core('paint', fins, 0, (height - 13) / 2, 0, width, height + 13, depth);
+  core('paint', mullion, 0, height + 0.18, 0, width + 0.22, 0.37, depth + 0.41);
+  core('paint', 0x84929a, 0, height + 1.48, 0, 11, 2.61, 17.3);
+  for (const s of [-1, 1]) {
+    const side = b.wall(x + s * width / 2, z, s * pi / 2);
+    const n = north ? 23 : 17, w = depth / n;
+    // Narrow strips of opaque spandrel and individually tinted operable panes.
+    for (let col = 0; col < n; col++) {
+      const u = (col + 0.5 - n / 2) * w;
+      for (let i = 0; i < floors; i++) {
+        const k = (i * 73 + col * 31 + s + n) % 19;
+        const light = k === 0 || k === 8;
+        side(light ? 'paint' : 'glass', light ? 0x63818c : towerGlass[k % 6], u,
+          podium + (i + 0.5) * pitch, -0.08, w - 0.073, pitch - 0.16, 0.12);
+      }
+      side('paint', fins, u - w / 2, height / 2, -0.17, 0.092, height, 0.17);
+      if (col % 4 === 1) side('paint', panels, u + w * 0.24, height / 2, -0.18, w * 0.49, height, 0.12);
+    }
+    for (let i = 0; i <= floors; i++) side('paint', fins, 0, podium + i * pitch, -0.2, depth + 0.1, 0.16, 0.12);
+    glazing(side, 0, -0.1, depth, -7, podium, n, 3);
+    for (let j = -2; j <= 2; j++) side('stone', 0xac9e8d, j * depth / 5, -1.73, -0.46, 0.57, 12.15, 0.7);
+
+    // The projecting glass stair enclosures have splayed end walls.
+    const end = b.wall(x, z - s * depth / 2, s > 0 ? 0 : pi);
+    const extension = s > 0 ? 5.21 : 2.36;
+    glazing(end, 0, -0.11, width, -8.43, height, 5, floors + 3, fins);
+    for (const j of [-1, 1]) {
+      end('paint', panels, j * 5.19, height / 2, -0.27, 1.19, height, 0.18);
+      end('paint', 0x172e37, j * 4.58, height / 2, -extension / 2, 0.55, height + 0.41, extension + 1.14);
+    }
+    const slant = (s > 0 ? 0.26 : -0.27) * (north ? 1 : -1);
+    const endZ = z - s * depth / 2;
+    const outline: P2[] = [[x - 4.58, endZ], [x + 4.58, endZ],
+      [x + 4.58, endZ - s * extension + 4.58 * Math.tan(slant)], [x - 4.58, endZ - s * extension - 4.58 * Math.tan(slant)]];
+    b.part('paint', prism(outline, -12, height + 0.76, panels));
+    const glass = b.wall(x, endZ - s * extension, (s > 0 ? 0 : pi) + slant);
+    glazing(glass, 0, -0.14, 9.37, -8.7, height + 0.69, 6, floors + 3, 0x64818a);
+    for (let i = 0; i < floors; i++) {
+      const y = podium + i * pitch;
+      glass('paint', i % 3 ? 0x587484 : 0x8b9fa6, 0, y, -0.29, 9.41, 0.49, 0.17);
+      glass('paint', 0xb8c8c8, 0, y + pitch * 0.53, -0.31, 8.43, 0.16, 0.15, i % 2 ? 0.237 : -0.237);
+    }
+    glass('paint', aluminium, 0, height + 0.79, -0.13, 9.62, 0.32, 0.52);
+    if (!north) {
+      glass('paint', 0xd6dee1, 0, height + 1.76, -0.19, 11.2, 2.12, 0.26);
+      word(glass, 'STEVENS', 0, height + 1.76, -0.39, 1.57, false, 0xb42a31);
+    }
+  }
+}
+
+function universityCenter() {
+  const b = new Building(), f = b.wall();
+  residence(b, true);
+  residence(b, false);
+  // The cross-campus passage rises above the path between the two halls.
+  f('paint', 0x34383a, 0, 12.24, 0, 21.9, 0.71, 9.53);
+  f('paint', fins, 0, 20.64, 0, 21.86, 0.45, 9.36);
+  for (const a of [0, pi]) {
+    const wall = b.wall(0, 0, a);
+    glazing(wall, 0, -4.57, 21.9, 12.56, 20.51, 16, 4, 0x526873);
+    for (let j = -2; j <= 2; j++) wall('lamp', cream, j * 4.3, 11.83, -3.06, 0.24, 0.08, 0.24);
+  }
+  // Low pavilion on the uphill side, with stepped roof and folded glass corner.
+  b.part('brick', prism(commons, -11.67, 15.32, 0x9d624a));
+  b.part('paint', prism(commons, 15.32, 15.82, aluminium));
+  for (let j = 0; j < 8; j++) {
+    const [x, z] = commons[j], [u, v] = commons[j + 1];
+    const len = Math.hypot(u - x, v - z), wall = b.wall((x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
+    if (len < 4) continue;
+    glazing(wall, 0, -0.13, len, 4.41, 14.91, Math.ceil(len / 2), 4);
+    for (const y of [4.64, 9.18, 14.99]) wall('paint', 0x464e53, 0, y, -0.28, len + 0.2, 0.47, 0.78);
+    for (let i = -1; i <= 1; i++) wall('stone', 0xd2b393, i * len * 0.33, 0, -0.14, 0.72, 11.4, 0.65);
+    if (j === 5) entrance(wall, 0, -0.74, 4.37, 3);
+  }
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -797,5 +968,23 @@ export default [
       rect(22.6, 2.9, -12.43, -13.1), rect(18.7, 2, 14.35, -12.96)],
     frontage: { width: 0, noParking: 0, free: [[8, -15, 5.7], [-10, -15, 5.2]] },
     build: burchard, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'Walker Gymnasium', lat: 40.7437786, lon: -74.025764, look: 209, clear: 15.6,
+    body: [track, rect(20.9, 5.52, 0, -11.38), ...[-1, 1].flatMap(s =>
+      [rect(7.04, 6.3, 7.25 * s, -17.24), rect(0.29, 4.13, 3.75 * s, -22.39)])],
+    frontage: { width: 0, noParking: 0, free: [[0, -22, 12], [0, -32, 8]] },
+    floor: () => stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase),
+    build: walkerGym, move(o, _, night) { flood(o, night, 0xffce96, 0.49, 27); shine(o, night); },
+  },
+  {
+    name: 'University Center Complex', lat: 40.7439818, lon: -74.0246527, look: 151.65, high: true,
+    clear: 5.6, spots: [[-19.5, 13, 12], [-19.5, -5, 8.75], [-19.5, 30, 9],
+      [19.5, 7, 12], [19.5, -6, 8.75], [19.5, 22, 8.75], [40.1, 4.4, 18], [32, 23, 9]],
+    body: [harries, southTower, commons, rect(9.3, 5.4, -19.5, -12.83), rect(9.3, 5.4, 19.5, -14.1),
+      rect(9.3, 2.5, -19.5, 42.5), rect(9.3, 2.5, 19.5, 28.14)],
+    frontage: { width: 0, noParking: 0, free: [[0, 0, 10.7], [1, 16, 9.8], [3, 36, 6.5]],
+      lights: [[0, 11.8, 0, 100, 20, 0, 0, 1, 0.9, 0.74]] },
+    build: universityCenter, move(o, _, night) { shine(o, night); },
   },
 ] satisfies Landmark[];
