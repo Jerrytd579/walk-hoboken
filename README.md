@@ -31,16 +31,39 @@ This is an independent prototype. Many façades and storefronts are generated fr
 
 ## Run locally
 
-Use [Node.js 24](https://nodejs.org/), a WebGL 2 browser and an internet connection for map tiles.
+You'll need [Node.js 24](https://nodejs.org/), a browser with WebGL 2 and an internet connection for map tiles. Clone the project once.
 
 ```sh
 git clone https://github.com/Jerrytd579/walk-hoboken.git
 cd walk-hoboken
+```
+
+Choose a startup method below, then open the local URL printed by Vite, usually [http://127.0.0.1:5173/](http://127.0.0.1:5173/). You start on foot at Hoboken Terminal. The first load can take longer while the browser compiles shaders. Press `Ctrl+C` in the terminal to stop the server.
+
+### Ubuntu or PowerShell with WSL
+
+Install Node.js 24 and npm **inside Ubuntu**. If you use [nvm](https://github.com/nvm-sh/nvm), run `nvm install` in the project folder in Ubuntu. It reads the version from [`.nvmrc`](.nvmrc).
+
+From the project folder, run the command for your terminal.
+
+| Terminal | Start the walk | Reinstall dependencies and start |
+| --- | --- | --- |
+| Ubuntu | `./start.sh` | `./start.sh --install` |
+| Windows PowerShell with the `Ubuntu` WSL distribution | `.\start.cmd` | `.\start.cmd --install` |
+
+Both commands use the same Linux dependencies and install them on the first run. If you see a `node:util` error mentioning `styleText`, check your Node version in Ubuntu, switch to Node 24 and use the reinstall command.
+
+### Native Windows, macOS or Linux
+
+With Node 24 on your path, run these commands in the same environment. Use a separate clone if you also run the project under WSL, since Vite installs platform-specific binaries.
+
+```sh
+node --version
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The simulator starts on foot at Hoboken Terminal. The first load can take longer while the browser compiles shaders.
+In Windows PowerShell, use `npm.cmd` if script execution is disabled.
 
 ## Walking controls
 
