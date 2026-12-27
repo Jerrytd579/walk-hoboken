@@ -193,6 +193,35 @@ body:has(#panel:not([hidden])) #cover > * { visibility: hidden; }
 #mapopen > span { z-index: 1; display: flex; align-items: center; gap: 5px; height: 27px; margin-top: -2px; padding: 0 9px 0 12px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1; letter-spacing: -.005em; white-space: nowrap; box-shadow: var(--raise); transition: background .14s, color .14s; }
 #mapopen > span svg { width: 15px; height: 15px; transition: transform .2s var(--ease); }
 #spot > div { padding-bottom: 24px; }
+#spot:has(#directions:not([hidden])) > div { display: none; }
+#directions:not([hidden]) {
+  --mint: #7de6cf;
+  position: relative; margin-bottom: 22px; display: grid; align-items: center; overflow: hidden;
+  grid-template-columns: 42px minmax(0, 1fr); gap: 11px 12px; padding: 15px 17px 16px;
+  width: 254px; max-width: calc(100vw - 210px); border-radius: 17px;
+  background: rgb(12 32 43 / .94); box-shadow: 0 0 0 1px rgb(255 255 255 / .16) inset, 0 6px 24px rgb(12 23 34 / .28);
+  font-variant-numeric: tabular-nums; text-align: left;
+}
+.direction-icon { display: grid; place-items: center; background: var(--mint); color: #102f38; border-radius: 50%; aspect-ratio: 1; }
+.direction-icon svg { width: 68%; height: 68%; stroke-width: 3.2; }
+#turn-path { transform-origin: center; }
+#turn-label { color: var(--mint); font-size: 13px; font-weight: 650; }
+#turn-street { display: block; margin-top: 2px; font-size: 19px; letter-spacing: -.025em; font-weight: 650; line-height: 1.16; }
+#directions .remaining { display: flex; justify-content: space-between; align-items: baseline; grid-column: 1 / -1; border-top: 1px solid #ffffff26; padding-top: 9px; font-size: 13px; color: #cfdee3; }
+#route-left { color: white; font-weight: 600; }
+#directions .progress { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #43606b; }
+#route-progress { display: block; height: 100%; background: var(--mint); transform-origin: left; }
+#directions[data-turn="rejoin"], #directions[data-turn="back"] { --mint: #ffd079; }
+@media (max-width: 650px), (pointer: coarse), (max-height: 480px) {
+  #directions:not([hidden]) { margin: 0; grid-template-columns: 32px minmax(0, 1fr); width: 208px; max-width: calc(100vw - 137px); padding: 11px 12px 13px; border-radius: 13px; gap: 8px; }
+  #turn-street { font-size: 16px; }
+  #turn-label, #directions .remaining { font-size: 12px; }
+  #directions .remaining { padding-top: 6px; }
+}
+@media (max-width: 365px) {
+  #directions:not([hidden]) { padding-inline: 8px; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; }
+  #turn-street { font-size: 14px; }
+}
 @media (hover: hover) { #mapopen:hover > span { background: var(--ink); color: #fff; } #mapopen:hover > span svg { transform: scale(1.18); } }
 .maptip #mapopen > span { background: #ffb21f; color: var(--ink); }
 #mapopen i { font-style: normal; }

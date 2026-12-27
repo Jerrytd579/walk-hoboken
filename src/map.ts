@@ -6,11 +6,12 @@ import { clamp, tileSize, toLocal } from './shared/geo';
 import { varied } from './shared/locals';
 import type { MapAsk, MapPlace, MapSheet } from './shared/types';
 import type { World } from './world';
+import type { WalkRoute } from './walk-route';
 
 // The large map: it grows out of the round one, can be moved and zoomed, and a click on it drops the rider in at that point.
 // It is made of whole pictures, painted by a worker for one piece of the city at one scale. Until the right one is there, the last ones are stretched.
 
-export interface MapRide { world: World; x: number; z: number; yaw: number; find(name: string): { x: number; z: number } | undefined }
+export interface MapRide { route?: WalkRoute; world: World; x: number; z: number; yaw: number; find(name: string): { x: number; z: number } | undefined }
 export interface MapActs { at(): MapRide | null; sights(): Stop[] | null; here(): { lat: number; lon: number; miles: boolean } | null; opened(open: boolean): void; firstMap(): boolean; drop(x: number, z: number, result?: Stop): void; jump(s: Stop): void; /** Looks for a text among all the cities. */ world(text: string): void }
 /** The middle in metres, and CSS pixels for each metre. */
 interface View { x: number; z: number; k: number }
@@ -41,7 +42,9 @@ function build(map: BigMap, find: HTMLElement) {
   box.id = 'bigmap'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Map');
   land.tabIndex = -1; land.setAttribute('aria-label', 'Map. The arrow keys move it, plus and minus zoom, Enter drops you in.');
   const point = svg('polygon', { points: '0,-11.25 7.65,9 0,4.5 -7.65,9' }), arrow = svg('svg', { viewBox: '-22 -22 44 44', 'aria-hidden': 'true' }, point);
-  drift.append(arrow); land.append(drift);
+  const route = el('canvas');
+  route.hidden = true;
+  drift.append(route, arrow); land.append(drift);
   const say = el('p', 'say'), close = button('Close the map', 'close', () => map.close()), tools = el('div', 'tools'), zoom = el('div'), foot = el('footer'), scale = el('span', 'scale');
   close.className = 'shut';
   zoom.append(button('Zoom in', 'plus', () => map.zoom(1.7)), button('Zoom out', 'minus', () => map.zoom(1 / 1.7)));
@@ -51,7 +54,7 @@ function build(map: BigMap, find: HTMLElement) {
   about.append(el('strong'), el('span')); about.hidden = pin.hidden = true;
   card.append(land, say, find, close, tools, foot, about); box.append(dim, lift, card, pin); document.body.append(box);
   dim.onclick = () => map.close();
-  return { box, dim, lift, card, land, drift, arrow, point, about, pin, scale, say, rest: [find, say, close, tools, foot] };
+  return { box, dim, lift, card, land, drift, route, arrow, point, about, pin, scale, say, rest: [find, say, close, tools, foot] };
 }
 
 function scaleBar(bar: HTMLElement, px: number, miles: boolean) {
@@ -119,6 +122,14 @@ export class BigMap {
     this.search.reset(); this.measure();
     this.middle = { x: r.x, z: r.z }; this.aim = this.glide = this.roll = null; this.retry = 0; this.pending = new Set(); this.ready = performance.now() + 350;
     this.view = { x: r.x, z: r.z, k: this.usual() }; this.moved = 0;
+    if (r.route && r.route.guide(r.x, r.z, r.yaw).gap < 150) {
+      const xs = r.route.points.map(p => p.x), zs = r.route.points.map(p => p.z);
+      const left = Math.min(r.x, ...xs), right = Math.max(r.x, ...xs);
+      const top = Math.min(r.z, ...zs), bottom = Math.max(r.z, ...zs);
+      this.view = { x: (left + right) / 2, z: (top + bottom) / 2,
+        k: Math.min(this.wide * 0.68 / (right - left), this.high * 0.65 / (bottom - top)) };
+      this.limit();
+    }
     this.first(r);
     addEventListener('keydown', this.down_); addEventListener('keyup', this.up_); addEventListener('blur', this.release); addEventListener('resize', this.measure);
     this.ui.land.focus();
@@ -152,6 +163,7 @@ export class BigMap {
     this.ui.box.hidden = this.ui.pin.hidden = true;
     for (const s of this.sheets) discard(s);
     this.sheets = []; this.world = null;
+    this.ui.route.width = this.ui.route.height = 0;
   }
   private motions(frames: [Element, Keyframe[], string?][], duration: number) {
     this.motion = frames.map(([e, f, easing = 'cubic-bezier(.2,.8,.2,1)']) => e.animate(f, { duration, easing, fill: 'both' }));
@@ -399,6 +411,21 @@ export class BigMap {
     const { view: v, wide, high } = this, dpr = devicePixelRatio || 1;
     this.dirty = false;
     for (const s of this.sheets) this.lay(s);
+    const overlay = this.ui.route;
+    overlay.hidden = !r.route;
+    if (r.route) {
+      const density = Math.min(2, dpr);
+      const w = Math.round(wide * density), h = Math.round(high * density);
+      if (overlay.width !== w || overlay.height !== h) {
+        overlay.width = w; overlay.height = h;
+        overlay.style.width = wide + 'px'; overlay.style.height = high + 'px';
+      }
+      const g = overlay.getContext('2d')!;
+      g.resetTransform(); g.clearRect(0, 0, w, h);
+      g.translate(w / 2, h / 2); g.scale(v.k * density, v.k * density);
+      g.translate(r.x - v.x, r.z - v.z);
+      r.route.draw(g, r.x, r.z, v.k, r.route.guide(r.x, r.z, r.yaw));
+    }
     // Whoever is beyond the edge waits at it, or beside what lies on top of the map there.
     const a = (r.x - v.x) * v.k, b = (r.z - v.z) * v.k, off = Math.max(1, Math.abs(a) / (wide / 2 - 30), Math.abs(b) / (high / 2 - 30));
     let x = wide / 2 + a / off, y = high / 2 + b / off, away = off > 1;
@@ -496,13 +523,13 @@ export class BigMap {
     } finally { pending.delete(kind); }
   }
   private add(s: Sheet) {
-    const c = s.canvas, { drift, arrow } = this.ui, sharp = this.sheets.find((q) => q.kind === 'sharp');
+    const c = s.canvas, { drift, route } = this.ui, sharp = this.sheets.find((q) => q.kind === 'sharp');
     c.style.width = `${c.width / s.dpr}px`; c.style.height = `${c.height / s.dpr}px`;
     // Two sharp ones need a lot of memory. Where a rough one lies below, the old one can go before the new one is all there.
     if (s.kind === 'sharp' && sharp && this.sheets.some((q) => q.kind === 'rough' && this.fills(q, this.view))) { this.sheets.splice(this.sheets.indexOf(sharp), 1); discard(sharp); }
     // A rough picture of the same scale goes below the sharp one and shows only around it.
     const above = s.kind === 'far' ? this.sheets[0] : s.kind === 'rough' && sharp && Math.abs(sharp.k / s.k - 1) < 1e-6 ? sharp : undefined, at = above ? this.sheets.indexOf(above) : this.sheets.length;
-    this.sheets.splice(at, 0, s); drift.insertBefore(c, above?.canvas ?? arrow); this.lay(s);
+    this.sheets.splice(at, 0, s); drift.insertBefore(c, above?.canvas ?? route); this.lay(s);
     const settle = () => {
       // The one at the very bottom replaces nobody.
       if (s.kind === 'far' || !this.sheets.includes(s)) return;

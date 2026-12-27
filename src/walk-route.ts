@@ -28,6 +28,33 @@ export class WalkRoute {
     this.length = at;
   }
 
+  /** Shared by the moving compass and the full map. The canvas is in local metres. */
+  draw(g: CanvasRenderingContext2D, x: number, z: number, scale: number, d: Direction) {
+    const end = this.points[this.points.length - 1];
+    g.save();
+    g.translate(-x, -z);
+    g.lineCap = g.lineJoin = 'round';
+    const ink = (width: number, colour: string) => {
+      g.lineWidth = width / scale; g.strokeStyle = colour; g.stroke();
+    };
+    g.beginPath();
+    for (const p of this.points) g.lineTo(p.x, p.z);
+    ink(7, '#ffffff'); ink(4.5, '#7e939f');
+    g.beginPath(); g.moveTo(d.x, d.z);
+    for (let i = d.leg + 1; i < this.points.length; i++) g.lineTo(this.points[i].x, this.points[i].z);
+    ink(4.5, '#007979');
+    if (d.turn === 'rejoin') {
+      g.setLineDash([3 / scale, 6 / scale]);
+      g.beginPath(); g.moveTo(x, z); g.lineTo(d.x, d.z); ink(2.5, '#046164');
+      g.setLineDash([]);
+    }
+    for (const p of [this.points[0], end]) {
+      g.beginPath(); g.arc(p.x, p.z, 5 / scale, 0, Math.PI * 2);
+      g.fillStyle = p === end ? '#ffa739' : '#006b70'; g.fill(); ink(2, '#fff');
+    }
+    g.restore();
+  }
+
   guide(x: number, z: number, yaw: number) {
     const points = this.points, end = points[points.length - 1];
     let gap = Infinity, along = 0, leg = 0, px = x, pz = z;

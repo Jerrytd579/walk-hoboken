@@ -4,6 +4,7 @@ import { fits, join, suggest, type Found } from './cities';
 import { READY, START, search, SOON, type Place, type Stop } from './places';
 import { distance, tileAt, toLocal } from './shared/geo';
 import type { World } from './world';
+import { walkDistance, type Direction, type WalkRoute } from './walk-route';
 import type { BigMap, MapRide } from './map';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,7 +14,7 @@ const icon = (name: string) => { const s = document.createElementNS(SVG, 'svg'),
 const swap = (id: string, name: string) => $(id).querySelector('use')!.setAttribute('href', `#i-${name}`);
 /** The little picture that goes with a kind of place. */
 export const symbol = (k: Kind | ''): SVGElement | null => (k ? icon(ICONS[k]) : null);
-const SKIES: Record<string, string> = { 'October afternoon': 'sun', 'Wet night': 'moon', 'Winter sun': 'sun', 'Snowy night': 'moon', 'Summer sun': 'sun' };
+const SKIES: Record<string, string> = { 'Morning': 'sun', 'October afternoon': 'sun', 'Wet night': 'moon', 'Winter sun': 'sun', 'Snowy night': 'moon', 'Summer sun': 'sun' };
 
 export interface Actions {
   at(): MapRide | null;
@@ -55,7 +56,7 @@ function lessons(skiing: boolean, walking: boolean) {
     ['eye', 'Drag a second finger to look around'], ['Jump', 'Tap Jump'], ['bike', 'Switch to the bike in the menu'],
   ] : [
     ['W A S D', 'Walk in any direction'], ['eye', 'Click to look with the mouse, or drag to look around'],
-    ['Esc', 'Release the mouse'], ['Shift', 'Run forward'], ['Space', 'Jump'], ['F', 'Get on the bike'], ['J', 'Take off'],
+    ['Esc', 'Release the mouse'], ['← →', 'Turn left or right'], ['R', 'Restart the Hoboken walk or return to the street'], ['Shift', 'Run forward'], ['Space', 'Jump'], ['F', 'Get on the bike'], ['J', 'Take off'],
   ]);
   else if (skiing) group('On skis', phone ? [
     ['hold', 'Hold to glide'], ['slide', 'Slide left or right to carve'], ['brake', 'Slide down to brake'], ['fast', 'Slide up to tuck'], ['Jump', 'Tap Jump'], ['pack', 'Double-tap to fly uphill'],
@@ -375,12 +376,41 @@ export class Ui {
     set('street', street); $('street').hidden = !street; set('detail', detail); set('speed', speed); set('unit', unit);
   }
 
+  private directions(d?: Direction) {
+    const box = $('directions');
+    if (box.hidden === !!d) {
+      box.hidden = !d;
+      const label = d ? 'Restart at Hoboken Terminal' : 'Back to the street';
+      $('back').dataset.tip = label;
+      $('back').setAttribute('aria-label', label);
+    }
+    if (!d) return;
+    const { turn, metres } = d;
+    const set = (id: string, text: string) => { if ($(id).textContent !== text) $(id).textContent = text; };
+    const distance = metres < 7 ? 'now' : 'in ' + walkDistance(metres);
+    const phrases = { right: 'Right ' + distance, left: 'Left ' + distance, finish: 'Ahead · ' + walkDistance(metres),
+      rejoin: 'Rejoin · ' + walkDistance(metres), back: 'Turn around', arrived: 'You’ve arrived' };
+    const paths = { right: 'M9 27V15Q9 9 15 9H26M20 3L26 9L20 15', left: 'M23 27V15Q23 9 17 9H6M12 3L6 9L12 15',
+      finish: 'M16 27V5M7 14L16 5L25 14', rejoin: 'M16 4L26 27L16 22L6 27Z',
+      back: 'M24 27V13A8 8 0 0 0 8 13V21M2 15L8 21L14 15', arrived: 'M5 17L12 24L27 8' };
+    const arrow = $('turn-path');
+    if (box.dataset.turn !== turn) { box.dataset.turn = turn; arrow.setAttribute('d', paths[turn]); }
+    arrow.style.transform = turn === 'rejoin' || turn === 'finish' ? 'rotate(' + d.bearing + 'rad)' : '';
+    set('turn-label', phrases[turn]);
+    set('turn-street', turn === 'back' ? d.street : turn === 'arrived' || turn === 'finish' ? 'Stevens' : d.next);
+    set('route-name', turn === 'arrived' ? 'Edwin A. Stevens Hall' : 'To Stevens');
+    set('route-left', turn === 'arrived' ? '✓' : walkDistance(d.remaining));
+    $('route-progress').style.transform = 'scaleX(' + d.progress + ')';
+  }
+
   /** The round map: the rider in the middle, the way ahead up. The ring around it is the compass. */
-  drawMap(world: World, x: number, z: number, yaw: number) {
+  drawMap(world: World, x: number, z: number, yaw: number, route?: WalkRoute) {
+    const dir = route?.guide(x, z, yaw);
+    this.directions(dir);
     const c = this.map, g = c.getContext('2d')!, dpr = Math.min(2, devicePixelRatio || 1), all = Math.round(c.clientWidth * dpr), band = Math.round(all * 0.125), s = all - 2 * band;
     if (!all) return;
     if (c.width !== all) c.width = c.height = all;
-    const k = s / 460;
+    const k = s / (dir ? 235 : 460);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, all, all);
     g.save(); g.beginPath(); g.arc(all / 2, all / 2, s / 2, 0, 7); g.clip();
@@ -391,6 +421,7 @@ export class Ui {
       const t = world.tiles.get(`${cx + i}/${cy + j}`)?.data;
       if (t?.map) g.drawImage(t.map, t.x - x, t.z - z, t.size + 0.5, t.size + 0.5);
     }
+    if (route && dir) route.draw(g, x, z, k / dpr, dir);
     // Sights are dots; one that lies beyond the rim sits on it.
     g.setTransform(1, 0, 0, 1, all / 2, band + s * 0.6);
     if (Array.isArray(this.sights)) for (const p of this.sights) {

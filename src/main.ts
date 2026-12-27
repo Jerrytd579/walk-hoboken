@@ -34,7 +34,9 @@ import { Signs } from './scene/signs';
 import { loadMaterials, sendLayers, SLABS, SLATE, TILES, want } from './scene/textures';
 import { settle, turn as inTurn } from './shared/ask';
 import { FARTHER } from './scene/shade';
-import { lightFor, LIGHTS, Sky } from './scene/sky';
+import { lightFor, LIGHTS, Sky, type Light } from './scene/sky';
+import { WalkRoute } from './walk-route';
+import { toStevens } from '../cities/hoboken/city';
 import { clamp, distance, originAt, smooth, toLatLon, toLocal } from './shared/geo';
 import { bestLocals, destination, EVERYDAY, heartOf, livelier } from './shared/locals';
 import { symbol, Ui } from './ui';
@@ -86,11 +88,11 @@ near.add(rider.rig);
 camera.layers.enable(FARTHER);
 
 let summer = false;
-interface City { extras: Extra[]; flakes?: Flurries; place: Place; world: World; props: Props; trim: Trimmings; turf: Turf; strewn: Strewn; life: Life; signs: Signs; marks: Landmarks; horizon: Horizon | null }
+interface City { walk?: WalkRoute; extras: Extra[]; flakes?: Flurries; place: Place; world: World; props: Props; trim: Trimmings; turf: Turf; strewn: Strewn; life: Life; signs: Signs; marks: Landmarks; horizon: Horizon | null }
 let city: City | null = null, mode: 'loading' | 'flying' | 'riding' = 'loading', fly = 0, turnOfCity = 0, lightNo = 0, shownVersion = -1;
 
 const ui = new Ui({
-  at: () => city && mode === 'riding' ? { world: city.world, x: rider.x, z: rider.z, yaw: rider.yaw, find: (name) => city!.marks.find(name) } : null,
+  at: () => city && mode === 'riding' ? { world: city.world, route: rider.walking ? city.walk : undefined, x: rider.x, z: rider.z, yaw: rider.yaw, find: (name) => city!.marks.find(name) } : null,
   go,
   jump,
   drop: (x, z, s) => void drop(x, z, s),
@@ -229,9 +231,17 @@ async function welcome() {
   ui.arrive(name, quarter !== name ? quarter : '');
 }
 
+// The walk starts facing west. Light the plaza from across the river.
+const morning: Light = { ...LIGHTS[0], name: 'Morning', sun: [32, 78], sunColour: 0xffdfb5,
+  sunPower: 13.5, wet: 0.08, air: 1 / 25000, give: 1.53,
+  sky: { ...LIGHTS[0].sky, rise: 32, haze: 0.78, cover: 0.31, glow: 0.56 } };
+function daylight(n: number, world?: World) {
+  return !n && world && inHoboken(world.origin) ? morning : lightFor(n, world);
+}
+
 function setLight(n: number) {
   lightNo = n;
-  sky.set(lightFor(n, city?.world));
+  sky.set(daylight(n, city?.world));
   ui.lightName(sky.light.name);
   city?.props.night(sky.light.night > 0.8);
 }
@@ -287,13 +297,13 @@ async function load({ result, aim, ...place }: Place) {
     const ranges = rangesFor(origin, renderer.capabilities.maxTextureSize).catch((e) => { console.warn('mountains', e); return null; });
     await skyReady;
     if (turn !== turnOfCity) { world.close(); return; }
-    sky.place(place.lat, lightFor(lightNo, world));
+    sky.place(place.lat, daylight(lightNo, world));
     await new Promise((ok) => setTimeout(ok, 0));
     if (turn !== turnOfCity) { world.close(); return; }
     near.add(world.group);
     const flakes = world.region.snow ? new Flurries() : undefined;
     const drawn = post.rehearse(near, camera, world.samples, flakes ? [flakes.cloud, flakes.smoke, flakes.breath] : []);
-    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting), horizon: null, extras: [] };
+    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, walk: inHoboken(place) ? new WalkRoute(origin, toStevens) : undefined, props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting), horizon: null, extras: [] };
     world.marks = now.marks.top; world.models = now.marks.near; world.arrive = (o) => post.arrive(o, near, camera);
     if (flakes) {
       now.flakes = flakes;
@@ -490,7 +500,7 @@ async function drop(x: number, z: number, result?: Stop) {
   bound = null; dropped = true;
   // Down to the ground, also for whoever hangs in the air.
   if (rider.flight.on) { rider.fly(false, w); landed(); }
-  if (at) { arrive(c, at); history.pushState(null, '', writeHash(spot(c))); fly = 0.45; mode = 'flying'; ui.riding(false); return; }
+  if (at) { arrive(c, at); history.pushState(null, '', writeHash(spot(c))); fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false); return; }
   // There are no streets yet, so the city begins anew at that point.
   mode = 'loading'; ui.riding(false); ui.cover(true, 'Looking up the streets…');
   const wet = await w.mapPlace(x, z).then((p) => p.wet, () => false), [a, b] = wet ? await ashore(w, x, z).catch(() => [x, z]) : [x, z];
@@ -522,7 +532,7 @@ async function jump(s: Stop) {
   if (at) {
     arrive(city, at);
     if (s.site) history.pushState(null, '', writeHash(spot(city)));
-    fly = 0.45; mode = 'flying'; ui.riding(false);
+    fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false);
   } else bound = null;
 }
 /** On with the jetpack and up, or straight down onto whatever is below. */
@@ -571,6 +581,11 @@ function changeTravel() {
 function reset() {
   if (!city || mode !== 'riding') return;
   if (rider.flight.on) { rider.fly(false, city.world); landed(); }
+  if (rider.walking && city.walk) {
+    letGo();
+    void jump({ ...START, name: 'Hoboken Terminal', kind: 'Landmark' });
+    return;
+  }
   const at = city.world.start_at(rider.x, rider.z, rider.yaw);
   if (at) { rider.put(at.x, at.z, at.yaw, city.world, at.yaw, 0, 0, undefined, undefined, at.level); ui.say('Back on the street.'); }
 }
@@ -977,7 +992,7 @@ function showHud(c: City) {
   else if (up > 60) ui.hud(area || town, area && area !== town && town !== 'Somewhere' ? town : '', speed, unit);
   else ui.hud(street, [cross ? `at ${cross}` : near && `near ${near}`, area || town].filter(Boolean).join(', '), speed, unit);
   if (!rider.walking) rider.screenText(speed, unit);
-  ui.drawMap(w, rider.x, rider.z, rider.yaw);
+  ui.drawMap(w, rider.x, rider.z, rider.yaw, rider.walking ? c.walk : undefined);
 }
 
 // A new version of the page is not a death of the old one: see machine.ts.
