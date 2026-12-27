@@ -4,7 +4,8 @@ import type { City } from '../../src/city';
 // Unlabelled points run around street furniture without adding a turn prompt.
 export const toStevens = [
   [40.735942, -74.027433, 'Hoboken Terminal'],
-  [40.735762, -74.0278598, 'Hudson Place'],
+  [40.735783, -74.0275444, 'Hudson Place'],
+  [40.735762, -74.0278598],
   [40.7358737, -74.0286403],
   [40.7359159, -74.0287625],
   [40.7359187, -74.0289548],
@@ -19,9 +20,9 @@ export const toStevens = [
 export default {
   state: 'soon',
   author: 'Jerrytd579',
-  start: { name: 'Hoboken', cc: 'us', lat: 40.735942, lon: -74.027433, look: 242, exact: true },
+  start: { name: 'Hoboken', cc: 'us', lat: 40.735942, lon: -74.027433, look: 208, exact: true },
   stops: [
-    { name: 'Hoboken Terminal', kind: 'Landmark', lat: 40.735942, lon: -74.027433, look: 211, exact: true, up: 13 },
+    { name: 'Hoboken Terminal', kind: 'Landmark', lat: 40.735942, lon: -74.027433, look: 208, exact: true, up: 8 },
     { name: 'Hoboken Post Office', kind: 'Landmark', lat: 40.736334, lon: -74.028035, look: 318, exact: true, up: 8 },
     { name: 'Hoboken City Hall', kind: 'Landmark', lat: 40.737291, lon: -74.030881, look: 259, exact: true, up: 12 },
     { name: 'Washington Street', kind: 'Street', lat: 40.73895, lon: -74.030444, look: 13, exact: true, up: 3 },

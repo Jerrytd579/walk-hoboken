@@ -7,6 +7,17 @@
 - Meta and World Resources Institute, High Resolution Canopy Height Maps v2, https://registry.opendata.aws/dataforgood-fb-forestsv2/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Source imagery for CHM © 2016 Vantor. The tree layer estimates 7,345 crowns from canopy height along the route and in the surrounding blocks. Retrieved 26 December 2026.
 - Street widths, paving, cycle lanes and tagged wall finishes in the processed street and building layers come from the OpenStreetMap survey above. The map tables are offered under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/.
 
+- NJ Transit, https://www.njtransit.com/press-releases/officials-celebrate-restoration-historic-hoboken-terminal. Published measurements of the replacement tower, clock faces and letters. Only dimensional facts used.
+- Kristen.ryan24, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Clock_Tower,_Hoboken.jpg, CC BY-SA 3.0. Tower silhouette from the waterfront.
+- GK tramrunner RU, https://commons.wikimedia.org/wiki/File:Hoboken_Terminal_entrance.jpg, CC BY-SA 4.0. Waiting room entrance and cornice.
+- Kidfly182, https://commons.wikimedia.org/wiki/File:Lackawanna_Clock_Tower.jpg, CC BY 4.0. Clock face, roof and open belfry.
+- wallyg, https://commons.wikimedia.org/wiki/File:HobokenTerminalExterior.jpg, CC BY 2.0. Relation of passenger hall and ferry shed.
+- Michael Hicks, https://commons.wikimedia.org/wiki/File:Hoboken_Terminal_1.jpg, CC BY 2.0. Door, canopy and waiting room lettering.
+- jason jenkins from stockton, california, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Hoboken_Terminal_(7522052116).jpg, CC BY-SA 2.0. Night lighting from across the river.
+- Jakub Hałun, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Terminal,_Hoboken,_New_Jersey,_20231001_1152_1068.jpg, CC BY 4.0. View from the river and roof proportions.
+
+All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
+
 ## First walk
 
 Start by the terminal at the east end of Hudson Place. Go west past River Street, turn right onto Hudson Street, left onto Newark Street, then right onto Washington Street. Pass City Hall and continue north to 5th Street. Take 5th east to Hudson Street and the Stevens campus.

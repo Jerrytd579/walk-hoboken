@@ -7,12 +7,12 @@ const origin = originAt(40.735942, -74.027433);
 const walk = new WalkRoute(origin, toStevens);
 
 it('measures the actual bends of the Hoboken walk and faces along the first leg', () => {
-  const start = walk.guide(0, 0, 242 * Math.PI / 180);
+  const start = walk.guide(0, 0, 208 * Math.PI / 180);
   expect(start.progress).toBe(0);
   expect(start.next).toBe('Hudson Place');
   expect(start.turn).toBe('right');
   expect(Math.abs(start.bearing)).toBeLessThan(0.03);
-  expect(walk.length).toBeCloseTo(1140, -1);
+  expect(walk.length).toBeCloseTo(1145, -1);
   expect(walkDistance(walk.length)).toBe('0.71 mi');
   expect(walkDistance(15.24)).toBe('50 ft');
 });
@@ -28,9 +28,9 @@ it('announces street changes and skips the small bends around obstacles', () => 
 });
 
 it('rejoins from either side, gives a U-turn when facing back and accepts joining mid-route', () => {
-  const a = walk.points[7], b = walk.points[8], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+  const a = walk.points[8], b = walk.points[9], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
   const forward = walk.guide(x, z, 0.22);
-  expect(forward.progress).toBeCloseTo(0.61, 2);
+  expect(forward.progress).toBeCloseTo((a.at + b.at) / (2 * walk.length), 5);
   expect(forward.street).toBe('Washington Street');
   expect(walk.guide(x, z, Math.PI).turn).toBe('back');
   expect(walk.guide(x + 70, z, 0).turn).toBe('rejoin');

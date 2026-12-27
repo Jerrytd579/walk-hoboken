@@ -486,7 +486,8 @@ function arrive(c: City, at: Spot) {
   // At a steep overlook keep a few degrees of street below the horizon.
   wide = bound?.lift ? Math.min(86, 2 * up(at) - 5) : 0;
   const flying = rider.flight.on;
-  rider.put(at.x, at.z, at.yaw, c.world, at.look, up(at), bound?.lift, aim ? { x: aim.x, z: aim.z, movers: c.life } : undefined, at.feet, at.level);
+  const openingPitch = c.walk && rider.walking && Math.hypot(at.x - c.walk.points[0].x, at.z - c.walk.points[0].z) < 1 ? 8 : 0;
+  rider.put(at.x, at.z, at.yaw, c.world, at.look, openingPitch || up(at), bound?.lift, aim ? { x: aim.x, z: aim.z, movers: c.life } : undefined, at.feet, at.level);
   if (flying && !rider.flight.on) landed();
 }
 /** Down to a point that was picked on the map: right there, see drop.ts. */
