@@ -27,7 +27,7 @@ For a student catching the PATH to Hoboken for the first time, recognizing the t
 - **Explore student life.** Discover study spots, places to eat, grocery stores, parks and transit stops along the way.
 - **Choose a tour.** Follow a campus highlights walk, a commuter route or a loop through downtown Hoboken.
 
-This is an independent prototype. Many façades and storefronts are generated from map data. Routes, building entrances and accessibility details still need on-site verification.
+This is an independent prototype. Many façades and storefronts are generated from map data. Routes, building entrances and accessibility details may have inaccuracies. 
 
 ## Run locally
 
