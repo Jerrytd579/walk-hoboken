@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { box, dye, flood, lights, made, prism, rect, rod, shine, type Made, type P2, type Parts } from '../../src/landmarks/kit';
 
@@ -264,6 +264,261 @@ function terminal() {
   return b.build(13.5, -110);
 }
 
+// A wall has its own horizontal axis, with negative depth towards the viewer.
+// Panels are drawn in elevation, then turned into the same frame as the masonry.
+function panel(b: Building, m: Finish, rgb: number, outline: P2[], z: number, d: number,
+  x = 0, depth = 0, turn = 0) {
+  const g = prism(outline.map(([u, y]) => [u, -y]), z, z + d, rgb);
+  b.part(m, g.rotateX(pi / 2).rotateY(-turn).translate(x, 0, depth));
+}
+
+function lantern(b: Building, x: number, z: number, foot: number, h: number) {
+  const f = b.wall(x, z);
+  f('paint', black, 0, foot + h / 2 - 0.42, 0, 0.1, h + 0.5, 0.1);
+  f('paint', black, 0, foot - 0.23, 0, 0.25, 1.8, 0.25);
+  for (const [y, w] of [[0.12, 0.42], [0.71, 0.31], [h - 0.44, 0.4], [h + 0.14, 0.6]]) {
+    f('paint', black, 0, foot + y, 0, w, 0.09, w);
+  }
+  f('lamp', 0xfce3af, 0, foot + h - 0.15, 0, 0.36, 0.54, 0.36);
+  for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) {
+    f('paint', black, dx, foot + h - 0.15, dz, 0.035, 0.58, 0.035);
+  }
+  b.part('paint', prism(rect(0.6, 0.6, x, z), foot + h + 0.16, foot + h + 0.42, black, rect(0.08, 0.08, x, z)));
+}
+
+// Slabs support the walker as well as replacing the generated surfacing. The path
+// follows the slope. At each stair the footing is level with the building.
+function stairCourt(width: number, from: number, to: number, door: number, base: number, top: number,
+  count: number, pathWidth: number, street: number, rgb: number, pathColour: number) {
+  const strip = (w: number, a: number, b: number) => rect(w, b - a, 0, (a + b) / 2).flat();
+  const f = { x: 0, z: 0, dx: 1, dz: 0 };
+  const piece = (a: number, b: number, y: number) => ({
+    p: strip(width, a, b), f, kind: 1, rgb, up: 0, clear: true,
+    share: [1, 1, 1, 1], level: [y, y, y, y], under: 0.1,
+  });
+  const range = (i: number) => from + (to - from) * i / count;
+  return {
+    x: 0, z: 0, own: [strip(width, from, door), strip(pathWidth, street, from)],
+    slabs: [
+      ...Array.from({ length: count }, (_, i) => piece(range(i), range(i + 1), base + (top - base) * (i + 1) / count)),
+      piece(to, door, top),
+      { p: strip(pathWidth, street, from), f, kind: 13.0625, rgb: pathColour, up: 0.075, clear: true },
+    ], kerbs: [],
+  };
+}
+
+function steps(b: Building, width: number, from: number, to: number, door: number, base: number,
+  top: number, count: number, colour: number, midRail: boolean) {
+  const f = b.wall(), run = (to - from) / count, rise = (top - base) / count;
+  for (let i = 0; i < count; i++) {
+    const z = from + run * i, y = base + (i + 1) * rise;
+    f('stone', colour, 0, y - 0.28, z + run / 2, width, 0.56, run);
+    f('stone', 0xc6ad93, 0, y - 0.024, z - 0.012, width, 0.048, 0.052);
+  }
+  f('stone', colour, 0, top - 2.3, (door + to) / 2, width, 4.6, door - to);
+  for (const x of [-width / 2, width / 2]) {
+    panel(b, 'ashlar', colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
+      -0.16, 0.32, x, 0, pi / 2);
+  }
+  for (const x of midRail ? [-width / 2, 0, width / 2] : [-width / 2, width / 2]) {
+    const rail = b.wall(x, 0, pi / 2);
+    for (let i = 0; i <= count; i += x === 0 ? 3 : 1) {
+      rail('paint', black, from + i * run, base + i * rise + 0.47, 0, 0.055, 1.04, 0.055);
+    }
+    rail('paint', black, (to + from) / 2, (base + top) / 2 + 1, 0, Math.hypot(to - from, top - base), 0.087, 0.087, Math.atan2(rise, run));
+    if (x) rail('paint', black, (to + door) / 2, top + 1, 0, door - to, 0.087, 0.087);
+  }
+}
+
+// Edwin A. Stevens Hall. The front steps face 5th Street.
+// Two five-bay wings, a projecting centre, and the deep auditorium behind it.
+const eastHall: P2[] = [[-27.2, -22.1], [-9, -22.1], [-9, -24.8], [9, -24.8], [9, -22.1],
+  [27.2, -22.1], [27.2, 10.5], [16.3, 10.5], [16.3, -1.5], [11.9, -1.5], [11.9, 6.8],
+  [8, 6.8], [8, 24.8], [-10.2, 24.8], [-10.2, 13.3], [-27.2, 13.3]];
+const gneiss = 0x8a8381, sandstone = 0xb87f62, lintel = 0xdfb894, reveal = 0x483731;
+const slate = 0x52606b, verdigris = 0x5c9287;
+const hallStairs = [8.6, -34.5, -27.5, -24.6, -1, 1.24, 14] as const;
+
+// In the lower storey the brownstone lintels are nearly flat. Above them
+// the hood mouldings rise to points, with a round inset in each tympanum.
+function sash(f: Wall, x: number, y: number, w: number, h: number, point: boolean, seed: number) {
+  const glass = [0x3d505b, 0x566978, 0x30414d, 0x6b767a][seed % 4];
+  const head = y + h / 2;
+  f('stone', sandstone, x, y, -0.07, w + 0.42, h + 0.38, 0.21);
+  f('paint', reveal, x, y, -0.165, w + 0.14, h + 0.13, 0.085);
+  f('glass', glass, x, y, -0.214, w, h, 0.03);
+  f('paint', 0x3b3030, x, y + 0.08, -0.25, w + 0.1, 0.105, 0.075);
+  f('stone', sandstone, x, y - h / 2 - 0.11, -0.21, w + 0.52, 0.16, 0.34);
+  if (!point) {
+    f('stone', sandstone, x, head + 0.18, -0.14, w + 0.28, 0.27, 0.26);
+    return;
+  }
+  const r = (w + 0.22) / 2;
+  f('stone', lintel, x, head + 0.34, -0.13, w + 0.15, 0.56, 0.16);
+  f('stone', lintel, x, head + 0.61, -0.12, r * 0.89, r * 0.89, 0.18, pi / 4);
+  for (const side of [-1, 1]) {
+    f('stone', lintel, x + side * r * 0.81, head + 0.43, -0.23, r * 0.96, 0.16, 0.17, -side * 1.13);
+    f('stone', lintel, x + side * r * 0.30, head + 0.43 + r * 0.62, -0.23, r * 0.83, 0.16, 0.17, -side * 0.61);
+  }
+  f('stone', 0x865449, x, head + 0.53, -0.252, 0.27, 0.27, 0.094, pi / 4);
+  f('stone', sandstone, x, head + 0.53, -0.31, 0.17, 0.17, 0.052, pi / 4);
+}
+
+function lancet(f: Wall, x: number, bottom: number, w: number, h: number, rgb: number) {
+  const r = w * 0.5, y = bottom + h - r * 1.27;
+  f('stone', lintel, x, (bottom + y) / 2, -0.12, w + 0.36, y - bottom + 0.23, 0.29);
+  f('paint', reveal, x, (bottom + y) / 2, -0.26, w + 0.08, y - bottom, 0.11);
+  f('glass', rgb, x, (bottom + y) / 2, -0.325, w - 0.07, y - bottom - 0.12, 0.04);
+  f('glass', rgb, x, y - r * 0.05, -0.31, 1.34 * r, 1.34 * r, 0.07, pi / 4);
+  for (const side of [-1, 1]) {
+    f('stone', lintel, x + side * r * 0.76, y + 0.39 * r, -0.26, 1.09 * r, 0.22, 0.23, -side * 1.04);
+    f('stone', lintel, x + side * r * 0.26, y + 1.01 * r, -0.26, 0.93 * r, 0.22, 0.23, -side * 0.64);
+  }
+  f('paint', reveal, x, (bottom + y) / 2, -0.354, w, 0.1, 0.08);
+  f('stone', sandstone, x, bottom - 0.11, -0.2, w + 0.54, 0.22, 0.43);
+}
+
+function hallWing(b: Building, side: number) {
+  const x = side * 18.1, length = side > 0 ? 32.6 : 35.4, z = -22.1 + length / 2;
+  const wing = b.wall(x, z);
+  b.part('slate', prism(rect(18.76, length + 0.6, x, z), 12.65, 17.52, slate, rect(15.9, length - 3.63, x - side * 0.68, z)));
+  wing('copper', verdigris, -side * 0.68, 17.56, 0, 16.2, 0.25, length - 3.31);
+  wing('slate', 0x62646a, -side * 0.68, 17.71, 0, 15.86, 0.16, length - 3.68);
+  for (const [a, width, distance, count] of [[0, 18.2, length / 2, 5], [pi, 18.2, length / 2, 5], [side * pi / 2, length, 9.1, 8]]) {
+    const f = b.wall(x + distance * sin(a), z - distance * cos(a), a);
+    for (const y of [0.77, 1.31, 5.63, 7.71, 10.46, 12.41]) {
+      f('stone', sandstone, 0, y, -0.082, width, y === 1.31 ? 0.27 : 0.16, 0.19);
+    }
+    f('copper', verdigris, 0, 12.67, -0.15, width + 0.31, 0.22, 0.47);
+    for (const end of [-1, 1]) f('stone', sandstone, end * (width / 2 - 0.17), 5.37, -0.07, 0.33, 14.5, 0.22);
+    for (let i = 0; i < count; i++) {
+      const u = (i + 0.5 - count / 2) * (width - 0.54) / count;
+      const door = a === -pi / 2 && i === 3;
+      if (door) {
+        f('paint', 0x372f29, u, 1.47, -0.15, 2, 4.2, 0.31);
+        f('stone', lintel, u, 3.58, -0.22, 2.52, 0.34, 0.42);
+        arch(f, 'stone', lintel, u, 3.7, -0.24, 1.02, 0.94, 0.28, 7);
+      } else {
+        f('stone', sandstone, u, -0.06, -0.12, 1.67, 1.58, 0.25);
+        f('glass', 0x39444a, u, -0.06, -0.26, 1.35, 1.34, 0.08);
+        f('paint', reveal, u, -0.06, -0.32, 0.093, 1.4, 0.1);
+        sash(f, u, 3.82, 1.43, 2.64, false, i);
+      }
+      sash(f, u, 9.07, 1.43, 2.64, true, i + 2);
+      // Slate cheeks leave the dormer panes upright on the sloping mansard.
+      f('slate', 0x41464b, u, 14.59, 0.47, 1.75, 2.57, 1.32);
+      f('glass', i % 2 ? 0x53646d : 0x324856, u, 14.51, -0.217, 1.32, 2.18, 0.065);
+      f('paint', reveal, u, 14.5, -0.27, 1.39, 0.092, 0.066);
+      f('copper', verdigris, u, 15.9, 0.39, 1.97, 0.14, 1.57);
+    }
+  }
+}
+
+function stevensTower(b: Building) {
+  const f = b.wall(0, -21.42), top = 24.3;
+  f('ashlar', gneiss, 0, 17.52, 0, 7.22, 13.56, 7.22);
+  for (const y of [12.4, 16.82, 17.29, 18.14, 23.83, 24.28]) {
+    f('stone', y < 23 ? sandstone : lintel, 0, y, 0, 7.52, 0.23, 7.52);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = i * pi / 2, face = b.wall(3.61 * sin(a), -21.42 - 3.61 * cos(a), a);
+    for (const x of [-3.38, 3.38]) {
+      face('stone', sandstone, x, 18.35, -0.026, 0.42, 11.84, 0.17);
+      for (let j = 0; j < 14; j++) face('stone', sandstone, x, 13.1 + 0.79 * j, -0.096, 0.72, 0.27, 0.15);
+    }
+    for (const x of [-1.91, 0, 1.91]) {
+      if (!i) lancet(face, x, 12.9, 1.18, 3.59, 0x383639);
+      lancet(face, x, 18.45, 1.28, 4.53, 0x425665);
+      face('stone', lintel, x, 17.51, -0.17, 1.18, 1.18, 0.17, pi / 4);
+      face('stone', 0x966850, x, 17.51, -0.27, 0.56, 0.56, 0.14, pi / 4);
+    }
+    face('stone', ivory, 0, 25.79, 1.14, 1.67, 2.23, 1.6);
+    for (let j = 0; j < 5; j++) face('paint', reveal, 0, 25.5 + j * 0.24, 0.3, 1.18, 0.14, 0.15);
+    for (const side of [-1, 1]) face('stone', ivory, side * 0.51, 27.06, 0.91, 1.37, 0.24, 1.75, -side * 0.66);
+  }
+  b.part('slate', prism(rect(7.94, 7.94, 0, -21.42), top, 27.82, 0x737880, rect(2.63, 2.63, 0, -21.42)));
+  const cap = (bottom: number, high: number, r: number, end: number, rgb: number) =>
+    b.part('slate', dye(rod(r, end, high - bottom, 0, bottom, -21.42, 8), rgb));
+  cap(27.68, 29, 1.52, 1.45, ivory);
+  cap(28.95, 29.44, 1.93, 1.43, 0xc3bdb3);
+  cap(29.44, 35.29, 1.43, 0.095, 0x7a8187);
+  cap(35.24, 35.69, 0.19, 0.12, 0xa08453);
+  cap(35.64, 36.15, 0.062, 0.02, 0xb48a50);
+}
+
+function stevensDoor(b: Building) {
+  const f = b.wall(0, -24.8);
+  // The entrance is shaded under a second pointed arch with a glazed fanlight.
+  const hood = (w: number, y: number, z: number, colour: number, finish: Finish) => {
+    const half: P2[] = [[w, 1.21], [w, 3.96], [w * 0.94, 4.58], [w * 0.74, 5.29], [w * 0.42, y - 0.58]];
+    const shape: P2[] = [...half, [0, y], ...half.reverse().map(([u, v]): P2 => [-u, v])];
+    panel(b, finish, colour, shape, -24.8 - z, 0.15);
+  };
+  f('stone', 0xb68871, 0, 4.46, -0.07, 7.35, 6.83, 0.26);
+  hood(2.63, 7.24, 0.28, 0x785343, 'stone');
+  hood(2.49, 7.09, 0.37, 0xcb9578, 'stone');
+  hood(2.18, 6.76, 0.44, 0x432d2a, 'paint');
+  hood(1.91, 6.47, 0.51, 0x293943, 'glass');
+  for (const s of [-1, 1]) {
+    f('paint', reveal, 0.85 * s, 2.53, -0.56, 1.66, 2.59, 0.19);
+    f('glass', pane, 0.85 * s, 2.86, -0.68, 1.32, 1.49, 0.08);
+    for (let i = -1; i <= 1; i++) f('paint', black, 0.85 * s + i * 0.34, 2.86, -0.75, 0.049, 1.49, 0.06);
+    f('gold', 0xc2a16a, 0.19 * s, 2.39, -0.79, 0.067, 0.53, 0.09);
+    f('paint', black, 0.74 * s, 4.86, -0.57, 0.08, 2.47, 0.1, s * 0.62);
+    f('lamp', cream, 2.99 * s, 4.37, -0.52, 0.25, 0.49, 0.28);
+    f('paint', black, 2.99 * s, 4.69, -0.46, 0.41, 0.14, 0.42);
+    for (let k = 0; k < 9; k++) f('stone', 0xbf8c71, 3.41 * s, 1.7 + 0.7 * k, -0.23, 0.68, 0.58, 0.28);
+  }
+  f('paint', black, 0, 5.06, -0.59, 0.083, 2.45, 0.09);
+  f('stone', lintel, 0, 3.87, -0.66, 3.61, 0.24, 0.25);
+}
+
+function stevensHall() {
+  const b = new Building(), f = b.wall(0, -24.8);
+  b.part('ashlar', prism(eastHall, -3.9, 12.61, gneiss));
+  b.part('slate', prism(eastHall, 12.61, 12.75, slate));
+  hallWing(b, -1);
+  hallWing(b, 1);
+  b.part('slate', prism(rect(18.42, 28.5, 0, -10.79), 12.58, 18.12, slate, rect(15.3, 24.4, 0, -10.79)));
+  f('copper', verdigris, 0, 18.2, 14.01, 15.6, 0.16, 24.8);
+  for (const y of [1.24, 5.63, 7.7, 10.46, 12.5]) f('stone', sandstone, 0, y, -0.05, 18.1, 0.19, 0.28);
+  for (const s of [-1, 1]) {
+    for (const u of [5.1, 6.45]) {
+      lancet(f, s * u, 2.37, 0.94, 3.32, 0x384550);
+      sash(f, s * u, 9.03, 0.89, 2.56, true, 2);
+    }
+    lancet(f, s * 0.73, 7.82, 1.14, 3.72, 0x374c58);
+    f('slate', black, s * 5.96, 14.95, 0.82, 1.96, 2.78, 1.97);
+    f('glass', pane, s * 5.96, 14.95, -0.21, 1.54, 2.31, 0.13);
+    f('copper', verdigris, s * 5.96, 16.38, 0.71, 2.23, 0.19, 2.25);
+  }
+  stevensDoor(b);
+  stevensTower(b);
+  // Raised roof over DeBaun Auditorium and its narrower rear stage house.
+  b.part('slate', prism(rect(19, 26, -1.1, 12), 12.68, 15.72, slate, rect(2.1, 24, -1.1, 12)));
+  const rear = b.wall(-1.1, 24.8, pi);
+  for (const x of [-6, -3, 0, 3, 6]) for (const y of [4, 9]) sash(rear, x, y, 1.3, 2.38, false, 2);
+
+  steps(b, ...hallStairs, 0x996d60, true);
+  for (const s of [-1, 1]) {
+    for (const [x, z, y] of [[6.3, -35, -1.08], [5.4, -47, -1.54]]) {
+      lantern(b, s * x, z, y, 4.11);
+      const flag = b.wall(s * x, z);
+      flag('paint', black, -s * 0.51, y + 3.22, 0, 1.08, 0.054, 0.06);
+      flag('paint', 0xa81d3a, -s * 0.55, y + 2.52, 0, 0.79, 1.38, 0.048);
+      word(flag, 'STEVENS', -s * 0.55, y + 2.73, -0.067, 0.104);
+      for (const h of [2.02, 3.04]) flag('paint', ivory, -s * 0.55, y + h, -0.033, 0.75, 0.063, 0.03);
+    }
+    for (let i = 0; i < 26; i++) {
+      const z = -53 + i * 0.51;
+      b.part('grass', dye(new IcosahedronGeometry(0.76, 0).rotateY(3.4 * i)
+        .scale(0.94, 1.09 + 0.12 * sin(i), 1).translate(4 * s, -1.35 + i * 0.012, z),
+        [0x48582b, 0x566930, 0x3e572d][i % 3]));
+    }
+  }
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -274,5 +529,19 @@ export default [
     body: terminalBody.map(ring => ring.map(([x, z]): P2 => [x + 13.5, z - 110])),
     build: terminal,
     move(o, _, night) { flood(o, night, 0xffd6ad, 0.68, 76); shine(o, night, 2.1); },
+  },
+  {
+    name: 'Edwin A. Stevens Hall', alias: 'Edwin A. Stevens Hall and DeBaun Auditorium',
+    lat: 40.7424611, lon: -74.0277144, look: 193, clear: 21,
+    spots: [[-19, -11, 9], [20, -10, 9], [0, 18, 7]],
+    body: [eastHall, rect(0.1, 7.1, 0, -31), ...[-1, 1].flatMap(s => [
+      rect(0.35, 9.6, s * 4.3, -29.7), rect(1.05, 13.9, s * 4, -46.7),
+      rect(0.24, 0.24, s * 6.3, -35), rect(0.24, 0.24, s * 5.4, -47),
+    ])],
+    frontage: { width: 0, noParking: 0, free: [[0, -33, 12], [0, -46, 11], [0, -55, 7], [0, -66, 6]],
+      lights: [[-6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52], [6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52]] },
+    floor: () => stairCourt(...hallStairs, 6.8, -54.9, 0xa48069, 0xb17556),
+    build: stevensHall,
+    move(o, _, night) { flood(o, night, 0xffd5ac, 0.57, 39); shine(o, night, 1.9); },
   },
 ] satisfies Landmark[];

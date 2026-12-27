@@ -16,6 +16,12 @@
 - jason jenkins from stockton, california, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Hoboken_Terminal_(7522052116).jpg, CC BY-SA 2.0. Night lighting from across the river.
 - Jakub Hałun, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Terminal,_Hoboken,_New_Jersey,_20231001_1152_1068.jpg, CC BY 4.0. View from the river and roof proportions.
 
+- King of Hearts, https://commons.wikimedia.org/wiki/File:Edwin_A_Stevens_Hall_Hoboken_November_2021.jpg, CC BY-SA 4.0. Aerial view of the footprint, roof and front lawn of Edwin A. Stevens Hall.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:Edwin_A._Stevens_Hall_-_Stevens_Institute_of_Technology_(55191505569).jpg, CC BY 4.0. 5th Street elevation, stairs, brick approach and lamp spacing.
+- Jim.henderson, https://commons.wikimedia.org/wiki/File:Stevens_auditorium_Hoboken_summer_jeh.jpg, CC0. Projections of the central pavilion and the two wings.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017a.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017b.jpg, CC BY-SA 4.0. Tower, slate dormers and sandstone window surrounds.
+- Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_103.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_115.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_123.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_132.jpg, CC BY-SA 4.0. Masonry bands, pointed arches, side entrances and window details.
+
 All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -36,6 +42,11 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 | 4th Street | 40.741084, -74.028656 | 283 |
 | 5th Street | 40.742102, -74.028903 | 102 |
 | 6th Street | 40.743288, -74.027971 | 103 |
+
+## Campus and downtown
+
+- Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
+- The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing
 
