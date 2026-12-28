@@ -387,8 +387,8 @@ function steps(b: Building, width: number, from: number, to: number, door: numbe
 const eastHall: P2[] = [[-27.2, -22.1], [-9, -22.1], [-9, -24.8], [9, -24.8], [9, -22.1],
   [27.2, -22.1], [27.2, 10.5], [16.3, 10.5], [16.3, -1.5], [11.9, -1.5], [11.9, 6.8],
   [8, 6.8], [8, 24.8], [-10.2, 24.8], [-10.2, 13.3], [-27.2, 13.3]];
-const gneiss = 0x8a8381, sandstone = 0xb87f62, lintel = 0xdfb894, reveal = 0x483731;
-const slate = 0x52606b, verdigris = 0x5c9287;
+const gneiss = 0x8c8b91, sandstone = 0xad7664, lintel = 0xe0bd99, reveal = 0x302e2d;
+const slate = 0x747c86, verdigris = 0x659386;
 const hallStairs = [8.6, -34.5, -27.5, -24.6, -1, 1.24, 14] as const;
 
 // In the lower storey the brownstone lintels are nearly flat. Above them
@@ -457,6 +457,10 @@ function hallWing(b: Building, side: number) {
         sash(f, u, 3.82, 1.43, 2.64, false, i);
       }
       sash(f, u, 9.07, 1.43, 2.64, true, i + 2);
+      const wallX = x + distance * sin(a), wallZ = z - distance * cos(a);
+      b.detail('hood', u, 10.98, -0.366, 1.81, 1.26, wallX, wallZ, a);
+      if (i % 2) b.detail('sash', u, 9.07, -0.238, 1.42, 2.64, wallX, wallZ, a);
+      if (!door && i % 3 !== 1) b.detail('sash', u, 3.82, -0.238, 1.42, 2.64, wallX, wallZ, a);
       // Slate cheeks leave the dormer panes upright on the sloping mansard.
       f('slate', 0x41464b, u, 14.59, 0.47, 1.75, 2.57, 1.32);
       f('glass', i % 2 ? 0x53646d : 0x324856, u, 14.51, -0.217, 1.32, 2.18, 0.065);
@@ -481,8 +485,10 @@ function stevensTower(b: Building) {
     for (const x of [-1.91, 0, 1.91]) {
       if (!i) lancet(face, x, 12.9, 1.18, 3.59, 0x383639);
       lancet(face, x, 18.45, 1.28, 4.53, 0x425665);
-      face('stone', lintel, x, 17.51, -0.17, 1.18, 1.18, 0.17, pi / 4);
-      face('stone', 0x966850, x, 17.51, -0.27, 0.56, 0.56, 0.14, pi / 4);
+      face('stone', lintel, x, 17.51, -0.17, 1.74, 1.18, 0.17);
+      b.detail('rose', x, 17.51, -0.279, 1.08, 1.08, 3.61 * sin(a), -21.42 - 3.61 * cos(a), a);
+      for (const dy of [19.39, 21.05]) face('paint', reveal, x, dy, -0.375, 1.28, 0.112, 0.062);
+      if (!i) face('paint', reveal, x, 13.84, -0.373, 1.18, 0.102, 0.062);
     }
     face('stone', ivory, 0, 25.79, 1.14, 1.67, 2.23, 1.6);
     for (let j = 0; j < 5; j++) face('paint', reveal, 0, 25.5 + j * 0.24, 0.3, 1.18, 0.14, 0.15);
@@ -516,13 +522,14 @@ function stevensDoor(b: Building) {
     f('glass', pane, 0.85 * s, 2.86, -0.68, 1.32, 1.49, 0.08);
     for (let i = -1; i <= 1; i++) f('paint', black, 0.85 * s + i * 0.34, 2.86, -0.75, 0.049, 1.49, 0.06);
     f('gold', 0xc2a16a, 0.19 * s, 2.39, -0.79, 0.067, 0.53, 0.09);
-    f('paint', black, 0.74 * s, 4.86, -0.57, 0.08, 2.47, 0.1, s * 0.62);
+    f('stone', 0x936351, 2.94 * s, 5.74, -0.256, 0.82, 0.124, 0.16);
     f('lamp', cream, 2.99 * s, 4.37, -0.52, 0.25, 0.49, 0.28);
     f('paint', black, 2.99 * s, 4.69, -0.46, 0.41, 0.14, 0.42);
     for (let k = 0; k < 9; k++) f('stone', 0xbf8c71, 3.41 * s, 1.7 + 0.7 * k, -0.23, 0.68, 0.58, 0.28);
   }
-  f('paint', black, 0, 5.06, -0.59, 0.083, 2.45, 0.09);
-  f('stone', lintel, 0, 3.87, -0.66, 3.61, 0.24, 0.25);
+  b.detail('fanlight', 0, 5.13, -25.393, 3.98, 2.74);
+  f('paint', bronze, 0, 3.87, -0.66, 3.74, 0.33, 0.25);
+  b.detail('debaun', 0, 3.87, -25.603, 3.69, 0.48);
 }
 
 function stevensHall() {
@@ -538,12 +545,14 @@ function stevensHall() {
     for (const u of [5.1, 6.45]) {
       lancet(f, s * u, 2.37, 0.94, 3.32, 0x384550);
       sash(f, s * u, 9.03, 0.89, 2.56, true, 2);
+      b.detail('hood', s * u, 10.79, -25.152, 1.29, 1.01);
     }
     lancet(f, s * 0.73, 7.82, 1.14, 3.72, 0x374c58);
     f('slate', black, s * 5.96, 14.95, 0.82, 1.96, 2.78, 1.97);
     f('glass', pane, s * 5.96, 14.95, -0.21, 1.54, 2.31, 0.13);
     f('copper', verdigris, s * 5.96, 16.38, 0.71, 2.23, 0.19, 2.25);
   }
+  b.detail('paired', 0, 11.43, -25.28, 3.32, 2.38);
   stevensDoor(b);
   stevensTower(b);
   // Raised roof over DeBaun Auditorium and its narrower rear stage house.
@@ -558,7 +567,7 @@ function stevensHall() {
       const flag = b.wall(s * x, z);
       flag('paint', black, -s * 0.51, y + 3.22, 0, 1.08, 0.054, 0.06);
       flag('paint', 0xa81d3a, -s * 0.55, y + 2.52, 0, 0.79, 1.38, 0.048);
-      word(flag, 'STEVENS', -s * 0.55, y + 2.73, -0.067, 0.104);
+      word(flag, 'STEVENS', -s * 0.55, y + 2.62, -0.044, 0.108, false, 0xfff4e3);
       for (const h of [2.02, 3.04]) flag('paint', ivory, -s * 0.55, y + h, -0.033, 0.75, 0.063, 0.03);
     }
     for (let i = 0; i < 26; i++) {

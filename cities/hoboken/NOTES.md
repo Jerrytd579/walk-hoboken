@@ -47,7 +47,7 @@
 - Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_44.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_60.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_70.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_78.jpg, CC BY-SA 4.0. Side elevations, cornices, portico and window details.
 - ajay_suresh, https://commons.wikimedia.org/wiki/File:Hoboken_City_Hall_(55191247456).jpg, CC BY 4.0. City Hall from across Washington Street.
 
-All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
+All models use original geometry. Reference photographs stay out of the game. The local stevens-trim.png contains original architectural motifs and lettering. It shares small details across the different materials without projecting photographs onto the walls. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
 
@@ -71,6 +71,7 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 ## Campus and downtown
 
 - Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
+- The 2021 overhead and March 2026 front view of Stevens Hall take precedence over older reference photos. The stone window heads, arch, door glazing and tower panels are interpretations of the visible details.
 - Gateway South Hall and Gianforte Family Hall use ways 723879034 and 723879033. Way 976860366 describes two elevated floors above 6th Street. The street below stays walkable. Façade details and signs are approximations.
 - Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.
 - Walker Gymnasium follows way 158973822. Walk up the steps to the arched entrance or around the oval track wing.
