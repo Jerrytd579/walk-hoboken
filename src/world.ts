@@ -128,7 +128,7 @@ export class World {
   }
 
   /** centres: places whose towers stay in sight from afar, in local metres. */
-  constructor(lat: number, lon: number, cc: string, private clear: [number, number, number][], private known: Known[], private centres: [number, number][], /** Walls of the models: x0, z0, x1, z1. */ private bodies: number[] = [], private frontages: Frontage[] = [], summer = false, private paved: Floor[] = [], waterfront = false) {
+  constructor(lat: number, lon: number, cc: string, private clear: [number, number, number][], private known: Known[], private centres: [number, number][], /** Walls of the models: x0, z0, x1, z1. */ private bodies: number[] = [], private frontages: Frontage[] = [], summer = false, private paved: Floor[] = [], private waterfront = false) {
     this.floors = new Floors(paved, (x, z) => this.land(x, z)); this.beds = bedsOf(paved);
     this.indexBodies(0);
     this.origin = originAt(lat, lon);
@@ -233,7 +233,9 @@ export class World {
   update(x: number, z: number, { reach, look, camera, flight, rider }: { rider?: Wheels; reach?: number; look?: number; camera?: THREE.Camera; flight?: { vx: number; vz: number; speed: number } } = {}) {
     const [cx, cy] = tileAt(this.origin, x, z), now = performance.now();
     this.at = [x, z];
-    if (this.rising) this.settled = now + 3000;
+    // A street-level start has no fly-in. Give its first visible tiles the
+    // same chance to replace missing building footprints and street details.
+    if (this.rising || (this.waterfront && camera && !this.settled)) this.settled = now + 3000;
     if (cx !== this.center[0] || cy !== this.center[1]) { this.center = [cx, cy]; this.version++; }
     else if (camera && now < this.check) return;
     this.check = camera ? now + 200 : 0;
@@ -278,7 +280,9 @@ export class World {
         old.mended = true; old.retry = now + (survey ? 8000 : 30000);
       }
       this.asked.set(key, Infinity);
-      this.crew.do<TileData>({ do: 'tile', tx, ty, lod, first: first && !phone, patient: soon || !!survey || phone }, () => rank(tx, ty) + lod * 2 + (first ? -10 : repair && !soon ? 5 : 0)).then((d) => {
+      // At the Hoboken terminal a partial survey can put generic offices
+      // over the station. Use the ordinary tile deadline while shaders load.
+      this.crew.do<TileData>({ do: 'tile', tx, ty, lod, first: first && !phone && !this.waterfront, patient: soon || !!survey || phone }, () => rank(tx, ty) + lod * 2 + (first ? -10 : repair && !soon ? 5 : 0)).then((d) => {
         if (revision !== this.revision.get(key)) { d.map?.close(); return; }
         this.asked.delete(key);
         // A rider can stay on this street long after the flight ends.

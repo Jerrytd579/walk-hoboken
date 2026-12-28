@@ -273,6 +273,7 @@ async function load({ result, aim, ...place }: Place) {
     begin(place);
     void loadMaterials().then(() => passed('materials'));
     const skyReady = post.finished(2000);
+    const flyIn = approachByAir(place);
     // A phone gets all the time it needs. It must arrive, and then be quick.
     const slow = phone ? 8 : 1, tell = (text: string, from: number, to: number) => (share: number) => { if (phone) ui.status(text, from + (to - from) * share); };
     // Let the workers build around the models on the first pass when possible.
@@ -321,7 +322,7 @@ async function load({ result, aim, ...place }: Place) {
     shared.snow.value = world.region.snow;
     shared.fall.value = world.region.snow ? 0 : world.region.fall ? 0.45 : 0.08;
     props.night(sky.light.night > 0.8);
-    post.prepare(far, farCamera, near, camera, rider.rig, !calm.matches);
+    post.prepare(far, farCamera, near, camera, rider.rig, flyIn);
     passed('drawing');
     // Build the handlebars while waiting for the first streets. Even an idle callback can
     // hold the next picture up for a tenth of a second once the bicycle is moving.
@@ -376,7 +377,7 @@ async function load({ result, aim, ...place }: Place) {
       // A short failure heals by itself. After nine seconds without a single street, or at once without any connection, say so instead of making people wait.
       const lost = !here && world.failed > 3 && (waited > 9000 * slow || !navigator.onLine);
       if (!world.alive || lost || waited > 45000 * (phone ? 5 : 1)) throw new Error('The map service is not answering.');
-      world.update(to.x, to.z, { reach: radius, look: waited > 650 && !calm.matches ? place.look : undefined });
+      world.update(to.x, to.z, { reach: radius, look: waited > 650 && flyIn ? place.look : undefined });
       if (phone) ui.status(stood ? 'Drawing the hills…' : here ? 'Filling in the neighborhood…' : '', stood ? 0.6 : 0.2 + 0.38 * (1 - Math.exp(-waited / 7000)));
       else ui.status(here ? 'Filling in the neighborhood…' : '', 0.2 + 0.75 * Math.min(1, waited / 3500));
       await new Promise((ok) => setTimeout(ok, 40));
@@ -390,7 +391,7 @@ async function load({ result, aim, ...place }: Place) {
     if (!now.horizon && performance.now() - began < 3000) await Promise.race([hills, new Promise((ok) => setTimeout(ok, 3000 - (performance.now() - began)))]);
     if (turn !== turnOfCity) return;
     now.horizon?.cut(world.solidSquare());
-    post.prepare(far, farCamera, near, camera, rider.rig, !calm.matches);
+    post.prepare(far, farCamera, near, camera, rider.rig, flyIn);
     await post.finished(4000 * slow, phone ? tell('Getting the picture ready…', 0.65, 0.95) : undefined);
     if (turn !== turnOfCity) return;
     stage('the first picture'); tell('Almost there…', 0.95, 0.95)(1);
@@ -423,9 +424,11 @@ async function load({ result, aim, ...place }: Place) {
     ui.cover(false);
     passed('ready'); stage('flying in');
     soon(2000, () => { if (turn === turnOfCity) countCity(place); });
-    if (phone && !calm.matches) ui.say('Tap to skip', 2.6);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) land();
-    else if (rider.walking) fly = 0.67;
+    if (!flyIn) land();
+    else {
+      if (phone) ui.say('Tap to skip', 2.6);
+      if (rider.walking) fly = 0.67;
+    }
   } catch (e) {
     if (turn !== turnOfCity) return;
     console.error(e);
@@ -437,6 +440,15 @@ function failed() {
   closeCity();
   stage('');
   ui.status('The city could not be loaded. The free map service may be busy. Check your connection, or try again in a minute.', 0, true);
+}
+// On the Hoboken walk, start on the pavement with the controls active.
+// An aerial descent waits for distant tiles that the walker can't see.
+function approachByAir(place: Place) {
+  return !calm.matches && !(rider.walking && inHoboken(place));
+}
+function finishJump() {
+  if (city && !approachByAir(city.place)) { land(); return; }
+  fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false);
 }
 function land() { mode = 'riding'; if (city) city.world.rising = false; rider.show(true); ui.riding(true); ui.keys(rider.skiing || rider.ridden < 60); arrived(); soon(phone ? 9000 : 4500, strap); stage('riding'); if (phone) setTimeout(settle, 1500); }
 /** Does something a while later, when there is a moment for it. */
@@ -501,7 +513,7 @@ async function drop(x: number, z: number, result?: Stop) {
   bound = null; dropped = true;
   // Down to the ground, also for whoever hangs in the air.
   if (rider.flight.on) { rider.fly(false, w); landed(); }
-  if (at) { arrive(c, at); history.pushState(null, '', writeHash(spot(c))); fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false); return; }
+  if (at) { arrive(c, at); history.pushState(null, '', writeHash(spot(c))); finishJump(); return; }
   // There are no streets yet, so the city begins anew at that point.
   mode = 'loading'; ui.riding(false); ui.cover(true, 'Looking up the streets…');
   const wet = await w.mapPlace(x, z).then((p) => p.wet, () => false), [a, b] = wet ? await ashore(w, x, z).catch(() => [x, z]) : [x, z];
@@ -533,7 +545,7 @@ async function jump(s: Stop) {
   if (at) {
     arrive(city, at);
     if (s.site) history.pushState(null, '', writeHash(spot(city)));
-    fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false);
+    finishJump();
   } else bound = null;
 }
 /** On with the jetpack and up, or straight down onto whatever is below. */
