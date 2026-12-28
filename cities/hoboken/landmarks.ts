@@ -1430,6 +1430,75 @@ function carnegie() {
   return b.build();
 }
 
+// The long glazed lobby faces the lawn. The playing-field side drops about
+// three metres and has a rounded north annex tucked behind the library.
+const schaeferHall: P2[] = [[-21.3, -14.6], [24, -14.6], [24, -18.5], [28.1, -18], [33.1, -15.8],
+  [37.1, -12.5], [39.3, -9.1], [40.9, -5.2], [41.5, -1.2], [41.6, 18.4], [-21, 18.6],
+  [-25.2, 17.4], [-30.9, 17.9], [-34.9, 16.7], [-37.2, 15], [-40, 11.9], [-41.1, 9.3],
+  [-41.6, 1.6], [-24.8, 1.9], [-25, -1.5], [-23.7, -6.2], [-25.1, -6.2], [-25.1, -7.6], [-21.3, -7.6]];
+const schaeferPiers = Array.from({ length: 11 }, (_, j) => -20.94 + j * 4.48);
+function schaefer() {
+  const b = new Building(), f = b.wall(), brick = 0x834f42, frame = 0xbdb9ab;
+  b.part('brick', prism(schaeferHall, -3.42, 9.63, brick));
+  b.part('paint', prism(schaeferHall, 9.63, 9.88, 0x736f69));
+  const lobby = b.wall(0, -14.6);
+  for (const [i, u] of schaeferPiers.entries()) {
+    f('brick', brick, u, 4.48, -18.16, 0.61, 9.89, 0.92);
+    f('paint', 0x776151, u, 8.68, -18.16, 0.69, 0.24, 1);
+    if (i === 10) break;
+    const x = u + 2.24;
+    if (i === 1 || i === 3 || i === 6) {
+      lobby('brick', 0x613a32, x, 4.44, -0.08, 4.45, 8.55, 0.22);
+    } else glazing(lobby, x, -0.09, 4.33, 2.19, 8.53, 5, 7, frame);
+    lobby('lamp', cream, x, 8.52, -2.33, 1.06, 0.08, 0.28);
+    if (i >= 8) {
+      for (const s of [-1, 1]) {
+        const dx = x + 0.69 * s;
+        lobby('paint', frame, dx, 2.98, -0.34, 1.42, 2.99, 0.14);
+        lobby('glass', pane, dx, 3.04, -0.43, 1.2, 2.68, 0.09);
+        lobby('paint', frame, dx - s * 0.44, 2.88, -0.56, 0.06, 0.88, 0.1);
+      }
+    }
+  }
+  // The outer canopy is an open truss. Leave a continuous path behind the piers.
+  f('paint', 0x5a5550, 1.4, 8.81, -17.13, 45.7, 0.39, 5.29);
+  for (const y of [8.26, 8.69]) f('paint', frame, 1.41, y, -19.9, 45.74, 0.1, 0.17);
+  for (let i = 0; i < 100; i++) f('paint', frame, -21.04 + 0.454 * i, 8.47, -19.9, 0.65, 0.064, 0.1, i % 2 ? 0.76 : -0.76);
+  for (const u of schaeferPiers) f('paint', frame, u, 8.44, -18.24, 0.11, 0.39, 3.56);
+  // Two sloping metal roofs with a raised strip of clerestory glass between them.
+  b.part('paint', prism(rect(45.8, 37.44, 1.4, -0.45), 8.94, 10.63, 0xa39f94, rect(45.8, 30, 1.4, 0.41)));
+  f('paint', 0x797870, 1.4, 11.41, 0.43, 45.67, 1.69, 30.14);
+  for (const a of [0, pi]) {
+    const side = b.wall(1.4, 0.43, a);
+    glazing(side, 0, -15.11, 34.34, 10.66, 12.2, 33, 2, frame);
+    for (let k = 0; k < 7; k++) side('paint', 0xccc4b7, 0, 10.7 + k * 0.24, -15.18, 45.62, 0.05, 0.09);
+  }
+  b.part('paint', prism(rect(46.16, 30.96, 1.4, 0.44), 12.25, 14.49, 0x878a85, rect(46.16, 4.23, 1.4, 0.44)));
+  f('paint', frame, 1.4, 12.34, -15.06, 46.22, 0.21, 0.39);
+  for (let k = 0; k < 10; k++) f('paint', 0x52534e, k * 4.74 - 19.78, 13.76, -7.42, 1.53, 0.41, 1.44);
+  for (let k = 2; k < 8; k++) {
+    const [x, z] = schaeferHall[k], [dx, dz] = schaeferHall[k + 1];
+    const curve = b.wall((x + dx) / 2, (z + dz) / 2, Math.atan2(dz - z, dx - x));
+    glazing(curve, 0, -0.11, 2.94, 2.16, 7.47, 3, 5, frame);
+    curve('paint', frame, 0, 8.76, -0.24, Math.hypot(dx - x, dz - z) + 0.24, 0.28, 0.73);
+  }
+  const west = b.wall(0, 18.55, pi);
+  for (let i = -6; i <= 3; i++) {
+    west('brick', 0x704334, i * 5.55, 3.76, -0.21, 0.77, 11.58, 0.55);
+    glazing(west, 2.77 + i * 5.55, -0.18, 4.51, 5.27, 8.46, 5, 3, frame);
+  }
+  for (const [x, z, y] of [[-8.52, -21.71, 2.23], [11.62, -21.82, 1.99]]) {
+    for (let i = -2; i <= 2; i++) {
+      const bush = new IcosahedronGeometry(1, 0).scale(1.54, i === 0 ? 1.26 : 0.82, 1.22);
+      b.part('grass', dye(bush.translate(x + i * 1.52, y + 0.23, z), i % 2 ? 0x526824 : 0x708432));
+    }
+  }
+  f('paint', 0x373e39, 9.5, 2.93, -23.22, 8.56, 2.13, 0.36);
+  word(f, 'SCHAEFER', 9.5, 3.52, -23.46, 0.57, false, 0xe7dfbe);
+  word(f, 'ATHLETIC CENTER', 9.5, 2.93, -23.46, 0.32, false, 0xe7dfbe);
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -1544,5 +1613,19 @@ export default [
     frontage: { width: 0, noParking: 0, free: [[0, -11.77, 3.11], [0, -15.22, 3.1]] },
     floor: () => stairCourt(...carnegieSteps, 5.37, -15.42, 0xbfb3a3, 0xac9e8f),
     build: carnegie,
+  },
+  {
+    name: 'Schaefer Athletic Center', lat: 40.7443727, lon: -74.0257422, look: 103, clear: 16.8,
+    spots: [[-29.4, 10, 6.22], [28.2, -1.3, 10.42]],
+    body: [schaeferHall, ...schaeferPiers.map(u => rect(0.61, 0.92, u, -18.16)),
+      rect(8.56, 0.41, 9.5, -23.22), rect(8.69, 1.91, -8.52, -21.71), rect(8.69, 1.86, 11.62, -21.82)],
+    frontage: { width: 0, noParking: 0, free: [[1.41, -24.73, 5.86], [18.9, -19.72, 5.61]] },
+    // Connect the sheltered path to the east-west walk at the southern end.
+    floor() {
+      const own = [rect(45.24, 5.8, 1.37, -17.45).flat(), rect(4.36, 5.6, 19, -23.15).flat()];
+      const f = { x: 0, z: 0, dx: 1, dz: 0 };
+      return { x: 0, z: 0, own, slabs: own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true })), kerbs: [] };
+    },
+    build: schaefer, move(o, _, night) { shine(o, night); },
   },
 ] satisfies Landmark[];
