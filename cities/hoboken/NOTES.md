@@ -57,6 +57,9 @@
 - Antony-22, https://commons.wikimedia.org/wiki/File:Morton_Building_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Lab window surrounds and stone portico detailing.
 - Stevens Institute of Technology, https://www.stevens.edu/indicator/fall-2026/a-year-of-improvements-on-campus. Exterior restoration timeline for the three halls. Only factual details used.
 
+- Antony-22, https://commons.wikimedia.org/wiki/File:Davis_Hall_Stevens_Tech_2017.jpg, https://commons.wikimedia.org/wiki/File:Palmer_Hall_Stevens_Tech_2017.jpg, https://commons.wikimedia.org/wiki/File:Ruesterholz_Center_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Davis Hall's window bands, Palmer Hall's brick and contrasting trim and the admissions center's gabled end.
+- EvanSheppard, https://commons.wikimedia.org/wiki/File:Ruesterholz_Admissions_Center,_Back,_Night.jpg, CC0. Second view of the admissions center from the lawn.
+
 All models use original geometry. Reference photographs stay out of the game. The local stevens-trim.png contains original architectural motifs and lettering. It shares small details across the different materials without projecting photographs onto the walls. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -95,6 +98,7 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 - Carnegie Laboratory (182954086) faces Hudson Street between Stevens Hall and Gateway. The tall windows join the upper levels, with smaller windows below the stone inscription. The south elevation and rear are approximate.
 - Schaefer Athletic Center (26974142) has an open colonnade on the lawn side, opposite the field. The massing uses the mapped north and south curves. The 2017 exterior photograph predates interior renovations. Roof slopes, sign, field side and planting are approximate.
 - Morton (182954087), Peirce (482358493) and Kidde (182954088) face River Terrace. Two links (572675204 and 572675202) span the pedestrian passages. Scaffolding in June 2026 is temporary. The roof work was still in progress in the fall report. Dormers, entrances and courtyard elevations are interpretations.
+- The 16 supporting buildings in book.json use interior points in their individual OpenStreetMap footprints. Most corrections are limited to tagged floor counts. The light bands at Davis Hall, white trim at Palmer Hall and brick gable at the Ruesterholz Admissions Center use the cited photos. The admissions center has two principal floors and an attic. Roof shapes are approximate.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing

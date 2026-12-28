@@ -1,0 +1,18 @@
+[
+  {"name": "Davis Hall", "at": [40.7433764, -74.0256842], "source": "https://www.openstreetmap.org/way/158972212", "sure": 0.9, "floors": 5, "wall": "concrete", "color": "#aea08c", "windows": "ribbon", "top": "flat", "ground": {"wall": "brick", "color": "#834e42"}},
+  {"name": "Palmer Hall", "at": [40.7454061, -74.0249074], "source": "https://www.openstreetmap.org/way/182240449", "sure": 0.9, "floors": 3, "wall": "brick", "color": "#915742", "trim": "#e4decc", "windows": "punched", "top": "gable"},
+  {"name": "Ruesterholz Admissions Center", "at": [40.7455634, -74.0236226], "source": "https://www.openstreetmap.org/way/182954149", "sure": 0.83, "floors": 2, "wall": "brick", "color": "#89513e", "trim": "#e4dfcc", "windows": "punched", "top": "gable"},
+  {"name": "Humphreys Hall", "at": [40.7459652, -74.0249895], "source": "https://www.openstreetmap.org/way/182240451", "sure": 0.9, "floors": 3},
+  {"name": "Castle Point Hall", "at": [40.7468199, -74.0241389], "source": "https://www.openstreetmap.org/way/182240448", "sure": 0.9, "floors": 5},
+  {"name": "Jonas Hall", "at": [40.7456984, -74.0255361], "source": "https://www.openstreetmap.org/way/182954083", "sure": 0.9, "floors": 6},
+  {"name": "River Terrace Suites", "at": [40.7434565, -74.0271288], "source": "https://www.openstreetmap.org/way/482358492", "sure": 0.9, "floors": 5},
+  {"name": "River Terrace Suites", "at": [40.7432809, -74.0271681], "source": "https://www.openstreetmap.org/way/482358494", "sure": 0.9, "floors": 4},
+  {"name": "Rocco Technology Center", "at": [40.7437859, -74.0270997], "source": "https://www.openstreetmap.org/way/328674678", "sure": 0.9, "floors": 3},
+  {"name": "Altorfer Academic Complex", "at": [40.7436182, -74.0271435], "source": "https://www.openstreetmap.org/way/328674681", "sure": 0.9, "floors": 5},
+  {"name": "Davidson Laboratory", "at": [40.7443717, -74.0274303], "source": "https://www.openstreetmap.org/way/26974145", "sure": 0.9, "floors": 2},
+  {"name": "Nicholl Environmental Laboratory", "at": [40.7442323, -74.0273044], "source": "https://www.openstreetmap.org/way/552620724", "sure": 0.9, "floors": 3},
+  {"name": "ABS Engineering Center", "at": [40.744026, -74.0274333], "source": "https://www.openstreetmap.org/way/552620725", "sure": 0.9, "floors": 2},
+  {"name": "Griffith Building", "at": [40.7425964, -74.0251697], "source": "https://www.openstreetmap.org/way/182954150", "sure": 0.9, "floors": 2},
+  {"name": "North Building", "at": [40.7461993, -74.025275], "source": "https://www.openstreetmap.org/way/598637210", "sure": 0.9, "floors": 3},
+  {"name": "Ravenswood Apartments", "at": [40.7437216, -74.0276114], "source": "https://www.openstreetmap.org/way/182954147", "sure": 0.9, "floors": 3}
+]
