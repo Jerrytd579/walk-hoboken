@@ -953,7 +953,7 @@ const commons: P2[] = [[24, -14.7], [37.9, -20.1], [52, -21.5], [55.7, -14.6], [
   [39, 16.2], [41.2, 21.1], [19.3, 30.3], [18.7, 28.5], [24.2, 26.1], [24.3, 23.9],
   [28.3, 23.9], [27.6, -11.5], [24.1, -11.5]];
 const towerGlass = [0x183346, 0x224659, 0x285367, 0x243f56, 0x2c5162, 0x182c40];
-const fins = 0x203947, panels = 0x285056;
+const fins = 0x294751, panels = 0x295158;
 function residence(b: Building, north: boolean) {
   const x = north ? -19.5 : 19.5, depth = north ? 51.6 : 38.5, z = north ? 15.5 : 7.75;
   const width = north ? 17.3 : 17.5, floors = north ? 20 : 18;
@@ -971,9 +971,10 @@ function residence(b: Building, north: boolean) {
       const u = (col + 0.5 - n / 2) * w;
       for (let i = 0; i < floors; i++) {
         const k = (i * 73 + col * 31 + s + n) % 19;
-        const light = k === 0 || k === 8;
-        side(light ? 'paint' : 'glass', light ? 0x63818c : towerGlass[k % 6], u,
-          podium + (i + 0.5) * pitch, -0.08, w - 0.073, pitch - 0.16, 0.12);
+        const light = k === 0 || k === 8 || k === 17;
+        const offset = col % 4 === 1 ? -0.22 : (i % 3 === 0 ? 0.09 : 0);
+        side(light ? 'paint' : 'glass', light ? 0x78979d : towerGlass[k % 6], u + w * offset,
+          podium + (i + 0.57) * pitch, -0.08, w * (col % 4 === 1 ? 0.43 : 0.68), 2.23, 0.12);
       }
       side('paint', fins, u - w / 2, height / 2, -0.17, 0.092, height, 0.17);
       if (col % 4 === 1) side('paint', panels, u + w * 0.24, height / 2, -0.18, w * 0.49, height, 0.12);
@@ -995,17 +996,24 @@ function residence(b: Building, north: boolean) {
     const outline: P2[] = [[x - 4.58, endZ], [x + 4.58, endZ],
       [x + 4.58, endZ - s * extension + 4.58 * Math.tan(slant)], [x - 4.58, endZ - s * extension - 4.58 * Math.tan(slant)]];
     b.part('paint', prism(outline, -12, height + 0.76, panels));
-    const glass = b.wall(x, endZ - s * extension, (s > 0 ? 0 : pi) + slant);
-    glazing(glass, 0, -0.14, 9.37, -8.7, height + 0.69, 6, floors + 3, 0x64818a);
+    const faceZ = endZ - s * extension, turn = (s > 0 ? 0 : pi) + slant;
+    const glass = b.wall(x, faceZ, turn);
+    glazing(glass, 0, -0.14, 9.37, -8.7, podium, 8, 3, fins);
+    glazing(glass, 0, -0.14, 9.37, podium, height + 0.69, 8, floors, 0x4f6872);
     for (let i = 0; i < floors; i++) {
       const y = podium + i * pitch;
-      glass('paint', i % 3 ? 0x587484 : 0x8b9fa6, 0, y, -0.29, 9.41, 0.49, 0.17);
-      glass('paint', 0xb8c8c8, 0, y + pitch * 0.53, -0.31, 8.43, 0.16, 0.15, i % 2 ? 0.237 : -0.237);
+      glass('paint', i % 4 ? 0x63818b : 0x9aabb0, 0, y, -0.29, 9.41, 0.67, 0.17);
+      glass('paint', 0x35505c, 0, y + 1.12, -0.275, 9.35, 0.098, 0.13);
+      if (i % 3 === 0 && i + 2 < floors) {
+        for (const dx of [-2.335, 2.335]) b.detail('shades', dx, y + 1.5 * pitch, -0.307, 4.66, 3 * pitch, x, faceZ, turn);
+      }
     }
     glass('paint', aluminium, 0, height + 0.79, -0.13, 9.62, 0.32, 0.52);
-    if (!north) {
-      glass('paint', 0xd6dee1, 0, height + 1.76, -0.19, 11.2, 2.12, 0.26);
-      word(glass, 'STEVENS', 0, height + 1.76, -0.39, 1.57, false, 0xb42a31);
+    if (!north && s > 0) {
+      // Individual letters on the river side of South Tower, above a low rail.
+      glass('paint', aluminium, 0, height + 1.07, -0.16, 12.7, 0.17, 0.25);
+      for (const u of [-4, 0, 4]) glass('paint', mullion, u, height + 1.69, -0.15, 0.12, 1.59, 0.17);
+      b.detail('stevens', 0, height + 1.98, -0.405, 13.4, 3.62, x, faceZ, turn);
     }
   }
 }
@@ -1020,6 +1028,9 @@ function universityCenter() {
   for (const a of [0, pi]) {
     const wall = b.wall(0, 0, a);
     glazing(wall, 0, -4.57, 21.9, 12.56, 20.51, 16, 4, 0x526873);
+    wall('paint', 0x895d44, 0, 12.52, -4.7, 21.91, 0.86, 0.32);
+    for (let i = 0; i < 8; i++) wall('paint', 0x91a7ad, (i - 3.5) * 2.71, 16.65, -4.73,
+      0.17, 7.76, 0.16, (i % 2 ? 1 : -1) * 0.352);
     for (let j = -2; j <= 2; j++) wall('lamp', cream, j * 4.3, 11.83, -3.06, 0.24, 0.08, 0.24);
   }
   // Low pavilion on the uphill side, with stepped roof and folded glass corner.
