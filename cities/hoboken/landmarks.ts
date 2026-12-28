@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { box, dye, flood, lights, made, prism, rect, rod, shine, type Made, type P2, type Parts } from '../../src/landmarks/kit';
 
@@ -27,7 +27,37 @@ function blocks(list: Block[]) {
     .setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('color', new BufferAttribute(colour, 3));
 }
 
+// Original transparent PNG, shared across all the campus exteriors. The first
+// two rows hold 256px square motifs, the remaining rows 512 x 128 inscriptions.
+const trimTiles = ['hood', 'rose', 'paired', 'fanlight', 'urn', 'arch', 'sash', 'shades',
+  'walker', 'howe', 'anchor', 'williams', 'debaun', 'burchard', 'stevens', 'frieze'] as const;
+type Tile = typeof trimTiles[number];
+let trimSheet: Texture | undefined;
+function campusTrim() {
+  if (typeof document === 'undefined') return null;
+  if (!trimSheet) {
+    trimSheet = new TextureLoader().load('hoboken/stevens-trim.png');
+    trimSheet.colorSpace = SRGBColorSpace;
+    trimSheet.anisotropy = 4;
+  }
+  return trimSheet;
+}
+
 class Building {
+  private readonly detailPosition: number[] = [];
+  private readonly detailUV: number[] = [];
+  // Coordinates follow wall(). At most one extra draw per decorated building.
+  detail(tile: Tile, u: number, y: number, v: number, w: number, h: number, x = 0, z = 0, a = 0) {
+    const i = trimTiles.indexOf(tile), square = i < 8;
+    const left = square ? i % 4 * 256 : i % 2 * 512;
+    const top = square ? Math.floor(i / 4) * 256 : 512 + Math.floor((i - 8) / 2) * 128;
+    const c = cos(a), s = sin(a);
+    for (const j of [0, 2, 3, 0, 3, 1]) {
+      const r = j % 2, d = j >> 1, dx = u + (0.5 - r) * w;
+      this.detailPosition.push(x + dx * c - v * s, y + (0.5 - d) * h, z + dx * s + v * c);
+      this.detailUV.push((left + 2 + r * (square ? 252 : 508)) / 1024, 1 - (top + 2 + d * (square ? 252 : 124)) / 1024);
+    }
+  }
   private readonly layers = new Map<Finish, { cubes: Block[]; other: Parts }>();
   layer(m: Finish) {
     if (!this.layers.has(m)) this.layers.set(m, { cubes: [], other: [] });
@@ -43,6 +73,17 @@ class Building {
   }
   build(x = 0, z = 0, y = 0) {
     const g = new Group();
+    if (this.detailPosition.length) {
+      const surface = new BufferGeometry()
+        .setAttribute('position', new BufferAttribute(new Float32Array(this.detailPosition), 3))
+        .setAttribute('uv', new BufferAttribute(new Float32Array(this.detailUV), 2));
+      surface.computeVertexNormals();
+      const details = new Mesh(surface, new MeshStandardMaterial({
+        map: campusTrim(), roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
+      }));
+      details.position.set(x, y, z);
+      g.add(details);
+    }
     for (const [m, { cubes, other }] of this.layers) {
       if (cubes.length) other.push(blocks(cubes));
       const mesh = m === 'lamp' || m === 'opal' ? lights(other, m === 'lamp' ? 0xffbe73 : 0xffedcc) : made(other, m);
@@ -587,6 +628,7 @@ function gatewayFront(b: Building, x: number, z: number, width: number, angle: n
     panel(b, 'glass', 0x345566, outline, -0.14, 0.12, x, z, angle);
     arch(f, 'brick', terracotta, u, y, -0.09, r + 0.22, r + 0.22, 0.41, 11);
     arch(f, 'paint', frame, u, y, -0.18, r, r, 0.11, 11);
+    b.detail('arch', u, y + (r + 0.19) * 0.52, -0.297, w + 0.71, (r + 0.19) * 1.19, x, z, angle);
     for (const s of [-1, 1]) {
       f('paint', frame, u + r * s, 10.83, -0.185, 0.105, 2.67, 0.18);
       f('brick', terracotta, u + (r + 0.24) * s, 10.85, -0.07, 0.36, 2.63, 0.26);
@@ -600,6 +642,7 @@ function gatewayFront(b: Building, x: number, z: number, width: number, angle: n
       f('paint', recessed, u, low + 1.64, -0.072, w + 0.43, 3.63, 0.2);
       glazing(f, u, -0.23, w, low, low + 3.29, 2, 1, frame);
       f('paint', frame, u, low + 2.48, -0.34, w, 0.12, 0.23);
+      if ((j + i) % 3 !== 0) b.detail('sash', u, low + 1.62, -0.302, w - 0.09, 3.23, x, z, angle);
       f('stone', sandstone, u, low - 0.12, -0.24, w + 0.64, 0.19, 0.48);
     }
   }
