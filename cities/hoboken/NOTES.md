@@ -101,6 +101,10 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 - The 16 supporting buildings in book.json use interior points in their individual OpenStreetMap footprints. Most corrections are limited to tagged floor counts. The light bands at Davis Hall, white trim at Palmer Hall and brick gable at the Ruesterholz Admissions Center use the cited photos. The admissions center has two principal floors and an attic. Roof shapes are approximate.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
+## Reviewed views
+
+- Stevens Institute of Technology: This stop overlooks the Castle Point lawn. Both the S.S. Stevens anchor on the right and Howe Center beyond the path are intentional.
+
 ## What is missing
 
 This first pass places the stops and establishes a reference route for checking the generated streets. The focus is the exterior walk from the terminal to campus.

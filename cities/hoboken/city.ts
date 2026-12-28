@@ -25,7 +25,7 @@ export default {
     { name: 'Hoboken Terminal', kind: 'Landmark', lat: 40.735942, lon: -74.027433, look: 208, exact: true, up: 8 },
     { name: 'Hoboken Post Office', kind: 'Landmark', lat: 40.736334, lon: -74.028035, look: 318, exact: true, up: 8 },
     { name: 'Hoboken City Hall', kind: 'Landmark', lat: 40.7372208, lon: -74.0308515, look: 272, exact: true, up: 14 },
-    { name: 'Washington Street', kind: 'Street', lat: 40.73895, lon: -74.030444, look: 13, exact: true, up: 3 },
+    { name: 'Washington Street', kind: 'Street', lat: 40.73892, lon: -74.0303297, look: 13, exact: true, up: 6 },
     { name: 'Edwin A. Stevens Hall', kind: 'Landmark', lat: 40.741976, lon: -74.027862, look: 13, exact: true, up: 21 },
     { name: 'Stevens Institute of Technology', kind: 'Square', lat: 40.7445247, lon: -74.0246782, look: 60, exact: true, up: 17 },
     { name: 'Gateway Academic Center', kind: 'Bridge', lat: 40.7433394, lon: -74.0280733, look: 109, exact: true, up: 13 },
@@ -36,6 +36,6 @@ export default {
     { name: 'Hoboken Public Library', kind: 'Library', lat: 40.742532, lon: -74.032075, look: 340, exact: true, up: 11 },
     { name: 'Church Square Park', kind: 'Park', lat: 40.741608, lon: -74.031812, look: 330, exact: true, up: 4 },
     { name: 'Our Lady of Grace Church', kind: 'Church', lat: 40.742085, lon: -74.033013, look: 282, exact: true, up: 16 },
-    { name: 'Pier A Park', kind: 'Water', lat: 40.736756, lon: -74.026148, look: 103, exact: true, up: 1 },
+    { name: 'Pier A Park', kind: 'Water', lat: 40.736611, lon: -74.0252103, look: 204, exact: true, up: 3 },
   ],
 } satisfies City;
