@@ -564,56 +564,92 @@ function entrance(f: Wall, u: number, v: number, level: number, bays: number) {
 // Neither the skybridge nor its soffit is part of the pedestrian collision rings.
 const gatewaySouth: P2[] = [[-55, -2.9], [-28.5, -2.9], [-28.5, -21.7], [-7.6, -21.7], [-7.6, 11.9], [-55, 11.9]];
 const gianforte = rect(23.2, 30.5, 19.2, -5.2);
-function gateway() {
-  const b = new Building(), f = b.wall(), brick = 0x994e3a, coping = 0xd7cbb8, zinc = 0x64656a;
-  for (const base of [gatewaySouth, gianforte]) {
-    b.part('brick', prism(base, -4, 17.85, brick));
-    b.part('stone', prism(base, 17.85, 18.19, coping));
-    b.part('paint', prism(base, 18.19, 18.36, zinc));
+// Three brick storeys line Hudson Street. The fourth floor steps back under a
+// dark roof. The two inner corners are masonry too, with individual window bays.
+function gatewayFront(b: Building, x: number, z: number, width: number, angle: number, bays: number, showHall = false) {
+  const f = b.wall(x, z, angle), span = (width - 1.54) / bays, pitch = 4.78;
+  const terracotta = 0x9e5c46, sandstone = 0xa97b64, frame = 0x2d3137, recessed = 0x684538;
+  f('stone', 0x837c78, 0, -1.43, -0.12, width, 2.63, 0.3);
+  for (const [y, h, depth] of [[-0.09, 0.19, 0.4], [9.03, 0.24, 0.3], [13.98, 0.22, 0.44], [14.29, 0.32, 0.59]]) {
+    f(y > 14 ? 'paint' : 'stone', y > 14 ? 0x625d5a : sandstone, 0, y, -depth / 2, width + depth, h, depth + 0.05);
   }
-
-  // Corner stairs and curtain walls face one another across the street.
   for (const side of [-1, 1]) {
-    const centre = side < 0 ? -18.05 : 19.2, span = side < 0 ? 20.9 : 23.2;
-    const outer = side < 0 ? -21.7 : -20.45, depth = side < 0 ? 33.6 : 30.5;
-    const front = b.wall(centre, outer);
-    const inner = b.wall(7.6 * side, outer + depth / 2, -side * pi / 2);
-    front('stone', 0x997865, 0, -0.67, -0.1, span, 1.65, 0.29);
-    front('stone', coping, 0, 17.99, -0.27, span + 1, 0.4, 0.91);
-    glazing(front, -side * (span / 2 - 4.5), -0.27, 9, -1.62, 17.19, 6, 8);
-    glazing(inner, side * (depth / 2 - 4.5), -0.27, 9, -1.62, 17.19, 6, 8);
-    for (const y of [3.68, 8.14, 12.6, 17.19]) {
-      front('paint', zinc, -side * (span / 2 - 4.5), y, -0.38, 9.22, 0.52, 0.55);
-      inner('paint', zinc, side * (depth / 2 - 4.5), y, -0.38, 9.09, 0.52, 0.56);
+    f('brick', terracotta, side * (width / 2 - 0.39), 6.81, -0.16, 0.72, 13.64, 0.39);
+    f('paint', 0x393637, side * (width / 2 - 0.17), 6.87, -0.39, 0.13, 13.9, 0.14);
+  }
+  for (let j = 0; j < bays; j++) {
+    const u = (j + 0.5 - bays / 2) * span, w = Math.min(2.51, span * 0.64), r = w * 0.5;
+    const y = 12.09;
+    // Round-headed upper windows with closely spaced brick voussoirs.
+    const outline: P2[] = [[u + r, 9.55]];
+    for (let k = 0; k <= 12; k++) outline.push([u + r * cos(k * pi / 12), y + r * sin(k * pi / 12)]);
+    outline.push([u - r, 9.55]);
+    panel(b, 'glass', 0x345566, outline, -0.14, 0.12, x, z, angle);
+    arch(f, 'brick', terracotta, u, y, -0.09, r + 0.22, r + 0.22, 0.41, 11);
+    arch(f, 'paint', frame, u, y, -0.18, r, r, 0.11, 11);
+    for (const s of [-1, 1]) {
+      f('paint', frame, u + r * s, 10.83, -0.185, 0.105, 2.67, 0.18);
+      f('brick', terracotta, u + (r + 0.24) * s, 10.85, -0.07, 0.36, 2.63, 0.26);
     }
-    for (let j = 0; j < 3; j++) {
-      const u = side * (span / 2 - 2.35 - j * (span - 9.9) / 3);
-      for (let i = 0; i < 4; i++) {
-        const y = 1.44 + i * 4.46;
-        glazing(front, u, -0.12, 2.56, y - 1.3, y + 1.34, 2, 1);
-        front('stone', coping, u, y - 1.37, -0.23, 2.93, 0.16, 0.43);
+    f('paint', frame, u, (9.51 + y + r) / 2, -0.22, 0.106, y + r - 9.51, 0.16);
+    f('paint', frame, u, y, -0.23, w, 0.112, 0.19);
+    f('stone', sandstone, u, 9.46, -0.19, w + 0.49, 0.194, 0.49);
+    if (showHall && j > 0 && j < bays - 1) continue;
+    for (let i = 0; i < 2; i++) {
+      const low = 0.39 + i * pitch;
+      f('paint', recessed, u, low + 1.64, -0.072, w + 0.43, 3.63, 0.2);
+      glazing(f, u, -0.23, w, low, low + 3.29, 2, 1, frame);
+      f('paint', frame, u, low + 2.48, -0.34, w, 0.12, 0.23);
+      f('stone', sandstone, u, low - 0.12, -0.24, w + 0.64, 0.19, 0.48);
+    }
+  }
+  if (showHall) {
+    const w = span * (bays - 2) - 0.75;
+    f('paint', 0x6f6151, 0, 4.42, -0.14, w, 1.45, 0.29);
+    for (let i = 0; i < 2; i++) {
+      const y = 0.39 + i * pitch;
+      glazing(f, 0, -0.28, w, y, y + 3.32, 8, 1, frame);
+      f('paint', frame, 0, y + 2.51, -0.45, w, 0.11, 0.19);
+    }
+    for (let j = -2; j <= 2; j++) f('paint', frame, j * w / 4, 4.45, -0.4, 0.14, 8.12, 0.26);
+  }
+}
+
+function gateway() {
+  const b = new Building(), f = b.wall(), brick = 0xa45b45, zinc = 0x605d60;
+  for (const base of [gatewaySouth, gianforte]) {
+    b.part('brick', prism(base, -4, 14.26, brick));
+    b.part('stone', prism(base, 14.26, 14.48, 0x8b7766));
+  }
+  for (const side of [-1, 1]) {
+    const north = side > 0, centre = north ? 19.2 : -18.05, span = north ? 23.2 : 20.9;
+    const outer = north ? -20.45 : -21.7, depth = north ? 30.5 : 33.6, z = outer + depth / 2;
+    gatewayFront(b, centre, outer, span, 0, 5, north);
+    gatewayFront(b, side * 7.6, z, depth, -side * pi / 2, 7);
+    const inner = b.wall(7.6 * side, z, -side * pi / 2);
+    entrance(inner, 0, -0.65, -0.48, 2);
+    for (const s of [-1, 1]) inner('brick', 0x8a4437, s * 2.62, 1.34, -0.45, 0.56, 4.72, 0.95);
+    const outerWall = centre + span / 2 * side;
+    gatewayFront(b, outerWall, north ? z : outer + 9.39, north ? depth : 18.78, side * pi / 2, north ? 7 : 4);
+    const top = b.wall(centre, z);
+    top('paint', 0x484c53, 0, 16.19, 0.84, span - 3.89, 3.49, depth - 6.56);
+    top('paint', zinc, 0, 18.02, 0.84, span - 3.39, 0.22, depth - 6.1);
+    for (const s of [-1, 1]) {
+      const face = b.wall(centre, z + 0.84 + (depth - 6.56) / 2 * s, s === -1 ? 0 : pi);
+      for (let j = -2; j <= 2; j++) {
+        const u = j * (span - 4.59) / 5;
+        glazing(face, u, -0.18, 2.06, 14.75, 16.88, 2, 1, 0x9d9c8b);
+        face('paint', zinc, u, 17.09, -0.3, 2.51, 0.18, 0.85);
       }
     }
-    const entranceAt = side * (depth / 2 - 12.2);
-    entrance(inner, entranceAt, -0.33, -0.61, 2);
-    for (let i = 0; i < 4; i++) {
-      const y = i * 4.46;
-      if (i) glazing(inner, entranceAt, -0.19, 4.72, y + 0.4, y + 3.16, 3, 1);
-      glazing(inner, -side * 7.3, -0.18, 10.9, y + 0.58, y + 3.14, 7, 1);
-      inner('stone', coping, 0, y + 3.62, -0.16, depth, 0.24, 0.36);
-    }
-    front('paint', zinc, side * 1.1, 19.45, 14.3, 9.1, 2.25, 15);
-    const back = b.wall(centre, outer + depth, pi), end = b.wall(centre + side * span / 2, outer + depth / 2, side * pi / 2);
-    for (let j = 0; j < 4; j++) {
-      const y = 0.7 + j * 4.46;
-      glazing(back, 0, -0.15, span - 3.2, y, y + 2.34, 10, 1);
-      glazing(end, side < 0 ? 7.4 : 0, -0.15, side < 0 ? 15.8 : depth - 5, y, y + 2.34, side < 0 ? 8 : 14, 1);
-    }
+    const back = b.wall(centre, outer + depth, pi);
+    for (let j = 0; j < 3; j++) glazing(back, 0, -0.15, span - 3.2, 1.19 + j * 4.5, 4.26 + j * 4.5, 10, 2);
   }
-  // Return of the L-shaped south building behind Carnegie Laboratory.
-  for (const z of [-3, 12]) for (let j = 0; j < 4; j++) {
-    const y = 0.77 + j * 4.46;
-    glazing(b.wall(-41.75, z, z < 0 ? 0 : pi), 0, -0.12, 23.7, y, y + 2.38, 12, 1);
+  // The southern wing turns behind Carnegie Laboratory.
+  f('paint', zinc, -40.49, 16.02, 4.29, 24.18, 3.23, 10.8);
+  for (const z of [-3, 12]) for (let j = 0; j < 3; j++) {
+    const y = 1.41 + j * 4.5;
+    glazing(b.wall(-41.75, z, z < 0 ? 0 : pi), 0, -0.12, 23.7, y, y + 2.91, 12, 2);
   }
   // The two floors are visible through the span. Leave the street and both
   // sidewalks clear and let the through-view brighten the middle of the bridge.
