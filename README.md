@@ -12,9 +12,9 @@ A first-person walk from **Hoboken Terminal to Stevens Institute of Technology**
 
 Step out of the terminal and follow the teal line along Hudson Place. Turn onto Hudson Street, take Newark Street to Washington Street, and head north past City Hall. At 5th Street, turn toward Stevens. The walk is about **0.7 miles**.
 
-| From the terminal to campus | North on Washington Street |
-| --- | --- |
-| ![The route map shows the turns from the station to Stevens](docs/hoboken/route.jpg) | ![First-person view of Washington Street with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
+| Terminal to campus | City Hall at night | North on Washington Street |
+| --- | --- | --- |
+| ![The route map shows the turns from the station to Stevens](docs/hoboken/route.jpg) | ![City Hall and its clock reflected in the wet street](docs/hoboken/city-hall.jpg) | ![First-person view of Washington Street with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
 
 Open the round map to see the whole route. If you wander off, the guide points back to the nearest part of the walk. The **Landmarks** menu also lets you jump to places like Church Square Park, Hoboken Public Library and Pier A Park.
 
@@ -22,9 +22,9 @@ Open the round map to see the whole route. If you wander off, the guide points b
 
 The teal route ends beside Edwin A. Stevens Hall on Hudson Street. For the front entrance to DeBaun Auditorium, follow the path from **5th Street**. You can walk up the steps to the doors.
 
-| Washington Street on a rainy night | Castle Point in the morning |
+| Gateway Academic Center at night | Castle Point in the morning |
 | --- | --- |
-| ![City Hall and its clock reflected in the wet street](docs/hoboken/city-hall.jpg) | ![The path across the lawn with the S.S. Stevens anchor on the right and Howe Center ahead](docs/hoboken/castle-point-lawn.jpg) |
+| ![The glass bridge between the two brick halls at Gateway, seen from Hudson Street](docs/hoboken/gateway.jpg) | ![The path across the lawn with the S.S. Stevens anchor on the right and Howe Center ahead](docs/hoboken/castle-point-lawn.jpg) |
 
 Use **Landmarks** to choose where to explore next.
 
