@@ -16,7 +16,40 @@
 - jason jenkins from stockton, california, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Hoboken_Terminal_(7522052116).jpg, CC BY-SA 2.0. Night lighting from across the river.
 - Jakub Hałun, https://commons.wikimedia.org/wiki/File:Erie_Lackawanna_Terminal,_Hoboken,_New_Jersey,_20231001_1152_1068.jpg, CC BY 4.0. View from the river and roof proportions.
 
-All models use original geometry. Reference photographs stay out of the game. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
+- King of Hearts, https://commons.wikimedia.org/wiki/File:Edwin_A_Stevens_Hall_Hoboken_November_2021.jpg, CC BY-SA 4.0. Aerial view of the footprint, roof and front lawn of Edwin A. Stevens Hall.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:Edwin_A._Stevens_Hall_-_Stevens_Institute_of_Technology_(55191505569).jpg, CC BY 4.0. 5th Street elevation, stairs, brick approach and lamp spacing.
+- Jim.henderson, https://commons.wikimedia.org/wiki/File:Stevens_auditorium_Hoboken_summer_jeh.jpg, CC0. Projections of the central pavilion and the two wings.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017a.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Hall_Stevens_Tech_2017b.jpg, CC BY-SA 4.0. Tower, slate dormers and sandstone window surrounds.
+- Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_103.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_115.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_123.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_132.jpg, CC BY-SA 4.0. Masonry bands, pointed arches, side entrances and window details.
+
+- Antony-22, https://commons.wikimedia.org/wiki/File:Babbio_Center_Stevens_Tech_2017.jpg, https://commons.wikimedia.org/wiki/File:Burchard_Building_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Babbio's street-side massing, Burchard's recessed wing, cladding and window bands.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:Lawrence_T._Babbio_Jr._Center_for_Technology_Management_-_Stevens_Institute_of_Technology_(55191654360).jpg, CC BY 4.0. Babbio roof overhang, fifteen window bays and the three flared metal volumes.
+- Sharkface217, https://commons.wikimedia.org/wiki/File:SIT_Babbio_Center.JPG, https://commons.wikimedia.org/wiki/File:SIT_Babbio_Center_3.JPG, Public domain. Babbio glass entry and Burchard from the opposite side of River Terrace.
+- Garylopez84, https://commons.wikimedia.org/wiki/File:Stevens_Babbio_Center.jpg, CC0. Babbio's glazed river side and the doors below the canopy.
+- Stevens Institute of Technology, https://www.stevens.edu/news/stevens-institute-technology-celebrates-grand-opening-gateway-academic-center. Building names and the glass link across 6th Street. Only factual details used.
+
+- Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_139.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_141.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_148.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_151.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_154.jpg, CC BY-SA 4.0. Walker Gymnasium entrance, stair and clerestory details.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Walker_Gymnasium_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Walker's curved brick walls, proportions and low roof.
+- Kidfly182, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_003.jpg, CC BY-SA 4.0. Tower silhouettes and glass end walls of the University Center Complex.
+- Kidfly182, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_004.jpg, https://commons.wikimedia.org/wiki/File:Stevens_Institute_of_Technology_009.jpg, CC BY 4.0. Window bands, bridge and roofline.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:University_Center_Complex_-_Stevens_Institute_of_Technology_(55190363817).jpg, CC BY 4.0. University Center Complex from the river.
+- USGS, The National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer, public domain. The aerial view helped check the arrangement of campus roofs. Later construction follows the newer photos above.
+
+- EvanSheppard, https://commons.wikimedia.org/wiki/File:Stevens_Lawns,_October_2023.jpg, CC0. Howe Center and lawn seen from the paths near the library.
+- Antony-22, https://commons.wikimedia.org/wiki/File:Howe_Center_Stevens_Tech_2017.jpg, CC BY-SA 4.0. Howe's concrete piers, dark cladding, windows and entrance canopy.
+- SirHaydn 314, https://commons.wikimedia.org/wiki/File:Anchor_of_the_SS_Stevens_on_Stevens_Institute_of_Technology_Campus_September_2025.jpg, CC0. Memorial anchor, its chain and planting bed.
+
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:S.C._Williams_Library_-_Stevens_Institute_of_Technology_(55191655540).jpg, CC BY 4.0. Williams Library's brick walls, sheltered entrance and east arcade.
+- Sharkface217, https://commons.wikimedia.org/wiki/File:Campus_of_Stevens_Institute_of_Technology,_with_Palmer_Hall_on_the_left_and_the_Samuel_C._Williams_Library_on_the_right.JPG, Public domain. North wall of the library and the path to Palmer Hall.
+
+- CoraNYC, https://commons.wikimedia.org/wiki/File:Hoboken_City_Hall.jpg, CC BY-SA 3.0. Clock, balcony and entrance to City Hall.
+- King of Hearts, https://commons.wikimedia.org/wiki/File:Hoboken_City_Hall_November_2021_001.jpg, CC BY-SA 4.0. City Hall roof and the position of the clock relative to the steps.
+- Epicgenius, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_44.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_60.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_70.jpg, https://commons.wikimedia.org/wiki/File:Hoboken_Jun_2026_78.jpg, CC BY-SA 4.0. Side elevations, cornices, portico and window details.
+- ajay_suresh, https://commons.wikimedia.org/wiki/File:Hoboken_City_Hall_(55191247456).jpg, CC BY 4.0. City Hall from across Washington Street.
+
+- Antony-22, https://commons.wikimedia.org/wiki/File:McLean_Hall_Stevens_Tech_2017.jpg, CC BY-SA 4.0. McLean Hall's lettered brick pier, stair window, lobby and ribbon windows.
+
+All models use original geometry. Reference photographs stay out of the game. The local stevens-trim.png contains original architectural motifs and lettering. It shares small details across the different materials without projecting photographs onto the walls. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
 
@@ -36,6 +69,22 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 | 4th Street | 40.741084, -74.028656 | 283 |
 | 5th Street | 40.742102, -74.028903 | 102 |
 | 6th Street | 40.743288, -74.027971 | 103 |
+
+## Campus and downtown
+
+- Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
+- The 2021 overhead and March 2026 front view of Stevens Hall take precedence over older reference photos. The stone window heads, arch, door glazing and tower panels are interpretations of the visible details.
+- Gateway South Hall and Gianforte Family Hall use ways 723879034 and 723879033. Way 976860366 describes two elevated floors above 6th Street. The street below stays walkable. Façade details and signs are approximations.
+- Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.
+- Walker Gymnasium follows way 158973822. Walk up the steps to the arched entrance or around the oval track wing.
+- Date check for Gateway: the newer complex opened in 2019. Older campus photographs predate both halls. The Hudson frontage uses three levels of brick bays below a recessed roof storey, with a separate two-floor glazed walkway above the sidewalk. See the university's opening notice and https://www.stevens.edu/news/power-place.
+- The 2022 opening summary (Stevens, https://www.stevens.edu/indicator/fall-2022/1-from-concept-to-completion) confirms 20 and 18 floors respectively for Harries and South. The March 2026 view from the river informs the end-wall glazing, roof lettering and bridge.
+- The University Center Complex uses the footprints of South Hall (1022643736), Harries Hall (1022643735), the connecting bridge (1038144848) and the pavilion (1104580197). The lawn view looks southeast through the gap between the towers. The lower floors follow the simulated hillside.
+- The Wesley J. Howe Center uses way 26974143 and its separately mapped tower, podium and entry canopy (735409876, 735409877, 744680940). The S.S. Stevens anchor stands on the lawn at node 13016208878.
+- Samuel C. Williams Library (26974141) has an open arcade and a separate collision shape for each support. The campus lawn stop looks across the anchor toward Howe, with the library behind the viewer.
+- Hoboken City Hall uses way 449920113. The stop faces the entrance from the opposite sidewalk on Washington Street. The clock and globe lamps are separate from the walkable front steps and porch. Both the terminal and street clock show a fixed time.
+- McLean Hall (403166887) has a recessed entrance on River Terrace. The lab wings and east elevation are simplified.
+- The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing
 
