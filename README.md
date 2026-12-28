@@ -2,7 +2,7 @@
 
 A first-person walk from **Hoboken Terminal to Stevens Institute of Technology**. Follow the route up Washington Street, look around campus, or take a detour to the Hudson waterfront.
 
-[Run locally](#run-locally) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
+[Run locally](#run-locally) · [Explore Stevens](#explore-stevens) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
 
 ![The illuminated clock tower and waiting room reflected in the wet plaza at Hoboken Terminal](docs/hoboken/terminal.jpg)
 
@@ -17,6 +17,23 @@ Step out of the terminal and follow the teal line along Hudson Place. Turn onto 
 | ![The route map shows the turns from the station to Stevens](docs/hoboken/route.jpg) | ![First-person view of Washington Street with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
 
 Open the round map to see the whole route. If you wander off, the guide points back to the nearest part of the walk. The **Landmarks** menu also lets you jump to places like Church Square Park, Hoboken Public Library and Pier A Park.
+
+## Explore Stevens
+
+The teal route ends beside Edwin A. Stevens Hall on Hudson Street. For the front entrance to DeBaun Auditorium, follow the path from **5th Street**. You can walk up the steps to the doors.
+
+| Washington Street on a rainy night | Castle Point in the morning |
+| --- | --- |
+| ![City Hall and its clock reflected in the wet street](docs/hoboken/city-hall.jpg) | ![The path across the lawn with the S.S. Stevens anchor on the right and Howe Center ahead](docs/hoboken/castle-point-lawn.jpg) |
+
+Use **Landmarks** to choose where to explore next.
+
+- **Gateway Academic Center** opens on 6th Street. Walk under the bridge to reach River Terrace, with Babbio Center and the Burchard Building on opposite sides.
+- **Walker Gymnasium** starts you below the arched entrance. Walk around the rounded brick wall toward the lawn.
+- **Stevens Institute of Technology** takes you to the lawn by the S.S. Stevens anchor. Look toward Howe Center or turn around to find the covered entrance to the Samuel C. Williams Library.
+- **University Center Complex** looks between the residence towers toward the Hudson. **Castle Point** takes you down to the waterfront for the Manhattan skyline.
+
+The campus is an exterior walk. The guide still follows the terminal route, so leaving it can bring up a direction to rejoin the route.
 
 ## Campus tour plans
 
