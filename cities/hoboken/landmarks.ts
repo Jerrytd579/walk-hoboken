@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { box, dye, flood, lights, made, prism, rect, rod, shine, type Made, type P2, type Parts } from '../../src/landmarks/kit';
 
@@ -615,18 +615,34 @@ function gateway() {
     const y = 0.77 + j * 4.46;
     glazing(b.wall(-41.75, z, z < 0 ? 0 : pi), 0, -0.12, 23.7, y, y + 2.38, 12, 1);
   }
-  const span = 15.4;
-  f('paint', 0x293339, 0, 8.03, 0, span, 0.53, 4.42);
-  f('paint', zinc, 0, 17.71, 0, span, 0.42, 4.62);
+  // The two floors are visible through the span. Leave the street and both
+  // sidewalks clear and let the through-view brighten the middle of the bridge.
+  const span = 15.37, steel = 0x343a40;
+  for (const [y, h] of [[5.9, 0.48], [10.48, 0.33], [14.98, 0.39]]) {
+    f('paint', zinc, 0, y, 0, span, h, 4.06);
+    for (const s of [-1, 1]) f('paint', steel, 0, y, s * 2.01, span, h + 0.10, 0.17);
+  }
   for (const a of [0, pi]) {
     const w = b.wall(0, 0, a);
-    glazing(w, 0, -1.98, span, 8.28, 17.55, 12, 6, 0x465562);
-    for (const y of [8.23, 12.63, 17.53]) w('paint', zinc, 0, y, -2.15, span, 0.37, 0.4);
-    for (let i = -2; i <= 2; i++) w('lamp', cream, i * 3, 7.72, -1.55, 0.34, 0.08, 0.34);
-    w('paint', mullion, 0, 7.11, -2.07, span, 1.42, 0.35);
-    word(w, 'STEVENS', 0, 7.14, -2.31, 0.76);
+    for (let i = -6; i <= 6; i++) {
+      w('paint', steel, i * span / 12, 10.44, -2.017, i % 3 ? 0.072 : 0.165, 9.43, 0.15);
+    }
+    for (const y of [6.68, 7.44, 9.52, 11.49, 14.03]) w('paint', steel, 0, y, -2.028, span, 0.087, 0.19);
+    for (const y of [6.22, 10.69]) {
+      w('steel', aluminium, 0, y + 1.07, -1.64, span, 0.069, 0.1);
+      for (let i = -4; i <= 4; i++) w('steel', aluminium, i * 1.86, y + 0.48, -1.64, 0.052, 1.19, 0.05);
+      w('lamp', cream, 0, y + 3.95, -0.65, 13.9, 0.057, 0.09);
+    }
+    panel(b, 'paint', steel, [[-7.65, 5.76], [7.65, 5.76], [7.65, 4.88], [5.7, 5.31],
+      [3.4, 5.53], [0, 5.64], [-3.4, 5.53], [-5.7, 5.31], [-7.65, 4.88]], -2.01, 0.22, 0, 0, a);
+    for (let i = -2; i <= 2; i++) w('lamp', cream, i * 3, 5.614, -1.45, 0.34, 0.08, 0.34);
   }
-  return b.build();
+  const group = b.build();
+  const glazingSkin = new Mesh(box(span, 8.66, 3.94, 0, 10.43, 0), new MeshStandardMaterial({
+    color: 0x6290ad, roughness: 0.15, metalness: 0.28, transparent: true, opacity: 0.6, depthWrite: false,
+  }));
+  group.add(glazingSkin);
+  return group;
 }
 
 // River Terrace, east side. The lecture halls flare out over the sidewalk.
