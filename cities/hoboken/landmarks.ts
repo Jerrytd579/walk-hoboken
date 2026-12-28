@@ -740,16 +740,20 @@ const babbioBody: P2[] = [[-29.2, -20.2], [23, -20.2], [25, -18.8], [27.6, -14],
   [11.7, 20.1], [-6.8, 16.3], [-6.8, 8], [-29.2, 8]];
 const babbioStairs = [8.5, -27, -23.8, -20.1, 2.75, 3.97, 7] as const;
 function babbio() {
-  const b = new Building(), f = b.wall(0, -20.2), buff = 0xd0a37d, band = 0xf2dfc8;
+  const b = new Building(), f = b.wall(0, -20.2), buff = 0xd3af8e, band = 0xe8d9c6;
   b.part('stone', prism(babbioBody, -9.5, 30.25, buff));
   b.part('paint', prism(babbioBody, 30.25, 30.57, mullion));
   // The roof projects out over a tall, paired band of windows.
   f('paint', 0xd4d4ce, -2.1, 30.74, 14.2, 59.3, 0.39, 33);
   f('paint', aluminium, -2.1, 30.91, -2.26, 59.5, 0.2, 0.19);
+  for (let i = -8; i <= 8; i++) f('paint', 0x8d8a85, i * 3.45 - 2.1, 30.53, -1.18, 0.037, 0.052, 2.25);
+  f('paint', 0x968c85, -2.1, 30.53, -1.77, 59.3, 0.054, 0.034);
   for (let i = 0; i < 15; i++) {
     const x = (i - 7) * 3.45 - 3;
     glazing(f, x, -0.12, 2.56, 22.73, 30.18, 2, 6, aluminium);
-    f('paint', mullion, x, 22.69, -0.72, 0.4, 0.38, 0.56, 0.17);
+    f('paint', mullion, x, 22.65, -0.48, 0.13, 0.15, 0.91);
+    f('paint', mullion, x, 22.82, -0.95, 0.41, 0.35, 0.43, 0.17);
+    f('lamp', cream, x, 23.01, -0.97, 0.33, 0.025, 0.21, 0.17);
     for (let j = 0; j < 4; j++) {
       if (j < 3 && x > -6.8) continue;
       const y = 6.67 + 4.38 * j;
@@ -771,24 +775,37 @@ function babbio() {
     }
     glazing(side, 0, -0.12, w - 1.5, 22.8, 30.3, 12, 5, aluminium);
   }
-  // Shape each aluminium volume with its own cant and flared top.
+  // The three projecting lecture rooms have different cants. Set the panel
+  // joints back from the cladding so the horizontal seams follow every fold.
   glazing(f, 9.55, -0.52, 26.8, 3.92, 17.83, 16, 5, aluminium);
-  for (const [x, drift, high] of [[6.4, -1.35, 17.82], [13.62, 0.38, 18.72], [20, 1.45, 17.44]]) {
-    const slice = (t: number) => {
-      const u = x + drift * t, z = -23.45 - 2.75 * t, r = 2.11 + 1.08 * t;
-      return [[u - r, -20.84], [u - r, z + 0.8], [u - r * 0.58, z + 0.07], [u + r * 0.58, z], [u + r, z + 0.74], [u + r, -20.84]] as P2[];
+  for (const [x, drift, high] of [[6.72, -1.16, 17.82], [13.48, 0.1, 18.61], [19.98, 1.03, 17.39]]) {
+    const slice = (t: number, inset = 0) => {
+      const u = x + drift * t, z = -23.62 - 2.77 * t + inset, r = 2.34 + 1.03 * t - inset;
+      return [[u - r, -20.84], [u - r, z + 0.94], [u - r * 0.56, z + 0.13], [u + r * 0.56, z],
+        [u + r, z + 0.86], [u + r, -20.84]] as P2[];
     };
+    const base = 7.92, h = high - base;
+    b.part('paint', prism(slice(0, 0.05), base, high, 0x50565d, slice(1, 0.05)));
     for (let i = 0; i < 4; i++) {
-      const y = 7.92 + (high - 7.92) * i / 4;
-      b.part('paint', prism(slice(i / 4), y, y + (high - 7.92) / 4, i % 2 ? 0xa8adb5 : 0xafb1b9, slice((i + 1) / 4)));
+      const low = i / 4 + 0.0021, top = (i + 1) / 4 - 0.0021;
+      b.part('steel', prism(slice(low), base + h * low, base + h * top,
+        i % 2 ? 0xd1d3d6 : 0xdadce0, slice(top)));
     }
-    for (let j = 1; j < 4; j++) {
-      const t = j / 4, u = x + drift * t;
-      f('paint', 0x878e95, u, 7.92 + (high - 7.92) * t, -3.25 - 2.75 * t, 2.45 + 1.22 * t, 0.046, 0.06);
+    for (const s of [-1, 1]) {
+      const joint = (t: number) => {
+        const [, , [u, z], [v, w]] = slice(t), k = 0.5 + s / 6;
+        return rect(0.034, 0.046, u + k * (v - u), z + k * (w - z) - 0.013);
+      };
+      b.part('paint', prism(joint(0), base, high, 0x8b949b, joint(1)));
     }
-    f('steel', aluminium, x, 5.47, -2.07, 0.73, 5.26, 0.83);
+    f('steel', aluminium, x, 5.91, -2.07, 0.73, 4.1, 0.83);
   }
-  for (const x of [-3.87, -0.59, 22.83]) f('stone', buff, x, 9.93, -1.35, 0.88, 15.51, 3.54);
+  // Full-height stone fins cast shadows between the metal volumes and lobby.
+  for (const x of [-3.87, 22.83]) f('stone', buff, x, 10.85, -1.89, 0.97, 13.9, 4.54);
+  for (const x of [2.29, 10.16, 17.05]) {
+    const foot = rect(0.54, 3.04, x, -22.45), head = rect(0.31, 1.16, x, -21.44);
+    b.part('stone', prism(foot, 3.95, 17.74, 0xc99c75, head));
+  }
   f('stone', band, 9.2, 17.98, -1.33, 27.99, 0.46, 3.66);
   entrance(f, 0.67, -0.82, 3.98, 2);
   // The faceted glass wall wraps the corner towards the hillside.
