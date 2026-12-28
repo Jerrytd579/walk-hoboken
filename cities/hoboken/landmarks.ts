@@ -1318,6 +1318,55 @@ function cityHall() {
   return b.build();
 }
 
+// McLean faces River Terrace at the south end of the block. Keep the vestibule
+// back from the brick piers. The long bands turn the corner past the stair slot.
+function mcLean() {
+  const b = new Building(), f = b.wall(), clay = 0x825548, sash = 0x773f3c;
+  f('brick', clay, 0, 11.24, 0.82, 59.75, 27.28, 19.44);
+  for (const [x, w] of [[-4.65, 50.45], [26.58, 6.59]]) f('brick', clay, x, 15.22, -9.68, w, 19.29, 1.79);
+  f('paint', 0x5a4741, 0, 24.94, 0, 59.93, 0.16, 21.29);
+  f('brick', clay, -1.75, 25.7, 0.92, 37, 1.75, 8.9);
+  for (const [x, w] of [[-11.1, 37.55], [13.53, 0.6], [20.02, 0.77], [26.92, 5.91]]) {
+    f('brick', clay, x, 1.82, -9.69, w, 7.52, 1.77);
+  }
+  // Dark burgundy tracks surround the low opening lights in each group of four.
+  for (let i = 0; i < 4; i++) {
+    const y = 7.07 + i * 4.28;
+    for (let j = 0; j < 8; j++) {
+      const x = 16.88 - 5.96 * j;
+      glazing(f, x, -10.62, 5.25, y, y + 2.22, 4, 1, sash);
+      f('paint', sash, x, y + 0.69, -10.74, 5.33, 0.086, 0.19);
+      if ((i + j) % 3 !== 1) b.detail('shades', x, y + 1.46, -10.71, 5.17, 1.45);
+    }
+  }
+  f('paint', 0x4a4342, -3.71, 3.02, -10.62, 9.5, 1.96, 0.17);
+  for (let j = 0; j < 44; j++) f('paint', 0xa29688, -8.37 + j * 0.216, 3.03, -10.75, 0.08, 1.91, 0.14);
+  for (const x of [-17.43, 4.95, 16.78]) {
+    f('paint', 0x453937, x, 5.61, -10.72, 0.32, 0.26, 0.36);
+    f('lamp', cream, x, 5.57, -10.92, 0.23, 0.1, 0.05);
+  }
+  glazing(f, 22.17, -9.08, 3.59, 1.91, 24.39, 2, 12, sash);
+  for (const x of [20.52, 23.69]) f('brick', clay, x, 12.98, -10.63, 0.85, 23.77, 0.35);
+  glazing(f, 10.43, -9.05, 5.58, 1.7, 5.48, 4, 2, sash);
+  glazing(f, 16.72, -9.05, 5.88, 2, 5.48, 6, 1, sash);
+  f('paint', sash, 16.72, 4.64, -9.19, 5.86, 0.11, 0.17);
+  for (const x of [15.74, 17.7]) {
+    for (const s of [-1, 1]) f('paint', aluminium, x + s * 0.14, 3.25, -9.29, 0.06, 0.83, 0.14);
+    f('lamp', cream, x, 5.54, -9.79, 1.34, 0.08, 0.32);
+  }
+  for (const [i, line] of ['MCLEAN HALL', 'CHEMICAL', 'SCIENCES AND', 'ENGINEERING'].entries()) {
+    word(f, line, 26.87, 7.48 - i * 0.61, -10.68, i ? 0.385 : 0.45, false, 0xf2e1c3);
+  }
+  f('lamp', cream, 26.85, 8.23, -10.94, 3.87, 0.1, 0.15);
+  for (const s of [-1, 1]) {
+    const end = b.wall(29.88 * s, 0, s * pi / 2);
+    for (let i = 0; i < 5; i++) glazing(end, s * 4.02, -0.04, 11.8, 2.79 + i * 4.28, 5.02 + i * 4.28, 8, 1, sash);
+  }
+  const rear = b.wall(0, 10.55, pi);
+  for (let i = 0; i < 5; i++) glazing(rear, 0, -0.05, 48.33, 2.79 + i * 4.28, 5.02 + i * 4.28, 30, 1, sash);
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -1418,5 +1467,12 @@ export default [
       lights: [[0, 7.52, -16.4, 52, 14, 0, 0, 1, 0.8, 0.58]] },
     floor: () => stairCourt(...citySteps, 7.72, -26.88, 0xb29d89, 0x9a887d),
     build: cityHall, move(o, _, night) { flood(o, night, 0xffd9b3, 0.54, 28); shine(o, night); },
+  },
+  {
+    name: 'McLean Hall', alias: 'McLean Building', lat: 40.742146, lon: -74.0269723, look: 283, clear: 10.51,
+    body: [rect(59.75, 19.44, 0, 0.82), rect(37.55, 1.77, -11.1, -9.69), rect(5.91, 1.77, 26.92, -9.69),
+      rect(0.6, 1.77, 13.53, -9.69), rect(0.81, 1.91, 20.15, -9.79)],
+    frontage: { width: 0, noParking: 0, free: [[16.8, -10.5, 3.7]] },
+    build: mcLean, move(o, _, night) { shine(o, night); },
   },
 ] satisfies Landmark[];
