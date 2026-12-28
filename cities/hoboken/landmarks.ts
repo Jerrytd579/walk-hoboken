@@ -83,6 +83,27 @@ function word(f: Wall, text: string, x: number, y: number, z: number, h: number,
   }
 }
 
+// A scale of one fits the terminal clock. A smaller pair sits back to back on Washington.
+function dial(b: Building, x: number, y: number, z: number, a: number, size: number, inset = 0) {
+  const f = b.wall(x, z, a);
+  const disc = (r: number, depth: number, m: Finish, rgb: number) => {
+    const face = dye(rod(r * size, r * size, 0.15 * size, 0, 0, 0, 48), rgb);
+    b.part(m, face.rotateX(-pi / 2).translate(0, y, inset + size * depth).rotateY(-a).translate(x, 0, z));
+  };
+  disc(2.19, 0, 'copper', 0x281f1a);
+  disc(1.99, -0.18, 'copper', 0xa5855b);
+  disc(1.83, -0.35, 'opal', 0xfff4db);
+  for (let j = 0; j < 12; j++) {
+    const t = j * pi / 6;
+    f('paint', black, -1.56 * size * sin(t), y + 1.56 * size * cos(t), inset - 0.55 * size,
+      0.13 * size, 0.38 * size, 0.09 * size, t);
+  }
+  for (const [t, len] of [[8.33 * pi / 6, 1.05], [2 * pi / 3, 1.45]]) {
+    f('paint', black, -len * size / 2 * sin(t), y + len * size / 2 * cos(t), inset - 0.66 * size,
+      0.155 * size, len * size, 0.12 * size, t);
+  }
+}
+
 function clock(b: Building, x: number, z: number) {
   const block = b.wall(x, z);
   block('copper', bronze, 0, 28, 0, 7.4, 48, 7.4);
@@ -101,20 +122,7 @@ function clock(b: Building, x: number, z: number) {
       f('copper', trim, 1.98 * side, 51.25, -4.38, 4.8, 0.57, 0.52, -side * 0.42);
       for (const u of [1.93, 2.61]) f('copper', bronze, side * u, 55.2, -2.61, 0.38, 5.5, 0.38);
     }
-    const disc = (r: number, depth: number, m: Finish, rgb: number) => {
-      const dial = dye(rod(r, r, 0.15, 0, 0, 0, 48), rgb);
-      b.part(m, dial.rotateX(-pi / 2).translate(0, 46.65, depth).rotateY(-a).translate(x, 0, z));
-    };
-    disc(2.19, -3.78, 'copper', 0x281f1a);
-    disc(1.99, -3.96, 'copper', 0xa5855b);
-    disc(1.83, -4.13, 'opal', 0xfff4db);
-    for (let j = 0; j < 12; j++) {
-      const t = j * pi / 6;
-      f('paint', black, -1.56 * sin(t), 46.65 + 1.56 * cos(t), -4.33, 0.13, 0.38, 0.09, t);
-    }
-    for (const [t, len] of [[8.33 * pi / 6, 1.05], [2 * pi / 3, 1.45]]) {
-      f('paint', black, -len / 2 * sin(t), 46.65 + len / 2 * cos(t), -4.44, 0.155, len, 0.12, t);
-    }
+    dial(b, x, 46.65, z, a, 1, -3.78);
   }
   block('copper', 0x211e1d, 0, 55, 0, 2.8, 5.5, 2.8);
   b.part('copper', prism(rect(7.9, 7.9, x, z), 58.55, 66.7, 0x49322c, rect(0.4, 0.4, x, z)));
@@ -1061,6 +1069,134 @@ function williamsLibrary() {
   return b.build();
 }
 
+// City Hall. Two forward wings flank the recessed porch. The post clock stands
+// separately, on the Washington Street side of the public walk.
+const citySteps = [7.64, -23.84, -19.32, -14.21, 0.66, 2.62, 11] as const;
+const portico = 0x725046, limestone = 0xe7d6b7;
+const civicRear: P2[] = [[-17.18, -8.88], [17.18, -8.88], [17.18, 18.46], [5.98, 18.46],
+  [5.98, 8.67], [2.68, 8.67], [2.68, 11.05], [-1.58, 11.05], [-1.58, 8.67],
+  [-5.18, 8.67], [-5.18, 18.46], [-17.18, 18.46]];
+
+function municipalWindow(f: Wall, u: number, center: number, w: number, h: number, double = false) {
+  f('stone', portico, u, center, -0.076, w + 0.42, h + 0.45, 0.24);
+  f('paint', bronze, u, center, -0.188, w + 0.14, h + 0.17, 0.12);
+  f('glass', pane, u, center, -0.27, w, h, 0.091);
+  f('paint', black, u, center + h * 0.17, -0.36, w, 0.097, 0.13);
+  if (double) {
+    f('paint', black, u, center - h * 0.17, -0.36, 0.145, h * 0.67, 0.13);
+    f('paint', black, u, center - h * 0.18, -0.36, w, 0.079, 0.13);
+  }
+  for (const sign of [-1, 1]) f('stone', sign > 0 ? 0x8f6b5a : portico, u,
+    center + sign * (h / 2 + 0.17), -0.2, w + 0.73, 0.24, 0.56);
+}
+
+function civicClock(b: Building) {
+  const z = -27.56, y = 5.82;
+  for (const [level, h, l, r] of [[0.19, 0.69, 0.46, 0.37], [0.88, 0.87, 0.34, 0.31], [1.75, 0.18, 0.4, 0.3],
+    [1.93, 2.72, 0.21, 0.142], [4.65, 0.47, 0.21, 0.36], [6.57, 0.32, 0.36, 0.16], [6.9, 0.43, 0.13, 0.015]]) {
+    b.part('paint', dye(rod(l, r, h, 0, level, z, 14), black));
+  }
+  for (const a of [0, pi]) {
+    dial(b, 0, y, z, a, 0.414, -0.086);
+  }
+  const frame = b.wall(0, z);
+  for (const s of [-1, 1]) {
+    frame('paint', black, 0.938 * s, y, 0, 0.166, 1.72, 0.13);
+    frame('copper', 0xc59a63, 0.925 * s, y + 0.79, 0, 0.213, 0.21, 0.32, pi / 4);
+    frame('paint', black, 0, 5.81 + 0.86 * s, 0, 1.98, 0.24, 0.18);
+  }
+  for (const s of [-1, 1]) {
+    const post = b.wall(5.06 * s, -20.32);
+    post('paint', black, 0, 2.35, 0, 0.121, 4.71, 0.121);
+    post('paint', black, 0, 1.08, 0, 0.32, 1.85, 0.32);
+    post('paint', black, 0, 4, 0, 1.35, 0.105, 0.105);
+    for (const offset of [-0.59, 0, 0.59]) {
+      b.part('opal', dye(new IcosahedronGeometry(0.28, 1).translate(5.06 * s + offset, offset ? 4.33 : 4.94, -20.32), 0xfff0d7));
+    }
+  }
+}
+
+function cityHall() {
+  const b = new Building(), f = b.wall();
+  b.part('ashlar', prism(civicRear, -3, 3.18, portico));
+  b.part('brick', prism(civicRear, 3.18, 19.16, limestone));
+  b.part('paint', prism(rect(34.66, 17.74, 0, -0.1), 19.22, 21.11, 0xbf705c, rect(30.32, 0.16, 0, -0.1)));
+  for (const [y, h, w, d, rgb] of [[3.13, 0.25, 34.65, 17.79, portico], [8.4, 0.25, 34.74, 17.83, portico],
+    [13.8, 0.32, 34.99, 17.94, portico], [18.71, 0.34, 35.17, 18.16, copper], [19.17, 0.23, 35.7, 18.42, edge]]) {
+    f(y > 18 ? 'copper' : 'stone', rgb, 0, y, -0.1, w, h, d);
+  }
+  const front = b.wall(0, -8.88);
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 3.71;
+    municipalWindow(front, x, 16.48, i ? 1.51 : 2.3, 3.18);
+    if (Math.abs(i) <= 1) {
+      municipalWindow(front, x, 11.39, 1.78, 3.13);
+      for (const s of [-1, 1]) front('stone', portico, x + s * 0.69, 13.27, -0.25, 1.49, 0.29, 0.78, -s * 0.27);
+    }
+  }
+  for (const s of [-1, 1]) {
+    const x = 11.9 * s, end = b.wall(17.18 * s, 0, s * pi / 2);
+    f('ashlar', 0x795348, x, 0.11, -13.57, 12.93, 6.02, 9.51);
+    f('brick', limestone, x, 8.8, -13.57, 12.93, 11.36, 9.51);
+    const wing = b.wall(x, -18.325);
+    for (const u of [-2.89, 2.89]) {
+      municipalWindow(wing, u, 1.97, 2.42, 1.13, true);
+      for (const y of [5.84, 11.14]) municipalWindow(wing, u, y, 2.81, 3.36, true);
+    }
+    for (const [y, h, w] of [[3.11, 0.37, 13.45], [8.31, 0.29, 13.36], [11.85, 0.12, 13.09],
+      [13.8, 0.22, 13.39], [14.22, 0.36, 13.87], [14.51, 0.22, 14.26]]) {
+      f(y >= 13.8 ? 'copper' : 'stone', y >= 13.8 ? copper : portico, x, y, -13.57, w, h, w - 3.42);
+    }
+    for (let j = -7; j <= 7; j++) {
+      wing('copper', dark, j * 0.87, 13.85, -0.45, 0.26, 0.59, 0.59);
+      wing('stone', ivory, j * 0.83, 14.93, -0.1, 0.21, 0.73, 0.26);
+    }
+    wing('stone', ivory, 0, 15.37, -0.1, 12.82, 0.22, 0.43);
+    for (const u of [-6.21, 0, 6.21]) wing('stone', 0xc5b29b, u, 15.05, -0.1, 0.71, 1.16, 0.57);
+    // Return the same reveals along Newark and First, including the courtyard wings.
+    for (let i = 0; i < 6; i++) {
+      for (const y of [5.84, 11.14, 16.48]) municipalWindow(end, (-6.26 + 4.33 * i) * s, y, 1.61, 3.12);
+    }
+    for (const a of [pi / 2, -pi / 2]) {
+      const side = b.wall(x + sin(a) * 6.47, -13.57, a);
+      for (const u of [-2.24, 2.24]) for (const y of [5.84, 11.14]) municipalWindow(side, u, y, 1.44, 3.05);
+    }
+    const back = b.wall(s * 11.56, 18.46, pi);
+    for (const u of [-3.46, 0, 3.46]) for (const y of [5.84, 11.14, 16.48]) municipalWindow(back, u, y, 1.49, 3.16);
+    f('copper', copper, 11.56 * s, 19.21, 13.61, 12.51, 0.31, 10.46);
+    f('stone', portico, 1.86 * s, 16.59, -9.14, 0.39, 5.58, 0.49);
+    f('stone', portico, 1.34 * s, 20.14, -8.36, 0.83, 2.23, 1.46);
+    f('copper', 0xd4a44f, 1.34 * s, 21.67, -8.52, 0.32, 1.17, 0.32);
+    for (const dir of [-1, 1]) f('copper', 0xedc578, 1.34 * s + dir * 0.34, 21.99, -8.52, 0.87, 0.28, 0.23, dir * 0.72);
+    f('copper', copper, 1.25 * s, 19.58, -9.5, 2.95, 0.47, 1.03, -s * 0.43);
+  }
+  panel(b, 'copper', dark, [[-2.49, 18.92], [2.49, 18.92], [0, 20.14]], -9.64, 0.66);
+  // Recessed doors, paired columns, entablature and balcony above the stairs.
+  const porch = b.wall(0, -14.34);
+  porch('stone', 0x795c4e, 0, 2.53, 2.65, 10.94, 11.43, 5.32);
+  porch('paint', bronze, 0, 4.98, -0.14, 4.29, 4.87, 0.24);
+  for (const s of [-1, 1]) {
+    porch('glass', pane, 0.86 * s, 4.24, -0.29, 1.54, 3.06, 0.12);
+    porch('paint', 0xd6b26b, 0.19 * s, 4, -0.41, 0.086, 0.8, 0.12);
+    for (const u of [2.93, 4.86]) {
+      b.part('stone', dye(rod(0.34, 0.28, 6.25, u * s, 1.86, -18.27, 12), portico));
+      f('stone', portico, u * s, 1.47, -18.27, 0.88, 3.91, 0.88);
+      f('stone', 0x926f5b, u * s, 7.53, -18.27, 0.95, 0.46, 0.93);
+    }
+  }
+  arch(porch, 'stone', ivory, 0, 5.79, -0.36, 1.89, 1.32, 0.22);
+  word(porch, 'HOBOKEN', 0, 6.28, -0.35, 0.33);
+  f('stone', portico, 0, 8.31, -13.86, 11.21, 1.23, 10.07);
+  f('stone', 0x916f5c, 0, 8.84, -13.86, 11.38, 0.24, 10.39);
+  for (let i = -13; i <= 13; i++) f('stone', portico, i * 0.39, 9.46, -18.63, 0.19, 1.09, 0.28);
+  f('stone', portico, 0, 10.02, -18.63, 11.23, 0.21, 0.43);
+  word(f, 'CITY HALL', 0, 8.29, -18.96, 0.51, false, ivory);
+  for (let i = -2; i <= 2; i++) f('lamp', cream, 2.14 * i, 7.63, -16.41, 0.44, 0.12, 0.44);
+  steps(b, ...citySteps, 0xb19b86, true);
+  civicClock(b);
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -1148,5 +1284,18 @@ export default [
     body: [stacks, rect(3.88, 4.21, -15.18, -25.745), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z))],
     frontage: { width: 0, noParking: 0, free: [[-15.6, -7.2, 4.35], [-15.7, -14, 4.4]] },
     build: williamsLibrary, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'Hoboken City Hall', lat: 40.7372437, lon: -74.0314042, look: 103, clear: 17.3,
+    body: [civicRear, rect(10.94, 5.42, 0, -11.64), rect(0.72, 0.72, 0, -27.56),
+      rect(0.11, 4.52, 0, -21.58), ...[-1, 1].flatMap(s => [
+        rect(12.93, 9.51, 11.9 * s, -13.57), rect(0.32, 9.54, 3.82 * s, -19.07),
+        rect(0.88, 0.88, 2.93 * s, -18.27), rect(0.88, 0.88, 4.86 * s, -18.27),
+        rect(0.32, 0.32, 5.06 * s, -20.32),
+      ])],
+    frontage: { width: 0, noParking: 0, free: [[0, -22.31, 8.13], [0, -29.32, 6.3], [0, -43.61, 4.45]],
+      lights: [[0, 7.52, -16.4, 52, 14, 0, 0, 1, 0.8, 0.58]] },
+    floor: () => stairCourt(...citySteps, 7.72, -26.88, 0xb29d89, 0x9a887d),
+    build: cityHall, move(o, _, night) { flood(o, night, 0xffd9b3, 0.54, 28); shine(o, night); },
   },
 ] satisfies Landmark[];

@@ -24,7 +24,7 @@ export default {
   stops: [
     { name: 'Hoboken Terminal', kind: 'Landmark', lat: 40.735942, lon: -74.027433, look: 208, exact: true, up: 8 },
     { name: 'Hoboken Post Office', kind: 'Landmark', lat: 40.736334, lon: -74.028035, look: 318, exact: true, up: 8 },
-    { name: 'Hoboken City Hall', kind: 'Landmark', lat: 40.737291, lon: -74.030881, look: 259, exact: true, up: 12 },
+    { name: 'Hoboken City Hall', kind: 'Landmark', lat: 40.7372208, lon: -74.0308515, look: 272, exact: true, up: 14 },
     { name: 'Washington Street', kind: 'Street', lat: 40.73895, lon: -74.030444, look: 13, exact: true, up: 3 },
     { name: 'Edwin A. Stevens Hall', kind: 'Landmark', lat: 40.741976, lon: -74.027862, look: 13, exact: true, up: 21 },
     { name: 'Stevens Institute of Technology', kind: 'Square', lat: 40.7445247, lon: -74.0246782, look: 60, exact: true, up: 17 },
