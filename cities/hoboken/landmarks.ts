@@ -341,8 +341,8 @@ function lantern(b: Building, x: number, z: number, foot: number, h: number) {
 // Slabs support the walker as well as replacing the generated surfacing. The path
 // follows the slope. At each stair the footing is level with the building.
 function stairCourt(width: number, from: number, to: number, door: number, base: number, top: number,
-  count: number, pathWidth: number, street: number, rgb: number, pathColour: number, offset = 0) {
-  const strip = (w: number, a: number, b: number) => rect(w, b - a, 0, (a + b) / 2).flat();
+  count: number, pathWidth: number, street: number, rgb: number, pathColour: number, offset = 0, center = 0) {
+  const strip = (w: number, a: number, b: number) => rect(w, b - a, center, (a + b) / 2).flat();
   const f = { x: 0, z: 0, dx: 1, dz: 0 };
   const piece = (a: number, b: number, y: number) => ({
     p: strip(width, a, b), f, kind: 1, rgb, up: 0, clear: true,
@@ -360,8 +360,8 @@ function stairCourt(width: number, from: number, to: number, door: number, base:
 }
 
 function steps(b: Building, width: number, from: number, to: number, door: number, base: number,
-  top: number, count: number, colour: number, midRail: boolean, cheek: Finish = 'ashlar') {
-  const f = b.wall(), run = (to - from) / count, rise = (top - base) / count;
+  top: number, count: number, colour: number, midRail: boolean, cheek: Finish = 'ashlar', center = 0) {
+  const f = b.wall(center), run = (to - from) / count, rise = (top - base) / count;
   for (let i = 0; i < count; i++) {
     const z = from + run * i, y = base + (i + 1) * rise;
     f('stone', colour, 0, y - 0.28, z + run / 2, width, 0.56, run);
@@ -370,10 +370,10 @@ function steps(b: Building, width: number, from: number, to: number, door: numbe
   f('stone', colour, 0, top - 2.3, (door + to) / 2, width, 4.6, door - to);
   for (const x of [-width / 2, width / 2]) {
     panel(b, cheek, colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
-      -0.16, 0.32, x, 0, pi / 2);
+      -0.16, 0.32, x + center, 0, pi / 2);
   }
   for (const x of midRail ? [-width / 2, 0, width / 2] : [-width / 2, width / 2]) {
-    const rail = b.wall(x, 0, pi / 2);
+    const rail = b.wall(x + center, 0, pi / 2);
     for (let i = 0; i <= count; i += x === 0 ? 3 : 1) {
       rail('paint', black, from + i * run, base + i * rise + 0.47, 0, 0.055, 1.04, 0.055);
     }
@@ -1499,6 +1499,120 @@ function schaefer() {
   return b.build();
 }
 
+// Morton, Peirce and Kidde are on different levels on River Terrace. A single
+// origin keeps the two upper-storey links aligned across the pedestrian passages.
+const riverHalls = [
+  { x: -26.9, z: -19.12, w: 17.38, d: 37.29, foot: -2.28, name: 'MORTON' },
+  { x: 0, z: -22.3, w: 26.55, d: 16.8, foot: -1.02, name: 'PEIRCE' },
+  { x: 26.7, z: -19.12, w: 17.72, d: 37.72, foot: 0.03, name: 'KIDDE' },
+];
+const riverSteps = (z: number, foot: number) => [4.62, z - 3.47, z - 1.69, z, foot, foot + 0.88, 5] as const;
+const labBrick = 0x95523f, labStone = 0xe0d5bf, labCopper = 0x679587;
+function labDoor(f: Wall, name: string, level: number) {
+  f('stone', labStone, 0, level + 2.15, -0.23, 3.79, 4.39, 0.49);
+  f('paint', 0x43362e, 0, level + 1.88, -0.52, 2.71, 3.76, 0.21);
+  for (const s of [-1, 1]) {
+    f('glass', pane, s * 0.62, level + 1.96, -0.67, 0.83, 1.09, 0.12);
+    f('paint', 0xb5955e, s * 0.18, level + 1.17, -0.71, 0.06, 0.64, 0.14);
+    f('stone', labStone, s * 2.07, level + 1.77, -0.44, 0.36, 3.66, 0.52);
+  }
+  f('glass', 0x283738, 0, level + 3.09, -0.66, 2.4, 0.98, 0.07);
+  f('stone', labStone, 0, level + 4.44, -0.42, 4.91, 0.28, 1.09);
+  word(f, name, 0, level + 4, -0.49, 0.32, false, 0x64503f);
+}
+function dormerRoof(b: Building, x: number, z: number, w: number, d: number, y: number) {
+  // The ridge runs along the long dimension in each of the two northern halls.
+  const turn = w > d ? 0 : pi / 2, span = Math.max(w, d), depth = Math.min(w, d);
+  b.part('paint', prism(rect(span + 0.48, depth + 0.47), y, y + 4.47, 0x5a626a, rect(span - 5, 1.31))
+    .rotateY(-turn).translate(x, 0, z));
+  for (const a of [turn, turn + pi]) {
+    const g = b.wall(x, z, a), v = -depth / 2 + 1.27;
+    for (let i = -Math.floor((span - 5.79) / 9.4); i <= Math.floor((span - 5.79) / 9.4); i++) {
+      const u = i * 4.7;
+      g('paint', labStone, u, y + 1.25, v + 1.13, 1.98, 2.37, 2.49);
+      glazing(g, u, v - 0.17, 1.38, y + 0.44, y + 2.14, 2, 2, labStone);
+      panel(b, 'paint', labStone, [[u - 1.19, y + 2.36], [u + 1.19, y + 2.36], [u, y + 3.25]], v - 0.31, 3.82, x, z, a);
+      for (const s of [-1, 1]) g('paint', 0x858181, u + s * 0.61, y + 2.82, v + 1.45, 1.68, 0.14, 3.92, -s * 0.64);
+    }
+  }
+}
+function riverLabs() {
+  const b = new Building(), f = b.wall();
+  for (const { x, z, w, d, foot, name } of riverHalls) {
+    const front = b.wall(x, z), level = foot + 0.88, top = level + (x < 0 ? 17.63 : 13.08), mid = z + d / 2;
+    f('brick', labBrick, x, (top - 5) / 2, mid, w, top + 5, d);
+    f('stone', 0xbaa998, x, (level - 4.43) / 2, mid, w + 0.14, level + 5.49, d + 0.14);
+    for (const [y, h, over] of [[level + 0.66, 0.18, 0.39], [level + 4.82, 0.43, 0.46],
+      [top - 0.78, 0.18, 0.39], [top - 0.34, 0.52, 0.66], [top, 0.26, 1.09]]) {
+      f('stone', labStone, x, y, mid, w + over, h, d + over);
+    }
+    if (x < 0) {
+      f('brick', labBrick, x, top + 0.53, mid, w - 0.63, 1.02, d - 0.51);
+      f('stone', labStone, x, top + 1.11, mid, w - 0.39, 0.14, d - 0.25);
+      for (const s of [-1, 1]) for (let j = -3; j <= 3; j++) {
+        const u = x + s * (w / 2 - 0.81), v = mid + j * 4.93;
+        f('brick', labBrick, u, top + 1.15, v, 1.33, 3.18, 1.06);
+        f('stone', labStone, u, top + 2.76, v, 1.49, 0.28, 1.31);
+        f('paint', 0x6e625b, u, top + 3, v, 1.33, 0.21, 1.16);
+      }
+    } else dormerRoof(b, x, mid, w, d, top);
+    for (const a of [0, pi, pi / 2, -pi / 2]) {
+      const width = a === 0 || a === pi ? w : d;
+      const cx = x + w / 2 * sin(a), cz = mid - d / 2 * cos(a);
+      const side = b.wall(cx, cz, a), bays = x < 0 ? (width === w ? 3 : 7) : 2 * Math.floor((width - 2) / 6.8) + 1;
+      const span = (width - 1.82) / bays;
+      for (let j = 0; j < bays; j++) {
+        const u = (j + 0.5 - bays / 2) * span, center = j === (bays - 1) / 2;
+        if (x < 0) {
+          const small = width === w && !center, wide = small ? 1.63 : 3.31;
+          const high = top - (small ? 4.01 : 1.88);
+          glazing(side, u, -0.18, wide, level + 5.14, high, small ? 1 : 3, 4, labCopper);
+          for (const s of [-1, 1]) {
+            side('brick', 0x8b4936, u + s * 2.04, level + 10.58, -0.15, 0.56, 11.27, 0.42);
+            side('stone', labStone, u + s * 2.04, top - 1.12, -0.23, 0.84, 0.54, 0.62);
+          }
+          const y = (level + 5.14 + high) / 2;
+          for (let k = -1; k <= 1; k++) {
+            const pos = u + k * wide / 3;
+            side('paint', labCopper, pos, y, -0.34, wide / 3 - 0.025, 1.56, 0.23);
+            side('paint', 0x83b7a6, pos, y, -0.47, wide / 3 - 0.17, 1.23, 0.08);
+            side('paint', labCopper, pos, y, -0.52, wide / 3 - 0.36, 1.04, 0.05);
+          }
+          side('stone', labStone, u, high + 0.16, -0.19, wide + 0.51, 0.31, 0.48);
+          if (center && width === w) arch(side, 'stone', labStone, u, high + 0.16, -0.34, wide / 2 + 0.18, 0.53, 0.34, 9);
+        }
+        for (let row = 0; row < (x < 0 ? 1 : 3); row++) {
+          if (!row && center && (a === 0 || (a === pi && x < 0))) continue;
+          const bottom = level + 1.03 + row * 4.32, height = row === 2 ? 1.94 : 2.36;
+          side('glass', pane, u, bottom + height / 2, -0.12, 1.37, height, 0.15);
+          b.detail('sash', u, bottom + height / 2, -0.24, 1.38, height, cx, cz, a);
+          side('paint', x < 0 ? bronze : labStone, u, bottom + height / 2, -0.27, 0.07, height, 0.075);
+          side('stone', labStone, u, bottom - 0.08, -0.17, 1.67, 0.15, 0.41);
+          side('stone', labStone, u, bottom + height + 0.07, -0.13, 1.61, 0.18, 0.32);
+          side('stone', labStone, u, bottom + height + 0.09, -0.21, 0.27, 0.39, 0.26);
+        }
+      }
+    }
+    if (x < 0) {
+      // The end facing the Gate House sits lower. The basement vents are exposed here.
+      const east = b.wall(x, z + d, pi);
+      labDoor(east, name, -2.82);
+      for (const u of [-5.17, 5.17]) {
+        east('paint', black, u, -1.46, -0.15, 1.19, 1.61, 0.15);
+        for (let k = 0; k < 10; k++) east('paint', mullion, u, -2.13 + k * 0.15, -0.25, 1.08, 0.046, 0.11);
+      }
+    }
+    labDoor(front, name, level);
+    steps(b, ...riverSteps(z, foot), 0xb4a997, false, 'stone', x);
+  }
+  for (const x of [-15.74, 15.55]) {
+    const width = x < 0 ? 5.17 : 4.71;
+    f('paint', mullion, x, 8.38, -15.1, width, 8.56, 3.78);
+    for (const a of [0, pi]) glazing(b.wall(x, -15.1, a), 0, -1.91, width - 0.12, 4.37, 12.39, 4, 4, black);
+  }
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -1627,5 +1741,22 @@ export default [
       return { x: 0, z: 0, own, slabs: own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true })), kerbs: [] };
     },
     build: schaefer, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'Morton, Peirce and Kidde Halls', lat: 40.74342, lon: -74.0265, look: 283,
+    spots: [...riverHalls.map(({ x, z, w, d }): [number, number, number] => [x, z + d / 2, Math.min(w, d) * 0.47]),
+      [-15.74, -15.1, 1.95], [15.55, -15.1, 1.86]],
+    body: riverHalls.flatMap(({ x, z, w, d }) => [rect(w, d, x, z + d / 2),
+      ...[-1, 1].map(s => rect(0.32, 3.47, x + s * 2.31, z - 1.735))]),
+    frontage: { width: 0, noParking: 0, free: riverHalls.map(({ x, z }) => [x, z - 3, 3.67]),
+      lights: riverHalls.map(({ x, z }) => [x, 5, z - 1.28, 23, 9, 0, 0, 1, 0.78, 0.57]) },
+    floor() {
+      const courts = riverHalls.map(({ x, z, foot }) =>
+        stairCourt(...riverSteps(z, foot), 4.68, -26.97, 0xb4a997, 0xaa9789, 0, x));
+      const paths = [-15.72, 15.54].map(x => rect(2.89, 23, x, -14.9).flat());
+      const stone = paths.map(p => ({ p, f: { x: 0, z: 0, dx: 0, dz: 1 }, kind: 1, rgb: 0xbcaf9e, up: 0.05, clear: true }));
+      return { x: 0, z: 0, own: [...courts.flatMap(c => c.own), ...paths], slabs: [...courts.flatMap(c => c.slabs), ...stone], kerbs: [] };
+    },
+    build: riverLabs,
   },
 ] satisfies Landmark[];
