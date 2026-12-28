@@ -840,7 +840,7 @@ function burchard() {
   // The one-storey brick return is the sign wall and bicycle parking area.
   f('brick', brick, -12.43, 1.15, -0.11, 22.6, 5.47, 2.85);
   f('paint', 0x676862, -12.43, 3.97, -0.11, 22.96, 0.22, 3.09);
-  word(f, 'BURCHARD BUILDING', -7.94, 2.74, -1.62, 0.39, false, 0x312922);
+  b.detail('burchard', -7.94, 2.74, -14.58, 6.12, 1.19);
   entrance(f, 9.48, -1.45, 0.13, 2);
   for (let i = 0; i < 6; i++) {
     const hoop = b.wall(-14 + 1.29 * i, -15.56, pi / 2);
@@ -868,7 +868,7 @@ function oval(rx: number, rz: number, n: number): P2[] {
 }
 const track = oval(18.18, 14.11, 48);
 function walkerGym() {
-  const b = new Building(), brick = 0x813f34, terra = 0xb66751, frame = 0x384948, stone = 0xe3c6a3;
+  const b = new Building(), brick = 0x714039, terra = 0x955744, frame = 0x344947, stone = 0xe3c6a3;
   b.part('brick', prism(track, -5.2, 10.92, brick));
   b.part('copper', prism(oval(19.15, 15.08, 48), 10.92, 11.18, frame));
   b.part('slate', prism(oval(19.19, 15.11, 48), 11.17, 13.61, 0x676463, oval(11.1, 7.05, 48)));
@@ -885,8 +885,7 @@ function walkerGym() {
       glazing(g, 0, -0.14, 1.1, -1.62, 1.21, 2, 3, frame);
     } else {
       g('stone', stone, 0, 9.39, -0.13, len * 0.76, 1.67, 0.22);
-      g('stone', terra, 0, 9.39, -0.27, 0.71, 0.71, 0.13, pi / 4);
-      g('stone', stone, 0, 9.39, -0.35, 0.39, 0.39, 0.1, pi / 4);
+      b.detail('urn', 0, 9.39, -0.265, len * 0.78, 1.72, (x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
     }
   }
   const front = b.wall(0, -14.14);
@@ -897,7 +896,15 @@ function walkerGym() {
   }
   for (let i = -20; i <= 20; i++) front('stone', stone, i * 0.517, 11.67, -0.36, 0.23, 0.32, 0.45);
   front('stone', stone, 0, 10, -0.12, 12.86, 1.2, 0.31);
-  word(front, 'WALKER GYMNASIUM', 0, 10.01, -0.31, 0.47, false, 0x936350);
+  b.detail('walker', 0, 10.02, -14.479, 11.02, 1.49);
+  for (const s of [-1, 1]) {
+    for (const x of [7.96, 9.83]) {
+      front('stone', stone, x * s, 10, -0.29, 1.08, 1.26, 0.23);
+      b.detail('urn', x * s, 10, -14.569, 1.06, 1.23);
+    }
+    glazing(front, 8.9 * s, -0.38, 0.81, 9.39, 10.6, 2, 3, frame);
+    b.detail('frieze', 5.27 * s, 11.01, -14.495, 10.56, 0.79);
+  }
   // Large half-round multi-light steel window and two brick arch rings.
   const r = 3.76, spring = 3.91;
   const opening: P2[] = [[-r, 2.95], [r, 2.95]];
@@ -1080,7 +1087,7 @@ function howeCenter() {
   // The drop-off canopy and its shallow ridge project west toward the lawn.
   west('paint', 0x615f5e, 0, 3.85, -4.52, 8.38, 0.92, 9.24);
   b.part('paint', prism(rect(9.57, 8.82, 24.89, 18.1), 4.31, 5.62, 0xc6ccbe, rect(5, 0.13, 24.89, 18.1)));
-  word(west, 'HOWE CENTER', 0, 3.87, -9.2, 0.4);
+  b.detail('howe', 0, 3.87, -9.18, 6.56, 0.98, 20.35, 18.1, pi / 2);
   for (const s of [-1, 1]) {
     west('steel', 0x787a79, 3.79 * s, 1.17, -8.52, 0.32, 4.65, 0.32);
     west('lamp', cream, 2.84 * s, 3.37, -5.27, 0.15, 0.09, 5.64);
@@ -1124,8 +1131,7 @@ function anchor() {
   }
   f('paint', iron, 1.77, 0.43, -0.6, 0.053, 1.12, 0.061);
   f('stone', 0xe1d8bf, 1.77, 1.04, -0.64, 0.78, 0.38, 0.054);
-  word(f, 'SS STEVENS', 1.77, 1.1, -0.677, 0.069, false, iron);
-  for (let j = 0; j < 3; j++) f('paint', 0x767066, 1.77, 1 - j * 0.039, -0.676, 0.55 - 0.045 * j, 0.013, 0.012);
+  b.detail('anchor', 1.77, 1.04, -0.674, 0.78, 0.346);
   return b.build();
 }
 
@@ -1161,7 +1167,7 @@ function williamsLibrary() {
     f('lamp', cream, -15.2, 12.89, z + 1.35, 0.53, 0.13, 0.55);
   }
   entrance(east, 8.6, -0.38, 1.61, 2);
-  word(east, 'WILLIAMS LIBRARY', 8.6, 5.82, -0.52, 0.31, false, ivory);
+  b.detail('williams', 8.6, 5.52, -0.38, 5.22, 0.92, -13.28, 0, -pi / 2);
   f('concrete', 0x827470, 0, 16.4, 0, 34.5, 0.28, 55.91);
   f('paint', 0x6b6a68, 0, 17.46, -2.5, 15, 1.98, 20.1);
   for (const s of [-1, 1]) {
