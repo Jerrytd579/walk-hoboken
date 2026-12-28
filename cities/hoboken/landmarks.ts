@@ -360,7 +360,7 @@ function stairCourt(width: number, from: number, to: number, door: number, base:
 }
 
 function steps(b: Building, width: number, from: number, to: number, door: number, base: number,
-  top: number, count: number, colour: number, midRail: boolean) {
+  top: number, count: number, colour: number, midRail: boolean, cheek: Finish = 'ashlar') {
   const f = b.wall(), run = (to - from) / count, rise = (top - base) / count;
   for (let i = 0; i < count; i++) {
     const z = from + run * i, y = base + (i + 1) * rise;
@@ -369,7 +369,7 @@ function steps(b: Building, width: number, from: number, to: number, door: numbe
   }
   f('stone', colour, 0, top - 2.3, (door + to) / 2, width, 4.6, door - to);
   for (const x of [-width / 2, width / 2]) {
-    panel(b, 'ashlar', colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
+    panel(b, cheek, colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
       -0.16, 0.32, x, 0, pi / 2);
   }
   for (const x of midRail ? [-width / 2, 0, width / 2] : [-width / 2, width / 2]) {
@@ -1367,6 +1367,69 @@ function mcLean() {
   return b.build();
 }
 
+// Carnegie Laboratory. The arched lights span both upper floors. The smaller
+// segmental windows sit under a continuous limestone inscription band.
+const carnegieSteps = [5.44, -13.52, -11.36, -8.39, -0.31, 0.76, 6] as const;
+function carnegie() {
+  const b = new Building(), f = b.wall(), clay = 0xa95d46, creamStone = 0xe4d9bd, iron = 0x292b30;
+  f('brick', clay, 0, 6.57, 0, 38, 17.96, 16.78);
+  f('stone', 0xb9ac99, 0, -0.52, 0, 38.26, 3.24, 17);
+  for (const [y, h, over] of [[1.16, 0.2, 0.23], [5.35, 0.19, 0.25], [5.87, 0.87, 0.16],
+    [6.35, 0.14, 0.28], [14.98, 0.32, 0.26], [15.36, 0.42, 0.44], [15.82, 0.27, 0.86], [16.04, 0.2, 1.01]]) {
+    f('stone', creamStone, 0, y, 0, 38 + over * 2, h, 16.78 + over * 2);
+  }
+  f('paint', 0x657570, 0, 16.21, 0, 40.13, 0.15, 18.92);
+  f('brick', clay, 0, 16.51, 0, 37.8, 0.55, 16.4);
+  f('paint', 0x7c7772, 0, 16.85, 0, 38, 0.13, 16.6);
+  const face = b.wall(0, -8.39);
+  for (let i = -38; i <= 38; i++) face('stone', 0xd0bd9d, i * 0.503, 15.64, -0.56, 0.21, 0.24, 0.56);
+  for (let j = -3; j <= 3; j++) {
+    const x = j * 5.16;
+    for (const upper of [true, false]) {
+      const y = upper ? 12.47 : j ? 4.21 : 4.57, low = upper ? 6.63 : j ? 1.48 : 0.72;
+      const r = upper ? 1.73 : 1.28, rise = upper ? r : 0.36, edge = !upper && !j;
+      const cut: P2[] = [[x + r, low]];
+      for (let i = 0; i <= 12; i++) cut.push([x + r * cos(i * pi / 12), y + rise * sin(i * pi / 12)]);
+      cut.push([x - r, low]);
+      panel(b, 'glass', upper ? blueGlass[2 + j % 2] : pane, cut, -0.22, 0.18, 0, -8.39);
+      arch(face, edge ? 'stone' : 'brick', edge ? creamStone : 0x904730, x, y, -0.14, r + 0.23, rise + 0.23, 0.44);
+      arch(face, 'paint', iron, x, y, -0.26, r, rise, 0.13);
+      for (const s of [-1, 1]) {
+        face('paint', iron, x + s * r, (low + y) / 2, -0.26, 0.13, y - low + 0.1, 0.19);
+        if (edge) face('stone', creamStone, x + s * (r + 0.29), 2.62, -0.29, 0.54, 3.98, 0.6);
+        if (upper) face('brick', clay, x + s * 2.07, 9.47, -0.1, 0.44, 6.12, 0.29);
+      }
+      for (const dx of upper ? [-0.63, 0.63] : [0]) {
+        const top = y + rise * Math.sqrt(1 - (dx / r) ** 2);
+        face('paint', iron, x + dx, (low + top) / 2, -0.28, 0.1, top - low, 0.14);
+      }
+      for (const h of upper ? [8.01, 9.89, 11.13, 12.47] : [3.11]) face('paint', iron, x, h, -0.31, r * 2, 0.11, 0.17);
+      if (upper) {
+        b.detail('arch', x, 13.43, -8.8, 4.22, 2.28);
+        for (let i = -1; i <= 1; i++) {
+          face('paint', 0x4d5854, x + i * 1.16, 10.51, -0.27, 1.05, 1.15, 0.12);
+          face('paint', 0x3c4545, x + i * 1.16, 10.51, -0.34, 0.84, 0.89, 0.05);
+        }
+      } else if (j) b.detail('sash', x, 2.82, -8.65, r * 2, 2.65);
+      if (!edge) face('stone', creamStone, x, low - 0.12, -0.19, r * 2 + 0.43, 0.24, 0.57);
+    }
+  }
+  word(face, 'CARNEGIE LABORATORY', 0, 5.87, -0.23, 0.46, false, 0x705f4d);
+  for (const s of [-1, 1]) {
+    face('paint', iron, s * 0.61, 1.99, -0.34, 1.18, 2.52, 0.16);
+    face('paint', 0xb59966, s * 0.19, 1.96, -0.47, 0.07, 0.57, 0.09);
+    const side = b.wall(19 * s, 0, s * pi / 2);
+    for (const x of [-5.25, 0, 5.25]) {
+      glazing(side, x, -0.1, 2.41, 1.43, 4.13, 2, 2, iron);
+      glazing(side, x, -0.09, 2.76, 6.65, 13.61, 3, 4, iron);
+    }
+  }
+  const back = b.wall(0, 8.39, pi);
+  for (let j = -3; j <= 3; j++) glazing(back, j * 5.16, -0.12, 3.44, 1.43, 13.53, 3, 6, iron);
+  steps(b, ...carnegieSteps, 0xbfb3a3, false, 'stone');
+  return b.build();
+}
+
 export default [
   {
     name: 'Hoboken Terminal', lat: 40.734954, lon: -74.027593, high: true,
@@ -1474,5 +1537,12 @@ export default [
       rect(0.6, 1.77, 13.53, -9.69), rect(0.81, 1.91, 20.15, -9.79)],
     frontage: { width: 0, noParking: 0, free: [[16.8, -10.5, 3.7]] },
     build: mcLean, move(o, _, night) { shine(o, night); },
+  },
+  {
+    name: 'Carnegie Laboratory', lat: 40.7428182, lon: -74.0278719, look: 283, clear: 8.2,
+    body: [rect(38, 16.78), ...[-1, 1].map(s => rect(0.32, 5.13, s * 2.72, -10.955))],
+    frontage: { width: 0, noParking: 0, free: [[0, -11.77, 3.11], [0, -15.22, 3.1]] },
+    floor: () => stairCourt(...carnegieSteps, 5.37, -15.42, 0xbfb3a3, 0xac9e8f),
+    build: carnegie,
   },
 ] satisfies Landmark[];

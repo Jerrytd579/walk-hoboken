@@ -49,6 +49,8 @@
 
 - Antony-22, https://commons.wikimedia.org/wiki/File:McLean_Hall_Stevens_Tech_2017.jpg, CC BY-SA 4.0. McLean Hall's lettered brick pier, stair window, lobby and ribbon windows.
 
+- Stevens Institute of Technology, https://assets.stevens.edu/mviowpldu823/4sB7vBQgi20DOgi1KL1vSs/20e7d64d0772c733cea7b1f9a494435b/walkingtour-2022.pdf. Historical Walking Tour, stop 2. Building identity and original use. Only factual information used.
+
 All models use original geometry. Reference photographs stay out of the game. The local stevens-trim.png contains original architectural motifs and lettering. It shares small details across the different materials without projecting photographs onto the walls. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
 ## First walk
@@ -84,6 +86,7 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 - Samuel C. Williams Library (26974141) has an open arcade and a separate collision shape for each support. The campus lawn stop looks across the anchor toward Howe, with the library behind the viewer.
 - Hoboken City Hall uses way 449920113. The stop faces the entrance from the opposite sidewalk on Washington Street. The clock and globe lamps are separate from the walkable front steps and porch. Both the terminal and street clock show a fixed time.
 - McLean Hall (403166887) has a recessed entrance on River Terrace. The lab wings and east elevation are simplified.
+- Carnegie Laboratory (182954086) faces Hudson Street between Stevens Hall and Gateway. The tall windows join the upper levels, with smaller windows below the stone inscription. The south elevation and rear are approximate.
 - The Castle Point stop faces the Manhattan skyline from the lower waterfront walk. The upper bluff has dense tree cover.
 
 ## What is missing
