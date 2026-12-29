@@ -183,10 +183,16 @@ export class Ui {
   }
 
   /** One line of a list: a picture, a name, a few words more, and something at the end. */
-  private row(name: string, more: string, picture: string, pick: () => void, end = ''): HTMLLIElement {
+  private row(name: string, more: string, picture: string | number[], pick: () => void, end = ''): HTMLLIElement {
     const li = el('li'), b = el('button', 'row'), tile = el('span', 'tile'), text = el('span');
     b.type = 'button';
-    if (picture) { tile.append(icon(picture)); b.append(tile); }
+    if (Array.isArray(picture)) {
+      const label = picture.length === 1 ? String(picture[0]) : picture[0] + '–' + picture.at(-1);
+      tile.classList.add('map-number');
+      if (picture.length > 1) tile.classList.add('range');
+      tile.append(el('span', 'unseen', 'Campus map '), label);
+      b.append(tile);
+    } else if (picture) { tile.append(icon(picture)); b.append(tile); }
     text.append(el('strong', '', name));
     if (more) text.append(el('small', '', more));
     b.append(text);
@@ -337,12 +343,12 @@ export class Ui {
     };
   }
 
-  private fillDirectory(box: HTMLElement, row: (s: Stop, subtitle: string) => HTMLLIElement) {
+  private fillDirectory(box: HTMLElement, row: (s: Stop, subtitle: string, numbers: number[]) => HTMLLIElement) {
     const input = $<HTMLInputElement>('find-stop'), entries = directory(input.value, this.area);
     $('clear-stop').hidden = !input.value;
     for (const button of $('areas').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.id === 'area-' + this.area));
     $('stop-count').textContent = entries.length + (entries.length === 1 ? ' place' : ' places');
-    box.replaceChildren(...entries.map(({ stop, subtitle }) => row(stop, subtitle)));
+    box.replaceChildren(...entries.map(({ stop, subtitle, numbers }) => row(stop, subtitle, numbers)));
     if (!entries.length) {
       const li = el('li', 'empty', 'No matching landmarks. '), reset = el('button', '', 'Show all places');
       reset.onclick = () => { this.area = 'all'; $('clear-stop').click(); };
@@ -361,7 +367,7 @@ export class Ui {
         this.area = 'all';
         $<HTMLInputElement>('find-stop').value = '';
       }
-      $('guidename').textContent = tours ? 'Walks in Hoboken' : 'Landmarks in ' + $('cityname').textContent;
+      $('guidename').textContent = tours ? 'Walks in Hoboken' : !$('directory').hidden ? 'Landmarks' : 'Landmarks in ' + $('cityname').textContent;
       if (tours) this.fillWalks(); else this.fill();
     }
     $('guide').hidden = !open;
@@ -420,7 +426,7 @@ export class Ui {
       return;
     }
     const far = (s: Stop) => { if (!here) return ''; const m = distance(here, s), q = here.miles ? m / 1609.34 : m / 1000; return m < 60 ? 'Here' : `${q < 0.1 ? '< 0.1' : q < 10 ? q.toFixed(1) : Math.round(q)} ${here.miles ? 'mi' : 'km'}`; };
-    const row = (s: Stop, subtitle: string) => this.row(s.name, subtitle, ICONS[s.kind], () => { this.guide(false); $('view').focus(); this.act.jump(s); }, far(s));
+    const row = (s: Stop, subtitle: string, numbers?: number[]) => this.row(s.name, subtitle, numbers?.length ? numbers : ICONS[s.kind], () => { this.guide(false); $('view').focus(); this.act.jump(s); }, far(s));
     if (!$('directory').hidden) return this.fillDirectory(box, row);
     const rows = list.map(s => row(s, s.everyday ?? say(s.kind)));
     const start = list.findIndex((s) => s.everyday);

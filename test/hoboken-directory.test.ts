@@ -19,7 +19,7 @@ it('sorts campus results by printed map number, then lists scenic stops', () => 
   const results = directory('', 'campus');
   expect(results.flatMap(r => r.numbers)).toEqual([1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 34, 35, 36, 37, 38, 39, 40]);
   expect(results.slice(-2).map(r => r.numbers)).toEqual([[], []]);
-  expect(results.at(-1)?.subtitle).not.toContain('Map');
+  expect(results.at(-1)?.subtitle).toContain('Hudson River');
 });
 
 it('matches a whole map number even alongside a name', () => {
@@ -36,6 +36,18 @@ it('finds either wing of Gateway and both residential towers at their shared vie
   for (const word of ['37 Harries', 'Clark Tower', '38', 'U.C.C.', 'Map 39']) expect(names(word)).toEqual(['University Center Complex']);
 });
 
+it('pairs each wing or tower with its own map number', () => {
+  expect(directory('#6')[0]).toMatchObject({ numbers: [6], subtitle: 'South Hall' });
+  expect(directory('#7')[0].subtitle).toBe('Gianforte Family Hall');
+  expect(directory('#37')[0].subtitle).toBe('Harries Tower');
+  expect(directory('#38')[0].subtitle).toBe('Clark Tower');
+  expect(directory('UCC')[0].numbers).toEqual([37, 38, 39]);
+  expect(directory('Harries')[0].numbers).toEqual([37]);
+  expect(directory('Gianforte')[0].numbers).toEqual([7]);
+  expect(names('37 Clark')).toEqual([]);
+  expect(names('7 South Hall')).toEqual([]);
+});
+
 it('recognizes alternate names and keeps the two libraries distinct', () => {
   expect(names('TRAC')).toEqual(['Samuel C. Williams Library']);
   expect(names('Pierce')).toEqual(['Peirce Hall']);
@@ -45,6 +57,6 @@ it('recognizes alternate names and keeps the two libraries distinct', () => {
   expect(names('path')).toEqual(['Hoboken Terminal']);
   expect(names('library')).toHaveLength(2);
   expect(directory('library', 'town')[0].stop.name).toBe('Hoboken Public Library');
-  expect(directory('library', 'campus')[0].subtitle).toContain('Map 35');
+  expect(directory('library', 'campus')[0].numbers).toEqual([35]);
   expect(directory('UCC', 'town')).toHaveLength(0);
 });

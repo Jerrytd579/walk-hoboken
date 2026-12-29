@@ -515,6 +515,11 @@ body:not(.walking) #walkpicker { display: none; }
   width: min(372px, calc(100vw - 2 * var(--edge)));
   max-height: min(602px, calc(100dvh - max(84px, env(safe-area-inset-top) + 76px) - env(safe-area-inset-bottom)));
 }
+#campus-map { display: none; }
+#guide:has(#directory:not([hidden])) #campus-map { display: block; margin-left: auto; padding: 6px 8px; font-size: 12px; font-weight: 560; color: var(--accent); text-underline-offset: 3px; }
+#guide .map-number { font-weight: 680; font-variant-numeric: tabular-nums; font-size: 14px; }
+#directory:not([hidden]) ~ #sights .tile { width: 40px; }
+#guide .map-number.range { font-size: 12px; }
 #directory { padding: 4px 14px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 #stop-search { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; color: var(--soft); background: var(--wash); border: 1px solid var(--line); border-radius: 10px; }
 #stop-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(11 110 79 / .12); }
