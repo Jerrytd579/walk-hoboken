@@ -451,8 +451,10 @@ function approachByAir(place: Place) {
   return !calm.matches && !(rider.walking && inHoboken(place));
 }
 function finishJump() {
-  if (city && !approachByAir(city.place)) { land(); return; }
-  fly = rider.walking ? 0.85 : 0.45; mode = 'flying'; ui.riding(false);
+  // Finish on the next camera frame even if the street is already loaded.
+  // At 1 there is no descent, and the usual arrival and input events still run.
+  fly = city && !approachByAir(city.place) ? 1 : rider.walking ? 0.85 : 0.45;
+  mode = 'flying'; ui.riding(false);
 }
 function land() { mode = 'riding'; if (city) city.world.rising = false; rider.show(true); ui.riding(true); ui.keys(rider.skiing || rider.ridden < 60); arrived(); soon(phone ? 9000 : 4500, strap); stage('riding'); if (phone) setTimeout(settle, 1500); }
 /** Does something a while later, when there is a moment for it. */
