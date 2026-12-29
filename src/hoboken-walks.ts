@@ -1,5 +1,5 @@
 import { campusWalk, toStevens } from '../cities/hoboken/city';
-import { inHoboken, type Stop } from './places';
+import { inHoboken, START, writeHash, type Place, type Stop } from './places';
 import type { Origin } from './shared/geo';
 import { WalkRoute } from './walk-route';
 
@@ -27,4 +27,24 @@ export function startOf(choice: GuidedWalk): Stop {
   const { path, start, look } = walks[choice];
   const [lat, lon] = path[0];
   return { name: start, kind: 'Landmark', lat, lon, look, exact: true };
+}
+
+/** The pin stays in the existing city hash, so older links still open. */
+export function readWalk(search: string): WalkChoice {
+  const choice = new URLSearchParams(search).get('walk');
+  return choice === 'campus' || choice === 'free' ? choice : 'terminal';
+}
+
+export function walkHome(choice: WalkChoice): Place {
+  if (choice !== 'campus') return START;
+  const { lat, lon, look } = startOf(choice);
+  return { ...START, lat, lon, look, exact: true };
+}
+
+export function walkLink(href: string, place: Place, choice: WalkChoice) {
+  const url = new URL(href);
+  if (choice === 'terminal' || !inHoboken(place)) url.searchParams.delete('walk');
+  else url.searchParams.set('walk', choice);
+  url.hash = writeHash(place);
+  return url.href;
 }

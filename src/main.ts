@@ -36,7 +36,7 @@ import { settle, turn as inTurn } from './shared/ask';
 import { FARTHER } from './scene/shade';
 import { lightFor, LIGHTS, Sky, type Light } from './scene/sky';
 import type { WalkRoute } from './walk-route';
-import { routeFor, startOf, walks, type WalkChoice } from './hoboken-walks';
+import { readWalk, routeFor, startOf, walkHome, walkLink, walks, type WalkChoice } from './hoboken-walks';
 import { clamp, distance, originAt, smooth, toLatLon, toLocal } from './shared/geo';
 import { bestLocals, destination, EVERYDAY, heartOf, livelier } from './shared/locals';
 import { symbol, Ui } from './ui';
@@ -91,7 +91,8 @@ let summer = false;
 interface City { walk?: WalkRoute; extras: Extra[]; flakes?: Flurries; place: Place; world: World; props: Props; trim: Trimmings; turf: Turf; strewn: Strewn; life: Life; signs: Signs; marks: Landmarks; horizon: Horizon | null }
 let city: City | null = null, mode: 'loading' | 'flying' | 'riding' = 'loading', fly = 0, turnOfCity = 0, lightNo = 0, shownVersion = -1;
 
-let walkChoice: WalkChoice = 'terminal';
+let walkChoice = readWalk(location.search);
+const openingPlace = () => readHash(location.hash) ?? walkHome(walkChoice);
 const ui = new Ui({
   selectedWalk: () => walkChoice,
   chooseWalk,
@@ -109,11 +110,11 @@ const ui = new Ui({
   },
   light: () => setLight((lightNo + 1) % LIGHTS.length),
   mute: () => { sound.mute(); return sound.muted; },
-  share: () => { const u = new URL(location.href); if (city) u.hash = writeHash(spot(city)); return u.href; },
+  share: () => city ? walkLink(location.href, spot(city), walkChoice) : location.href,
   reset,
   opened: (open) => { if (open) { releaseMouse(); letGo(); } },
   firstMap: () => tips.firstMap(),
-  again: () => void load(readHash(location.hash) ?? START),
+  again: () => void load(openingPlace()),
   here: () => { if (!city) return null; const [lat, lon] = toLatLon(city.world.origin, rider.x, rider.z); return { lat, lon, miles: city.world.region.mph }; },
   guide: () => void findPlaces(asked()),
   view: () => { if (!rider.walking) seat(!rider.outside); return rider.outside; },
@@ -122,12 +123,16 @@ const ui = new Ui({
   names: () => { labels.on = !labels.on; try { localStorage.setItem('names', labels.on ? '1' : '0'); } catch { /* not allowed here */ } return labels.on; },
 });
 /** The city on show, or the one that could not be shown. */
-function asked(): Place { return city?.place ?? readHash(location.hash) ?? START; }
+function asked(): Place { return city?.place ?? openingPlace(); }
 /** The very spot where the rider is now, up on a bridge or below it. */
 function spot({ place, world: w }: City): Place {
   const { x, y, z, yaw } = rider, [lat, lon] = toLatLon(w.origin, x, z), f = w.floor(x, z, Infinity);
   const target = rider.gazing && rider.waiting && !rider.flight.on && focus?.x === x && focus.z === z ? focus.aim : undefined;
-  const aim: Place['aim'] = target && [target.x - x, target.z - z, target.up];
+  // A walker can look straight up at a bridge. Preserve that angle with the
+  // existing aim field, using a point ahead in the direction of the camera.
+  const aim: Place['aim'] = rider.walking && inHoboken(place)
+    ? [20 * Math.sin(yaw), -20 * Math.cos(yaw), rider.look.pitch * 180 / Math.PI]
+    : target && [target.x - x, target.z - z, target.up];
   return { ...place, lat, lon, aim, look: ((yaw * 180) / Math.PI + 3600) % 360, exact: true, top: (f.deck && f.y > w.land(x, z) + 1 && y > f.y - 1) || undefined };
 }
 /** Goes to a place. The address of the page changes with it; when it is the same as before, the browser would say nothing. */
@@ -507,7 +512,7 @@ function arrive(c: City, at: Spot) {
   // At a steep overlook keep a few degrees of street below the horizon.
   wide = bound?.lift ? Math.min(86, 2 * up(at) - 5) : 0;
   const flying = rider.flight.on;
-  const openingPitch = c.walk && rider.walking && Math.hypot(at.x - c.walk.points[0].x, at.z - c.walk.points[0].z) < 1 ? 8 : 0;
+  const openingPitch = !at.aim && c.walk && rider.walking && Math.hypot(at.x - c.walk.points[0].x, at.z - c.walk.points[0].z) < 1 ? 8 : 0;
   rider.put(at.x, at.z, at.yaw, c.world, at.look, openingPitch || up(at), bound?.lift, aim ? { x: aim.x, z: aim.z, movers: c.life } : undefined, at.feet, at.level);
   if (flying && !rider.flight.on) landed();
 }
@@ -613,17 +618,20 @@ function chooseWalk(choice: WalkChoice, start: boolean) {
   releaseMouse(); letGo();
   walkChoice = choice;
   city.walk = routeFor(city.world.origin, choice);
+  ui.city(city.place);
   hud = 0;
+  const place = start ? walkHome(choice) : spot(city);
   if (choice !== 'free' && start) void jump(startOf(choice));
   else ui.say(choice === 'free' ? 'Free walk · Directions off' : walks[choice].title, 1.7);
+  try { history.replaceState(history.state, '', walkLink(location.href, place, choice)); }
+  catch (e) { console.warn('walk link', e); }
 }
 
 function reset() {
   if (!city || mode !== 'riding') return;
   if (rider.flight.on) { rider.fly(false, city.world); landed(); }
   if (rider.walking && city.walk && walkChoice !== 'free') {
-    letGo();
-    void jump(startOf(walkChoice));
+    chooseWalk(walkChoice, true);
     return;
   }
   const at = city.world.start_at(rider.x, rider.z, rider.yaw);
@@ -1040,7 +1048,12 @@ function showHud(c: City) {
 
 // A new version of the page is not a death of the old one: see machine.ts.
 addEventListener('city:leave', () => { stage(''); closeCity(); });
-addEventListener('hashchange', () => { dropped = false; const p = location.hash.length > 1 ? readHash(location.hash) : START; if (p) void load(p); });
+addEventListener('hashchange', () => {
+  dropped = false;
+  walkChoice = readWalk(location.search);
+  const p = location.hash.length > 1 ? readHash(location.hash) : walkHome(walkChoice);
+  if (p) void load(p);
+});
 size();
 ui.lightName(LIGHTS[0].name);
 ui.machine(tells(), eased, less, () => { anew(); location.reload(); });
@@ -1048,7 +1061,7 @@ ui.machine(tells(), eased, less, () => { anew(); location.reload(); });
 if ('rideRobot' in window && typeof window.rideRobot === 'function') window.rideRobot({ World, Cells, WHEELS, Ray: THREE.Ray, pack });
 dispatchEvent(new Event('city:started'));
 countVisit();
-if (stuck) { stage(''); ui.city(asked()); stopped('The page has stopped twice, even with the least detail. Close other tabs and apps, then try again.', () => void load(asked())); } else void load(readHash(location.hash) ?? START);
+if (stuck) { stage(''); ui.city(asked()); stopped('The page has stopped twice, even with the least detail. Close other tabs and apps, then try again.', () => void load(asked())); } else void load(openingPlace());
 requestAnimationFrame(frame);
 
 // For the checks in test/ride.mjs.

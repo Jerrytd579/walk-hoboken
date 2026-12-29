@@ -289,7 +289,9 @@ export class Ui {
   private mark() { [...$('results').querySelectorAll('.row')].forEach((b, i) => { b.classList.toggle('on', i === this.at); if (i === this.at) b.scrollIntoView({ block: 'nearest' }); }); }
 
   city(p: Place) {
-    document.title = p.name === START.name ? 'Walk Hoboken · Terminal to Stevens' : `${p.name} · Walk Hoboken`;
+    const choice = this.act.selectedWalk();
+    const title = choice === 'free' ? 'Free walk' : walks[choice].title;
+    document.title = p.name === START.name ? `Walk Hoboken · ${title}` : `${p.name} · Walk Hoboken`;
     $('title').textContent = $('cityname').textContent = p.name;
     $('walkpicker').hidden = !inHoboken(p);
     this.guide(false);

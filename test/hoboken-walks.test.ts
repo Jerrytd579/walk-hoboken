@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import hoboken, { toStevens } from '../cities/hoboken/city';
-import { routeFor, startOf, walks } from '../src/hoboken-walks';
+import { readHash } from '../src/places';
+import { readWalk, routeFor, startOf, walkHome, walkLink, walks } from '../src/hoboken-walks';
 import { originAt, toLocal } from '../src/shared/geo';
 import { walkDistance } from '../src/walk-route';
 
@@ -46,4 +47,26 @@ it('follows the north sidewalk under Gateway, turns at River Terrace and passes 
 it('removes the guide in free walk and outside Hoboken', () => {
   expect(routeFor(origin, 'free')).toBeUndefined();
   expect(routeFor(originAt(47.60932, -122.33942), 'campus')).toBeUndefined();
+});
+
+it('opens a campus link at Stevens Hall and shares the chosen walk with an exact pin', () => {
+  expect(walkHome(readWalk('?walk=campus'))).toMatchObject({ lat: startOf('campus').lat, lon: startOf('campus').lon, exact: true });
+  for (const mode of ['terminal', 'campus', 'free'] as const) {
+    const pin = { ...hoboken.start, lat: 40.743268, lon: -74.027585, look: 103, aim: [19.49, 4.5, 13] as [number, number, number] };
+    const url = new URL(walkLink('https://example.org/walk-hoboken/?lang=en&walk=free#old', pin, mode));
+    expect(url.pathname).toBe('/walk-hoboken/');
+    expect(url.searchParams.get('lang')).toBe('en');
+    expect(readWalk(url.search)).toBe(mode);
+    expect(readHash(url.hash)).toMatchObject(pin);
+  }
+});
+
+it('keeps old links and other cities independent of the new choices', () => {
+  expect(readWalk('')).toBe('terminal');
+  expect(readWalk('?walk=unknown')).toBe('terminal');
+  expect(walkHome('free')).toEqual(hoboken.start);
+  const other = { lat: 47.61, lon: -122.33, cc: 'us', name: 'Seattle' };
+  const url = new URL(walkLink('https://example.org/?walk=campus', other, 'campus'));
+  expect(url.searchParams.has('walk')).toBe(false);
+  expect(readHash(url.hash)).toMatchObject(other);
 });
