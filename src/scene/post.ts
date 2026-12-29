@@ -163,15 +163,32 @@ export class Post {
   }
 
   /** The card still has to put each shader together with its input and output the first time it draws. Let it do that while the streets load. */
-  async rehearse(near: THREE.Scene, camera: THREE.Camera, samples: THREE.Group, weather: THREE.Points[]) {
+  async rehearse(near: THREE.Scene, camera: THREE.Camera, samples: THREE.Group, weather: THREE.Points[], sights?: THREE.Group) {
     const r = this.renderer, gl = r.getContext() as WebGL2RenderingContext, scene = new THREE.Scene();
-    r.setRenderTarget(this.full); r.compile(only([...samples.children, ...weather]), camera, near); r.setRenderTarget(null); gl.flush();
+    this.streetStart = !!sights;
+    // A walk starts beside a landmark, without the aerial approach that normally prepares it.
+    const first: THREE.Mesh[] = [];
+    for (const mark of sights?.children ?? []) {
+      if (Math.hypot(mark.position.x, mark.position.z) > 180) continue;
+      mark.traverse((o) => { if (o instanceof THREE.Mesh && kindOf(o) === 0) first.push(o); });
+    }
+    r.setRenderTarget(this.full); r.compile(only([...samples.children, ...weather, ...first]), camera, near); r.setRenderTarget(null); gl.flush();
     await this.finished(4000);
     if (samples.parent?.parent !== near) return;
     scene.environment = near.environment; scene.fog = near.fog;
     for (const o of near.children) if (o instanceof THREE.DirectionalLight) { o.shadow.needsUpdate = true; scene.children.push(o); }
     scene.children.push(samples, ...weather); samples.visible = true;
     samples.traverse((o) => { const p = o instanceof THREE.Mesh && this.program(o.material); if (p) this.shown.add(p); });
+    // One mesh per program is enough to prepare the draw. Leave the original model in place.
+    for (const o of first) {
+      if (Array.isArray(o.material)) continue;
+      const p = this.program(o.material);
+      if (!p || this.shown.has(p)) continue;
+      this.shown.add(p);
+      const sample = new THREE.Mesh(o.geometry, o.material);
+      sample.frustumCulled = false; sample.receiveShadow = o.receiveShadow;
+      scene.add(sample);
+    }
     const to = new THREE.WebGLRenderTarget(1, 1, { count: 2, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
     r.setRenderTarget(to);
     try { r.render(scene, camera); }
@@ -220,6 +237,9 @@ export class Post {
 
   // During the flight another upload can wait behind the first draw of a new shader. Leave the page free until that draw has finished.
   private pending: WebGLSync | null = null;
+  private streetStart = false;
+  // Uploading sharper materials behind a first draw can block the main thread for seconds.
+  get warmingStreet() { return this.streetStart && !!this.pending; }
   busy() {
     if (!this.pending) return false;
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
@@ -239,7 +259,7 @@ export class Post {
   }
   private lacks(m: THREE.Material, kind: number) { return m.visible && this.needs.get(m)?.[kind] !== READY; }
   /** Whatever joins the scene stays out of the picture until its shaders are there. Otherwise the page would stand still while the card builds them.
-   * flying: a lot arrives while the camera comes down. The card builds it all at once, but only one new shader is drawn in any one picture. */
+   * During a descent or a street-level start, build programs together and introduce one per frame. */
   private introduce(scene: THREE.Scene, camera: THREE.Camera, flying: boolean) {
     const r = this.renderer, late: THREE.Mesh[] = [], wait: THREE.Mesh[] = [], added = new Set<Program>(), sent = !!this.pending, free = !this.busy() && (flying || sent); // on a ride, only once the card has caught up
     scene.traverseVisible((o) => {
@@ -266,7 +286,7 @@ export class Post {
         const all = this.needs.get(m)!, left = all[kind].filter((p) => !this.shown.has(p));
         if (!left.length) { all[kind] = READY; continue; }
         for (const p of left) {
-          if (ask && !added.has(p) && (shade || (!flying && this.aside) || !added.size) && p.isReady()) { p.getUniforms(); if (shade) this.shown.add(p); else added.add(p); }
+          if (ask && !added.has(p) && (shade || (!flying && this.aside && !this.streetStart) || !added.size) && p.isReady()) { p.getUniforms(); if (shade) this.shown.add(p); else added.add(p); }
           if (!added.has(p) && !this.shown.has(p)) ok = false;
         }
         if (!ok || shade) continue;

@@ -314,8 +314,10 @@ async function load({ result, aim, ...place }: Place) {
     if (turn !== turnOfCity) { world.close(); return; }
     near.add(world.group);
     const flakes = world.region.snow ? new Flurries() : undefined;
-    const drawn = post.rehearse(near, camera, world.samples, flakes ? [flakes.cloud, flakes.smoke, flakes.breath] : []);
-    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, walk: routeFor(origin, walkChoice), props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting), horizon: null, extras: [] };
+    const sights = new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting);
+    const drawn = post.rehearse(near, camera, world.samples, flakes ? [flakes.cloud, flakes.smoke, flakes.breath] : [],
+      rider.walking && inHoboken(place) ? sights.group : undefined);
+    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, walk: routeFor(origin, walkChoice), props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: sights, horizon: null, extras: [] };
     world.marks = now.marks.top; world.models = now.marks.near; world.arrive = (o) => post.arrive(o, near, camera);
     if (flakes) {
       now.flakes = flakes;
@@ -870,7 +872,7 @@ function frame(now: number) {
     rebuilding = false;
     ui.say('Back again.');
   }
-  sendLayers(renderer);
+  if (!post.warmingStreet) sendLayers(renderer);
   if (ui.mapped || ui.helping) {
     // The ride stands still and its picture stays, so that the graphics card can rest. The town goes on to hum.
     tips.update(0, false, rider.flight.on);
