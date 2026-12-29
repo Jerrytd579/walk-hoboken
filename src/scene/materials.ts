@@ -27,6 +27,8 @@ export const world = {
   sunColour: { value: new THREE.Color() },
   top: { value: new THREE.Color() },
   low: { value: new THREE.Color() },
+  /** Also used by landmark façades that arrive after the street tiles. */
+  displays: { value: null as THREE.Texture | null },
   /** The picture of the sky with its clouds, for whatever mirrors it. */
   sky: { value: null as THREE.Texture | null },
   /** 1 where pavements are laid with slabs and roofs with tiles, 0 for poured concrete and shingles. */
@@ -729,7 +731,8 @@ const FRONT = /* glsl */ `
 `;
 
 /** House fronts. flood: colour and reach of floodlights from below, for landmarks. */
-export function front(flood?: { value: THREE.Vector4 }, displays?: THREE.Texture) {
+export function front(flood?: { value: THREE.Vector4 }) {
+  const displays = world.displays.value;
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
   return patch(m, displays ? 'front-sheet' : 'front', [
     'attribute vec4 tint; attribute vec2 grid; attribute vec4 info; varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement;',

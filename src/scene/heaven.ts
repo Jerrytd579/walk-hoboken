@@ -28,10 +28,10 @@ vec3 lxSkyAt(vec3 r, float blur) { return textureLod(uLxSky, lxDomeAt(r), blur).
 const NOISE3 = /* glsl */ `
 float h31(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float f3(vec3 p, int n) { float a = .5, s = 0.; for (int i = 0; i < 6; i++) { if (i >= n) break; s += a * n3(p); p = p * 2.07 + 11.3; a *= .5; } return s; }`;
+float f3(vec3 p, int n) { float a = .5, s = 0.; for (int i = 0; i < min(n, uOctaves); i++) { s += a * n3(p); p = p * 2.07 + 11.3; a *= .5; } return s; }`;
 
 const SKY = /* glsl */ `
-varying vec2 vUv; uniform vec3 uSun, uLight; uniform vec4 uAir, uCloud, uMore; uniform float uTime; uniform int uFine; uniform sampler2D uPhoto; uniform vec2 uTurn; // uAir: brightness, haze, pale, town; uCloud: cover, thickness, density, cirrus; uMore: glow, base height, softness
+varying vec2 vUv; uniform vec3 uSun, uLight; uniform vec4 uAir, uCloud, uMore; uniform float uTime; uniform int uFine, uOctaves; uniform sampler2D uPhoto; uniform vec2 uTurn; // uAir: brightness, haze, pale, town; uCloud: cover, thickness, density, cirrus; uMore: glow, base height, softness
 ${NOISE3}
 const float R = 6360e3, TOP = 6440e3;
 /** Height over the ground t metres along d. The way over the middle of the earth would be too coarse for 32 bits. */
@@ -113,7 +113,8 @@ export class Heaven {
 
   constructor(private renderer: THREE.WebGLRenderer) {
     if (W > renderer.capabilities.maxTextureSize) for (const sky of this.skies) sky.setSize(W / 2, H / 2);
-    this.u = { uSun: { value: new THREE.Vector3() }, uLight: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4() }, uCloud: { value: new THREE.Vector4() }, uMore: { value: new THREE.Vector4() }, uTime: { value: 0 }, uFine: { value: 0 }, uPhoto: { value: null }, uTurn: { value: new THREE.Vector2() } };
+    // A uniform limit keeps ANGLE from expanding the six noise octaves at each cloud sample.
+    this.u = { uSun: { value: new THREE.Vector3() }, uLight: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4() }, uCloud: { value: new THREE.Vector4() }, uMore: { value: new THREE.Vector4() }, uTime: { value: 0 }, uFine: { value: 0 }, uOctaves: { value: 6 }, uPhoto: { value: null }, uTurn: { value: new THREE.Vector2() } };
     this.quad = pass(this.u, SKY);
     this.copy = pass({ tPic: { value: this.rough.texture } }, 'varying vec2 vUv; uniform sampler2D tPic; void main(){ gl_FragColor = texture2D(tPic, vUv); }');
     this.plain = pass({ uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() } }, 'varying vec2 vUv; uniform vec3 uTop, uLow; void main(){ gl_FragColor = vec4(mix(uLow, uTop, 1. - pow(1. - sin(vUv.y * vUv.y * 1.5707963), 3.2)), 1.); }');
