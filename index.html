@@ -208,6 +208,19 @@
 
 <aside id="guide" aria-labelledby="guidename" hidden>
   <header><h2 id="guidename">Landmarks</h2><button id="guideclose" class="quiet" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <div id="directory" hidden>
+    <div id="stop-search">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="find-stop" type="search" enterkeyhint="go" placeholder="Name or campus map number" aria-label="Name or campus map number" aria-controls="sights" autocomplete="off" spellcheck="false">
+      <button id="clear-stop" class="quiet" aria-label="Clear search" hidden><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="areas" role="group" aria-label="Filter landmarks">
+      <button id="area-all" aria-pressed="true">All</button>
+      <button id="area-campus" aria-pressed="false">Stevens</button>
+      <button id="area-town" aria-pressed="false">Around town</button>
+    </div>
+    <span id="stop-count" class="unseen" role="status"></span>
+  </div>
   <button id="tags" role="switch" aria-checked="true"><span>Show labels in the city</span><i></i></button>
   <div id="walklist" hidden></div>
   <ul id="sights"></ul>

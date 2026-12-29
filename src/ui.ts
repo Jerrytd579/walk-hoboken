@@ -4,6 +4,7 @@ import { fits, join, suggest, type Found } from './cities';
 import { inHoboken, READY, START, search, SOON, type Place, type Stop } from './places';
 import { distance, tileAt, toLocal } from './shared/geo';
 import type { World } from './world';
+import { directory, hobokenStops, type Area } from './hoboken-directory';
 import { routeFor, walks, type WalkChoice } from './hoboken-walks';
 import { walkDistance, type Direction, type WalkRoute } from './walk-route';
 import type { BigMap, MapRide } from './map';
@@ -51,7 +52,7 @@ function lessons(skiing: boolean, walking: boolean) {
   const around: [string, string][] = [
     ['expand', phone ? 'Tap anywhere on the map to drop in' : 'Click anywhere on the map to drop in'],
     ['search', 'Find a street or place by name'],
-    phone ? ['pin', 'Tap Landmarks to visit a sight'] : ['L', 'Visit a landmark'],
+    [phone ? 'pin' : 'L', !$('walkpicker').hidden ? 'Find a landmark by name or campus map number' : 'Visit a landmark'],
     phone ? ['down', 'Tap the city name to switch cities'] : ['C', 'Search all cities'],
     phone ? ['more', 'Tap Time of day in the menu'] : ['T', 'Switch between day and night'],
   ];
@@ -89,6 +90,7 @@ export class Ui {
   private found = ''; private eager = false;
   /** Everything the search has answered so far. */ private heard: Found[] = [];
   private sights: Stop[] | null | 'none' = null;
+  private area: Area = 'all';
   private how = $<HTMLDialogElement>('how');
   /** Comes when somebody opens it for the first time. */ private big: BigMap | null = null;
 
@@ -124,7 +126,11 @@ export class Ui {
     $('mapopen').onclick = () => void this.enlarge();
     $('where').onclick = () => this.toggle(true);
     $('close').onclick = () => this.toggle(false);
-    $('see').onclick = () => this.guide();
+    this.setupDirectory();
+    $('see').onclick = (event) => {
+      this.guide();
+      if (!event.detail && !$('directory').hidden && !phone) $('find-stop').focus();
+    };
     $('walkpicker').onclick = () => this.guide(undefined, true);
     $('nextwalk').onclick = () => this.pickWalk(this.act.selectedWalk() === 'terminal' ? 'campus' : 'free');
     $('guideclose').onclick = () => { this.guide(false); $('view').focus(); };
@@ -298,10 +304,63 @@ export class Ui {
   }
   /** Places to see: a list, null while it is on its way, 'none' when it could not be had. */
   places(list: Stop[] | null | 'none', own = false) { this.sights = list; $('guidefrom').hidden = own || !Array.isArray(list) || !list.length; if (!$('guide').hidden) this.fill(); }
+  private setupDirectory() {
+    const input = $<HTMLInputElement>('find-stop'), results = $('sights');
+    for (const area of ['all', 'campus', 'town'] as const) {
+      $('area-' + area).onclick = () => { this.area = area; this.fill(); };
+    }
+    input.oninput = () => this.fill();
+    $('clear-stop').onclick = () => { input.value = ''; this.fill(); input.focus(); };
+    input.onkeydown = e => {
+      // Letter keys, spaces and arrow keys here belong to the search, not the walker.
+      e.stopPropagation();
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        $(input.value ? 'clear-stop' : 'guideclose').click();
+      }
+      if (e.key === 'Enter' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const rows = results.querySelectorAll<HTMLButtonElement>('.row');
+        if (e.key === 'Enter' && rows.length === 1) rows[0].click();
+        else rows[0]?.focus();
+      }
+    };
+    results.onkeydown = e => {
+      if ($('directory').hidden || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      const rows = [...results.querySelectorAll<HTMLButtonElement>('.row')];
+      const i = rows.indexOf(e.target as HTMLButtonElement);
+      if (i < 0) return;
+      e.stopPropagation(); e.preventDefault();
+      if (e.key === 'ArrowDown') rows[i + 1]?.focus();
+      else (rows[i - 1] ?? input).focus();
+    };
+  }
+
+  private fillDirectory(box: HTMLElement, row: (s: Stop, subtitle: string) => HTMLLIElement) {
+    const input = $<HTMLInputElement>('find-stop'), entries = directory(input.value, this.area);
+    $('clear-stop').hidden = !input.value;
+    for (const button of $('areas').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.id === 'area-' + this.area));
+    $('stop-count').textContent = entries.length + (entries.length === 1 ? ' place' : ' places');
+    box.replaceChildren(...entries.map(({ stop, subtitle }) => row(stop, subtitle)));
+    if (!entries.length) {
+      const li = el('li', 'empty', 'No matching landmarks. '), reset = el('button', '', 'Show all places');
+      reset.onclick = () => { this.area = 'all'; $('clear-stop').click(); };
+      li.append(reset); box.append(li);
+    }
+    box.scrollTop = 0;
+  }
+
   guide(open?: boolean, tours = false) {
     open ??= !!$('guide').hidden || !!$('walklist').hidden === tours;
+    $('directory').hidden = !open || tours || this.sights !== hobokenStops;
     if (open) {
       this.big?.close(); this.menu(false);
+      if (!$('directory').hidden) {
+        this.act.opened(true);
+        this.area = 'all';
+        $<HTMLInputElement>('find-stop').value = '';
+      }
       $('guidename').textContent = tours ? 'Walks in Hoboken' : 'Landmarks in ' + $('cityname').textContent;
       if (tours) this.fillWalks(); else this.fill();
     }
@@ -361,7 +420,9 @@ export class Ui {
       return;
     }
     const far = (s: Stop) => { if (!here) return ''; const m = distance(here, s), q = here.miles ? m / 1609.34 : m / 1000; return m < 60 ? 'Here' : `${q < 0.1 ? '< 0.1' : q < 10 ? q.toFixed(1) : Math.round(q)} ${here.miles ? 'mi' : 'km'}`; };
-    const rows = list.map((s) => this.row(s.name, s.everyday ?? say(s.kind), ICONS[s.kind], () => { this.guide(false); $('view').focus(); this.act.jump(s); }, far(s)));
+    const row = (s: Stop, subtitle: string) => this.row(s.name, subtitle, ICONS[s.kind], () => { this.guide(false); $('view').focus(); this.act.jump(s); }, far(s));
+    if (!$('directory').hidden) return this.fillDirectory(box, row);
+    const rows = list.map(s => row(s, s.everyday ?? say(s.kind)));
     const start = list.findIndex((s) => s.everyday);
     if (start >= 0) rows.splice(start, 0, el('li', 'everyday', 'Everyday'));
     box.replaceChildren(...rows);
