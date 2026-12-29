@@ -130,7 +130,7 @@ export { surface } from './ground';
 
 
 /** Colours of awnings, shop fronts and doors; what stands in a room; what a pane of glass shows. */
-const FRONT_PARTS = /* glsl */ `
+const ROOMS = /* glsl */ `
 vec3 awning(float r) { return r < .2 ? vec3(.02,.07,.05) : r < .4 ? vec3(.03,.045,.09) : r < .55 ? vec3(.2,.03,.02) : r < .7 ? vec3(.035,.035,.04) : r < .82 ? vec3(.42,.24,.04) : r < .92 ? vec3(.3,.28,.24) : vec3(.05,.13,.16); }
 /** The room behind a window: the line of sight d meets a wall, the floor or the ceiling of a box. */
 vec3 room(vec2 q, vec2 size, vec3 d, float deep, float r) {
@@ -144,10 +144,29 @@ vec3 room(vec2 q, vec2 size, vec3 d, float deep, float r) {
   }
   return c * (.35 + .65 * exp(-t * .28)) * mix(1.15, .8, clamp(-p.z / deep, 0., 1.));
 }
+`;
+
+const SHOP_GOODS = /* glsl */ `
 // Shops. Everything is measured in metres: x along the shop, y up from its floor. s: how soft edges have to be at this distance.
 float slab_(vec2 p, vec2 r, float s) { vec2 a = abs(p) - r; return 1. - smoothstep(-s, s, max(a.x, a.y)); }
 float oval_(vec2 p, vec2 r, float s) { return 1. - smoothstep(-s, s, (length(p / r) - 1.) * min(r.x, r.y)); }
 vec3 cloth_(float k) { return k < .25 ? vec3(.03,.035,.045) : k < .46 ? vec3(.065,.115,.16) : k < .62 ? vec3(.18,.19,.12) : k < .77 ? vec3(.26,.08,.05) : k < .88 ? vec3(.38,.23,.12) : vec3(.54,.48,.38); }
+/** A case with recessed shelves. Spines, jars and cartons have different outlines. */
+vec3 goods_(vec2 p, float k, float s, bool books) {
+  float pitch = (books ? .31 : .39) + .1 * k, row = floor(p.y / pitch), y = fract(p.y / pitch);
+  float u = (p.x + row * .31) / (books ? .066 : .138), one = h21(vec2(floor(u), row + k * 17.));
+  float batch = h21(vec2(floor(u / 3.), row + k * 41.));
+  float h = books ? .55 + .4 * one : .48 + .4 * batch, x = abs(fract(u) - .5);
+  float wide = books ? .45 : .41 - .23 * step(.55, batch) * smoothstep(h - .19, h - .12, y);
+  float on = step(.13, batch) * step(.1, one) * step(x, wide) * step(y, h);
+  vec3 stock = cloth_(books ? one : batch) * (.65 + .42 * one + .42 * step(abs(y - h * .68), books ? .035 : .12));
+  vec3 c = mix(vec3(.042,.029,.021), stock, on) * (.68 + .4 * y - .31 * x);
+  c = mix(c, vec3(.25,.15,.085), step(y,.075));
+  return mix(c, vec3(.165,.12,.085), smoothstep(.014,.066,s));
+}
+`;
+
+const SHOP_FURNITURE = /* glsl */ `
 #define PUT(colour, much) o = mix(o, vec4(colour, 1.), much)
 float limb_(vec2 p, vec2 a, vec2 b, float r, float s) { vec2 d = b - a, q = p - a; return 1. - smoothstep(-s, s, length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r); }
 /** In profile, facing right. The standing figure is behind a counter. */
@@ -171,19 +190,6 @@ void guest_(inout vec4 o, vec2 p, float k, float s, bool staff) {
   if (a > .74) PUT(hair, oval_(h + vec2(.13,-.08), vec2(.063,.067), s));
   PUT(top * 1.45, max(limb_(p, shoulder, elbow, .062, s), limb_(p, elbow, hand, .041, s)));
   PUT(skin, oval_(p - hand, vec2(.046,.036), s));
-}
-/** A case with recessed shelves. Spines, jars and cartons have different outlines. */
-vec3 goods_(vec2 p, float k, float s, bool books) {
-  float pitch = (books ? .31 : .39) + .1 * k, row = floor(p.y / pitch), y = fract(p.y / pitch);
-  float u = (p.x + row * .31) / (books ? .066 : .138), one = h21(vec2(floor(u), row + k * 17.));
-  float batch = h21(vec2(floor(u / 3.), row + k * 41.));
-  float h = books ? .55 + .4 * one : .48 + .4 * batch, x = abs(fract(u) - .5);
-  float wide = books ? .45 : .41 - .23 * step(.55, batch) * smoothstep(h - .19, h - .12, y);
-  float on = step(.13, batch) * step(.1, one) * step(x, wide) * step(y, h);
-  vec3 stock = cloth_(books ? one : batch) * (.65 + .42 * one + .42 * step(abs(y - h * .68), books ? .035 : .12));
-  vec3 c = mix(vec3(.042,.029,.021), stock, on) * (.68 + .4 * y - .31 * x);
-  c = mix(c, vec3(.25,.15,.085), step(y,.075));
-  return mix(c, vec3(.165,.12,.085), smoothstep(.014,.066,s));
 }
 /** The first row starts on either side of the entrance. The second can have a counter across the back. */
 vec4 stands_(float kind, vec2 p, bool rear, float r, float s, float aisle, float span, vec3 wood) {
@@ -340,6 +346,9 @@ vec4 stands_(float kind, vec2 p, bool rear, float r, float s, float aisle, float
   return o;
 }
 #undef PUT
+`;
+
+const SHOP_INTERIOR = /* glsl */ `
 // WARES in shared/locals.ts. Use the street map where it knows the shop.
 float wares_(float k, float r) {
   if (k > .5) return k;
@@ -692,7 +701,7 @@ export function front(flood?: { value: THREE.Vector4 }) {
   return patch(m, 'front', [
     'attribute vec4 tint; attribute vec2 grid; attribute vec4 info; varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement;',
     'vTint = tint; vGrid = grid; vInfo = info; vWallN = mat3(modelMatrix) * normal; vUp = position.y; vPavement = 0.; if (info.x < 0.) { float rise_ = floor(-info.x / 16.); vInfo.x += rise_ * 16.; vPavement = rise_ / 64. - 4.; }',
-  ], [`varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement; uniform vec4 uFlood;\n#define UP (uFlood.w > 0. ? max(vUp, height) : height)\n${FRONT_PARTS}`,
+  ], [`varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement; uniform vec4 uFlood;\n#define UP (uFlood.w > 0. ? max(vUp, height) : height)\n${ROOMS}${SHOP_GOODS}${SHOP_FURNITURE}${SHOP_INTERIOR}`,
     `${FRONT}\n  if (uFlood.w > 0.) sGlow += wall * uFlood.rgb * (.22 + .78 * exp(-max(vUp, 0.) / uFlood.w));`, 'normal = sNormal;'], undefined, { uFlood: flood ?? { value: new THREE.Vector4(0, 0, 0, 0) } });
 }
 
