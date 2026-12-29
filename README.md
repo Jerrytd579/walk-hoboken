@@ -1,12 +1,14 @@
 # Walk Hoboken
 
-Walk from **Hoboken Terminal to Stevens Institute of Technology** in first person. Follow Washington Street to campus, continue under Gateway’s glass bridge to Castle Point Lawn, or turn off directions and explore Hoboken at your own pace.
+Walk from **Hoboken Terminal to Stevens Institute of Technology** in your browser. Follow Washington Street to campus, pass under Gateway’s glass bridge and finish at Castle Point Lawn. Or turn off directions and explore Hoboken on your own.
 
 [Run locally](#run-locally) · [Choose a walk](#choose-a-walk) · [Explore Stevens](#explore-stevens) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
 
-![The illuminated clock tower and waiting room reflected in the wet plaza at Hoboken Terminal](docs/hoboken/terminal.jpg)
+![Morning sun through the trees on Castle Point Lawn, with Howe Center ahead, the S.S. Stevens anchor beside the path and Manhattan across the Hudson](docs/hoboken/castle-point-morning.jpg)
 
-**Based on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), created by [Danno (@dannomayernotabot)](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, two connected routes and custom Hoboken landmarks.
+*Castle Point Lawn, Stevens Institute of Technology. All screenshots come from the simulator.*
+
+**Based on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), created by [Danno (@dannomayernotabot)](https://github.com/dannomayernotabot).** Danno built the city renderer, map pipeline, cycling and jetpack simulation. Walk Hoboken adds first-person walking, two connected tours and custom Hoboken landmarks.
 
 ## Choose a walk
 
@@ -18,68 +20,82 @@ Open **Walks** in the top left or press `G` while on foot. **Start** takes you t
 | Stevens campus | 0.30 mi · 477 m | Gateway, the Morton–Peirce passage, Walker Gymnasium and Castle Point Lawn |
 | Free walk | Your choice | Pick a spot on the map or use **Landmarks**. No route line or reminders to rejoin. |
 
-| Walks menu at Gateway | Stevens campus route |
+<details>
+<summary>See the Walks menu, route maps and directions</summary>
+
+| Choose a walk at Gateway | Follow directions on Washington Street |
 | --- | --- |
-| ![Walks menu with both guided walks and Free walk selected](docs/hoboken/walks.jpg) | ![The teal path from Hudson Street through campus to Castle Point Lawn](docs/hoboken/campus-route.jpg) |
+| ![Walks menu with both guided routes and Free walk selected](docs/hoboken/walks.jpg) | ![First-person Washington Street view with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
+| **Hoboken Terminal to Stevens Hall** | **Stevens Hall to Castle Point Lawn** |
+| ![Map of the turns from the station to Stevens](docs/hoboken/route.jpg) | ![The teal path from Hudson Street through campus to Castle Point Lawn](docs/hoboken/campus-route.jpg) |
+
+Open the round map to see the whole route. If you wander off, the guide points back to the nearest part of the walk.
+
+</details>
 
 ## Terminal to Stevens
 
-Step out of the terminal and follow the teal line along Hudson Place. Turn onto Hudson Street, take Newark Street to Washington Street, and head north past City Hall. At 5th Street, turn toward Stevens. At Edwin A. Stevens Hall, choose **Continue to campus** to keep walking from the same sidewalk. Both walks together cover about **1.01 miles (1.62 km)**.
+| Hoboken Terminal after rain | Washington Street at night |
+| --- | --- |
+| ![The illuminated clock tower and waiting room reflected in the wet terminal plaza](docs/hoboken/terminal.jpg) | ![Two people at a sidewalk table under a red umbrella, with shop lights reflected on Washington Street](docs/hoboken/washington-night.jpg) |
 
-| Terminal to campus | City Hall at night | North on Washington Street |
-| --- | --- | --- |
-| ![The route map shows the turns from the station to Stevens](docs/hoboken/route.jpg) | ![City Hall and its clock reflected in the wet street](docs/hoboken/city-hall.jpg) | ![First-person view of Washington Street with the next turn and distance to Stevens](docs/hoboken/washington.jpg) |
-
-Open the round map to see the whole route. If you wander off, the guide points back to the nearest part of the walk. The **Landmarks** menu also lets you jump to places like Church Square Park, Hoboken Public Library and Pier A Park.
+Step out onto Hudson Place and follow the teal line to Hudson Street. Take Newark Street to Washington Street and head north past City Hall. Turn toward campus at 5th Street. At Edwin A. Stevens Hall, choose **Continue to campus** to keep walking from the same sidewalk. Together, the walks cover **1.01 miles (1.62 km)**.
 
 ## Explore Stevens
 
-The campus walk starts on Hudson Street beside **Edwin A. Stevens Hall**. The steps to DeBaun Auditorium face 5th Street. Head north past Carnegie Laboratory, then turn right onto 6th Street to walk under Gateway’s glass bridge.
-
-| Gateway Academic Center at night | Castle Point in the morning |
+| Gateway Academic Center on 6th Street | Edwin A. Stevens Hall from 5th Street |
 | --- | --- |
-| ![Gateway’s two brick halls and glass bridge reflected in the wet pavement on 6th Street](docs/hoboken/gateway.jpg) | ![The path across the lawn with the S.S. Stevens anchor on the right and Howe Center ahead](docs/hoboken/castle-point-lawn.jpg) |
+| ![Gateway’s two brick halls and glass bridge reflected in the wet pavement on 6th Street](docs/hoboken/gateway.jpg) | ![The illuminated tower of Edwin A. Stevens Hall above the brick path to DeBaun Auditorium](docs/hoboken/stevens-at-night.jpg) |
 
-Open **Landmarks** with `L` to start at any of the stops in bold below. The buildings are exterior models. You can walk up the steps and under the bridges. The doors stay closed.
+The campus walk starts beside **Edwin A. Stevens Hall**. Look for the steps to DeBaun Auditorium on 5th Street. Head north on Hudson Street past Carnegie Laboratory, then turn right onto 6th Street and walk under Gateway’s glass bridge.
 
 ### From Gateway to River Terrace
 
-Start at **Gateway Academic Center** and walk under the bridge. Turn right on River Terrace to see **Babbio Center** opposite Burchard, then look for McLean Hall’s vertical stair window. Turn left at River Terrace instead to reach Morton, Peirce and Kidde. Walk under one connector, cross the courtyard and come back under the other.
+At River Terrace, turn right for **Babbio Center** and Burchard Hall. Turn left to follow the campus walk through the passage between Morton and Peirce. Cross the courtyard and continue past Kidde Hall to **Walker Gymnasium**.
 
-| Babbio Center | Morton Hall at night |
+| Morton, Peirce and Kidde courtyard | Walker Gymnasium |
 | --- | --- |
-| ![Three silver lecture rooms project over the entrance to Babbio Center](docs/hoboken/babbio.jpg) | ![Morton’s copper window panels and brick chimneys at the corner of River Terrace](docs/hoboken/morton.jpg) |
+| ![Peirce Hall and the two covered connections seen from the courtyard](docs/hoboken/courtyard.jpg) | ![The brick walk and stairs leading to Walker’s blue arched window](docs/hoboken/walker.jpg) |
 
 ### The gym, lawn and waterfront
 
-Start at **Walker Gymnasium** and follow the curved brick wall toward the lawn. Look for the covered path along Schaefer Athletic Center beside the Samuel C. Williams Library.
+Follow Walker’s curved brick wall toward Schaefer Athletic Center and Samuel C. Williams Library. Walk past the **University Center Complex** to the S.S. Stevens anchor on Castle Point Lawn. Howe Center is just ahead.
 
-Choose **Stevens Institute of Technology** for the lawn by the S.S. Stevens anchor, facing Howe Center. **University Center Complex** looks between the two residence towers. **Castle Point** takes you down to the waterfront for the Manhattan skyline.
-
-| Walker Gymnasium | University Center Complex |
-| --- | --- |
-| ![The brick walk and stairs leading to Walker’s blue arched window](docs/hoboken/walker.jpg) | ![The bridge between the two glass residence towers seen from the lawn](docs/hoboken/university-center.jpg) |
+Open **Landmarks** with `L` to jump to the stops in bold. Choose **Stevens Institute of Technology** to start on the lawn. You can walk up steps and under bridges. The buildings are exterior models and the doors stay closed.
 
 <details>
-<summary>Four more views from the walk</summary>
+<summary>More views of Stevens and downtown Hoboken</summary>
 
-| Edwin A. Stevens Hall from 5th Street | Carnegie Laboratory on Hudson Street |
+| Babbio Center | University Center Complex |
 | --- | --- |
-| ![The central tower, sandstone trim and brick approach to DeBaun Auditorium](docs/hoboken/stevens-hall.jpg) | ![Carnegie’s tall arched windows and stone entrance beside Gateway](docs/hoboken/carnegie.jpg) |
-| **Morton, Peirce and Kidde courtyard** | **Schaefer Athletic Center and Williams Library** |
-| ![Peirce Hall and the two covered connections seen from the courtyard](docs/hoboken/courtyard.jpg) | ![The covered glass lobby of Schaefer on the left and the brick library on the right](docs/hoboken/schaefer.jpg) |
+| ![Three silver lecture rooms project over the entrance to Babbio Center](docs/hoboken/babbio.jpg) | ![The bridge between the two glass residence towers seen from the lawn](docs/hoboken/university-center.jpg) |
+| **Carnegie Laboratory** | **Morton Hall at night** |
+| ![Carnegie’s tall arched windows and stone entrance beside Gateway](docs/hoboken/carnegie.jpg) | ![Morton’s copper window panels and brick chimneys at the corner of River Terrace](docs/hoboken/morton.jpg) |
+| **Edwin A. Stevens Hall in daylight** | **Hoboken City Hall** |
+| ![The central tower, sandstone trim and brick approach to DeBaun Auditorium](docs/hoboken/stevens-hall.jpg) | ![City Hall and its clock reflected in the wet street](docs/hoboken/city-hall.jpg) |
+| **Schaefer Athletic Center and Williams Library** | **The path past Howe Center** |
+| ![The covered glass lobby of Schaefer on the left and the brick library on the right](docs/hoboken/schaefer.jpg) | ![The path across the lawn with the S.S. Stevens anchor on the right and Howe Center ahead](docs/hoboken/castle-point-lawn.jpg) |
 
 </details>
 
 ### Explore freely
 
-At the lawn, select **Explore freely** to end guidance. You can also choose **Free walk** at any time. Open the round map and pick another starting point, or use **Landmarks** to visit Pier A Park and look back at the Terminal across the water.
+Choose **Explore freely** when you reach Castle Point Lawn or **Free walk** at any time. Open the round map to pick a starting point, or press `L` and select **Pier A Park** for a view of Hoboken Terminal across the water. Choose **Castle Point** to look across the Hudson toward Manhattan.
+
+| Pier A Park | Along the Hudson at Castle Point |
+| --- | --- |
+| ![The ferry slips and clock tower of Hoboken Terminal seen from the rocky shore at Pier A Park](docs/hoboken/pier-a-shore.jpg) | ![Sunlight over the Manhattan skyline from the waterfront path below Castle Point](docs/hoboken/hudson-river.jpg) |
+
+<details>
+<summary>See the handoff from the campus walk to Free Walk</summary>
 
 | Arrival at Castle Point Lawn | Free walk in Pier A Park |
 | --- | --- |
 | ![The guide offers Explore freely beside the anchor and Howe Center](docs/hoboken/arrival.jpg) | ![A path through Pier A Park with the terminal clock tower across the water](docs/hoboken/pier-a.jpg) |
 
-Use the **Copy link** control to share your position, viewing angle and selected walk. The [campus reference notes](docs/hoboken/references.md) explain how we handled conflicting photo dates and construction.
+</details>
+
+Use **Copy link** to share your position, viewing angle and selected walk. The [campus reference notes](docs/hoboken/references.md) explain how we handled conflicting photo dates and construction.
 
 ## Campus tour plans
 
@@ -153,6 +169,8 @@ On a phone, hold to walk, slide sideways to turn, and slide up to run. Tap the r
 The simulator uses TypeScript, Three.js and Vite. [Hoboken’s two routes and stops](cities/hoboken/city.ts) use geographic coordinates. The [walking controller](src/walk.ts) handles movement, curbs, collisions and jumping. The [route guide](src/walk-route.ts) projects your position onto the path to calculate the next turn and distance remaining.
 
 The [campus models](cities/hoboken/landmarks.ts) use original geometry for features such as Gateway’s bridge and Walker’s curved walls. A shared [PNG texture](public/hoboken/stevens-trim.png) adds lettering, window frames and masonry details. A separate [building list](cities/hoboken/book.json) corrects floor counts and selected finishes on 16 nearby buildings.
+
+On Washington Street, [shop displays](public/hoboken/shopfronts.png) sit at two depths behind the glass. Walk past a window to see the tables shift against the back wall. The [texture generator](tools/pack-shopfronts.mjs) uses Jetpack City’s original shop drawings. The interiors are illustrative.
 
 The [city notes](cities/hoboken/NOTES.md) document the map survey and architectural references. The [original engine guide](docs/how-it-works.md) explains how streets, terrain and buildings are generated. Run `npm test` for the test suite and `npm run build` for a production build in `dist/`.
 
