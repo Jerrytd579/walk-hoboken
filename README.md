@@ -2,7 +2,7 @@
 
 Walk from **Hoboken Terminal to Stevens Institute of Technology** in your browser. Follow Washington Street to campus, pass under Gateway’s glass bridge and finish at Castle Point Lawn. Or turn off directions and explore Hoboken on your own.
 
-[Run locally](#run-locally) · [Choose a walk](#choose-a-walk) · [Explore Stevens](#explore-stevens) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
+[Run locally](#run-locally) · [Choose a walk](#choose-a-walk) · [Explore Stevens](#explore-stevens) · [Find a building](#find-a-building) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
 
 ![Morning sun through the trees on Castle Point Lawn, with Howe Center ahead, the S.S. Stevens anchor beside the path and Manhattan across the Hudson](docs/hoboken/castle-point-morning.jpg)
 
@@ -61,7 +61,20 @@ At River Terrace, turn right for **Babbio Center** and Burchard Hall. Turn left 
 
 Follow Walker’s curved brick wall toward Schaefer Athletic Center and Samuel C. Williams Library. Walk past the **University Center Complex** to the S.S. Stevens anchor on Castle Point Lawn. Howe Center is just ahead.
 
-Open **Landmarks** with `L` to jump to the stops in bold. Choose **Stevens Institute of Technology** to start on the lawn. You can walk up steps and under bridges. The buildings are exterior models and the doors stay closed.
+### Find a building
+
+Open **Landmarks** (`L`) to search 16 Stevens stops and 8 places around town. Choose **Stevens** to browse by the numbers on the [August 2025 campus map (PDF)](https://assets.stevens.edu/mviowpldu823/4pRkyEHgWAtjtu6XJSZEnF/7c8352d1e585b4875ba573640336e051/Stevens-Campus-map-2025-08-updated.pdf). To visit Williams Library, type `35` or `TRAC` and select the result. Search for `anchor` to start on Castle Point Lawn.
+
+<details>
+<summary>See the campus directory in the simulator</summary>
+
+![Searching the Stevens directory for map number 35 with Williams Library and its brick entrance in view](docs/hoboken/directory.jpg)
+
+South Hall (6) and Gianforte Family Hall (7) share a view of Gateway. The view of the University Center Complex (39) also shows Harries Tower (37) and Clark Tower (38).
+
+</details>
+
+You can walk up steps and under bridges. Buildings are exterior models and the doors stay closed.
 
 <details>
 <summary>More views of Stevens and downtown Hoboken</summary>
@@ -102,7 +115,7 @@ Use **Copy link** to share your position, viewing angle and selected walk. The [
 For a student catching the PATH to Hoboken for the first time, recognizing the turn onto 5th Street can be as useful as knowing the address. The long-term goal is a virtual tour of Stevens and the places students use around Hoboken.
 
 - **Expand Free Walk.** Refine sidewalks, crossings and waterfront paths beyond the two guided routes.
-- **Find a building.** Recognize lecture halls, residence halls and the library from the street, then see which entrance to look for.
+- **Expand the directory.** Add more residence halls and check which entrances students use.
 - **Explore student life.** Discover study spots, places to eat, grocery stores, parks and transit stops along the way.
 - **Add more tours.** Connect the residence halls, the library and the waterfront, then build a downtown loop.
 
@@ -157,7 +170,7 @@ In Windows PowerShell, use `npm.cmd` if script execution is disabled.
 | Jump | `Space` |
 | Choose a walk or turn off directions | `G` or **Walks** |
 | Restart the selected walk or return to a street in Free Walk | `R` |
-| Open landmarks | `L` |
+| Find a landmark by name or Stevens map number | `L` · Enter opens a single match |
 | Switch day and night | `T` |
 | Switch between walking and cycling | `F` |
 | Take off or land with the jetpack | `J` |
@@ -180,7 +193,7 @@ The [city notes](cities/hoboken/NOTES.md) document the map survey and architectu
 - [Hoboken adaptation](https://github.com/Jerrytd579/walk-hoboken) by [@Jerrytd579](https://github.com/Jerrytd579). Screenshots on this page show the simulator.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [Hoboken sources](cities/hoboken/NOTES.md#sources) for local imagery, canopy data and credits.
 
-The browser requests map data directly from third-party services and saves preferences on your device. Location searches go to Photon. The original project's visit counter is restricted to its own hosts.
+The browser requests map data directly from third-party services and saves preferences on your device. Landmark searches stay in the browser. The world search sends location queries to Photon. The original project's visit counter is restricted to its own hosts.
 
 <details>
 <summary>All sources and their licenses</summary>
