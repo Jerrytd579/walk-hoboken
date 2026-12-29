@@ -517,8 +517,8 @@ body:not(.walking) #walkpicker { display: none; }
 }
 #campus-map { display: none; }
 #guide:has(#directory:not([hidden])) #campus-map { display: block; margin-left: auto; padding: 6px 8px; font-size: 12px; font-weight: 560; color: var(--accent); text-underline-offset: 3px; }
-#guide .map-number { font-weight: 680; font-variant-numeric: tabular-nums; font-size: 14px; }
-#directory:not([hidden]) ~ #sights .tile { width: 40px; }
+/* Keep the screen-reader labels inside the scrolling list. */
+#guide .map-number { position: relative; font-weight: 680; font-variant-numeric: tabular-nums; font-size: 14px; }
 #guide .map-number.range { font-size: 12px; }
 #directory { padding: 4px 14px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 #stop-search { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; color: var(--soft); background: var(--wash); border: 1px solid var(--line); border-radius: 10px; }
@@ -531,7 +531,7 @@ body:not(.walking) #walkpicker { display: none; }
 #areas button:hover { color: var(--accent); background: #e6f3ef; }
 #areas [aria-pressed=true], #areas [aria-pressed=true]:hover { background: var(--accent); color: white; }
 #directory:not([hidden]) ~ #sights .row :is(strong, small) { white-space: normal; }
-#directory:not([hidden]) ~ #sights .tile { background: #ecf6f2; color: var(--accent); }
+#directory:not([hidden]) ~ #sights .tile { width: 44px; background: #ecf6f2; color: var(--accent); }
 #directory:not([hidden]) ~ #sights .row em { color: var(--soft); }
 #directory:not([hidden]) ~ #sights .row:focus-visible { outline-offset: -2px; }
 #guide:has(#directory:not([hidden])) #tags { order: 1; margin-top: 4px; }

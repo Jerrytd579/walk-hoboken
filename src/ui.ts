@@ -373,6 +373,7 @@ export class Ui {
     $('guide').hidden = !open;
     $('walklist').hidden = !open || !tours;
     $('sights').hidden = $('tags').hidden = tours;
+    if (!$('directory').hidden) $('sights').scrollTop = 0;
     $('see').setAttribute('aria-expanded', String(open && !tours));
     $('walkpicker').setAttribute('aria-expanded', String(open && tours));
   }
