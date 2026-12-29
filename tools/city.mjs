@@ -510,6 +510,19 @@ async function ride(browser, base, slug, city, chunk, { writeHash, toLocal, slug
   const spellings = new Set();
   let failed = 0, warnings = 0, reviewed = 0;
   page.on('pageerror', (e) => issues.push(e.message));
+  // A failed WebGL program can leave whole streets invisible without throwing a page error.
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /WebGLProgram: Shader Error/.test(message.text())) issues.push(message.text());
+  });
+  const assets = new URL(slug + '/', base).href;
+  page.on('response', (response) => {
+    if (!response.url().startsWith(assets)) return;
+    const url = new URL(response.url());
+    if (!url.pathname.endsWith('.png')) return;
+    if (response.status() !== 304 && (!response.ok() || !response.headers()['content-type']?.startsWith('image/png'))) {
+      issues.push(`Expected PNG for ${url.pathname}, got ${response.status()} ${response.headers()['content-type']}`);
+    }
+  });
   if (looking) {
     if (!whole) rmSync(dir, { recursive: true, force: true });
     for (const l of lights) mkdirSync(join(dir, l), { recursive: true });
