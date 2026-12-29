@@ -68,6 +68,10 @@ Start by the terminal at the east end of Hudson Place. Go west past River Street
 
 The reference line uses the north side of Hudson Place (ways 721957652 and 721957639), Newark Street (721957682), Washington Street (222857301, 450259399 and 908894886), and 5th Street (47345095). Points are in latitude, longitude and degrees clockwise from north.
 
+## Stevens walk
+
+Start on the east side of Hudson Street where the terminal route ends. The walk follows the north side of 6th Street under Gateway, crosses River Terrace and goes under the Morton–Peirce connector. Follow the curve between Walker and Schaefer and take the diagonal path to the lawn by the anchor. The route follows OpenStreetMap footways including 603162837, 603162811, 720329125, 553325362 and 409890301. Some paths use steps. The game approximates the slope.
+
 ## Street checks
 
 | Street | Position | Bearing |
@@ -103,8 +107,10 @@ The reference line uses the north side of Hudson Place (ways 721957652 and 72195
 
 ## Reviewed views
 
+- Washington Street: The view follows the east sidewalk north toward 5th Street. The buildings and outdoor tables along the sides frame the open street.
+- Pier A Park: The lawn and sky occupy most of the frame. The riverside path, ferry building and clock tower are visible on the desktop view. The narrower phone view keeps the lawn, river and clock tower.
 - Stevens Institute of Technology: This stop overlooks the Castle Point lawn. Both the S.S. Stevens anchor on the right and Howe Center beyond the path are intentional.
 
 ## What is missing
 
-This first pass places the stops and establishes a reference route for checking the generated streets. The focus is the exterior walk from the terminal to campus.
+The exterior walks cover the trip from Hoboken Terminal to campus and the path to Castle Point Lawn. Interiors and a verified step-free route are still missing.

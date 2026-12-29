@@ -17,6 +17,37 @@ export const toStevens = [
   [40.742423, -74.0281399, 'Stevens Institute of Technology'],
 ] as const;
 
+// Continue from the end of the first walk. Follow the north sidewalk under
+// Gateway, pass under the Morton–Peirce link and round the outside of Walker.
+export const campusWalk = [
+  [40.742423, -74.0281399, 'Stevens Hall'],
+  [40.7424881, -74.0281432],
+  [40.7429783, -74.0279938],
+  [40.74303, -74.0279732],
+  [40.7432234, -74.0279191],
+  [40.7433179, -74.0278903, '6th Street'],
+  [40.7432672, -74.0275845],
+  [40.7431711, -74.0270723],
+  [40.7431436, -74.0269152, 'River Terrace'],
+  [40.7433329, -74.0268587, 'Morton Hall'],
+  [40.7432958, -74.0266206],
+  [40.7432461, -74.0263047, 'Kidde Hall'],
+  [40.7436422, -74.02615],
+  [40.7437072, -74.0260998],
+  [40.7438294, -74.0260078],
+  [40.7439264, -74.0259295, 'Walker Gym'],
+  [40.7439492, -74.0258496],
+  [40.7439485, -74.0257768],
+  [40.7439335, -74.0257278, 'Schaefer Center'],
+  [40.7439385, -74.0256825],
+  [40.7439392, -74.0255971],
+  [40.7439896, -74.0254479],
+  [40.7441184, -74.025304, 'University Center'],
+  [40.7440903, -74.0251325, 'Campus lawn'],
+  [40.7442689, -74.0249308],
+  [40.7445247, -74.0246782, 'Castle Point Lawn'],
+] as const;
+
 export default {
   state: 'soon',
   author: 'Jerrytd579',
