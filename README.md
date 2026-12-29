@@ -1,16 +1,30 @@
 # Walk Hoboken
 
-A first-person walk from **Hoboken Terminal to Stevens Institute of Technology**. Follow the route up Washington Street, look around campus, or take a detour to the Hudson waterfront.
+Walk from **Hoboken Terminal to Stevens Institute of Technology** in first person. Follow Washington Street to campus, continue under Gateway’s glass bridge to Castle Point Lawn, or turn off directions and explore Hoboken at your own pace.
 
-[Run locally](#run-locally) · [Explore Stevens](#explore-stevens) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
+[Run locally](#run-locally) · [Choose a walk](#choose-a-walk) · [Explore Stevens](#explore-stevens) · [Walking controls](#walking-controls) · [Campus tour plans](#campus-tour-plans)
 
 ![The illuminated clock tower and waiting room reflected in the wet plaza at Hoboken Terminal](docs/hoboken/terminal.jpg)
 
-**Based on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), created by [Danno (@dannomayernotabot)](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, a guided route through Hoboken and custom local landmarks.
+**Based on [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), created by [Danno (@dannomayernotabot)](https://github.com/dannomayernotabot).** The original developer created the browser-based city renderer, open map pipeline, cycling and jetpack simulation. This independent project adds first-person walking, two connected routes and custom Hoboken landmarks.
 
-## The first walk
+## Choose a walk
 
-Step out of the terminal and follow the teal line along Hudson Place. Turn onto Hudson Street, take Newark Street to Washington Street, and head north past City Hall. At 5th Street, turn toward Stevens. The walk is about **0.7 miles (1.14 km)**.
+Open **Walks** in the top left or press `G` while on foot. **Start** takes you to a route’s first stop. **Join here** points you to the nearest part of the path and keeps you where you are.
+
+| Walk | Distance | What you'll see |
+| --- | --- | --- |
+| Terminal to Stevens | 0.71 mi · 1.15 km | Hoboken Terminal, City Hall, Washington Street and Edwin A. Stevens Hall |
+| Stevens campus | 0.30 mi · 477 m | Gateway, the Morton–Peirce passage, Walker Gymnasium and Castle Point Lawn |
+| Free walk | Your choice | Pick a spot on the map or use **Landmarks**. No route line or reminders to rejoin. |
+
+| Walks menu at Gateway | Stevens campus route |
+| --- | --- |
+| ![Walks menu with both guided walks and Free walk selected](docs/hoboken/walks.jpg) | ![The teal path from Hudson Street through campus to Castle Point Lawn](docs/hoboken/campus-route.jpg) |
+
+## Terminal to Stevens
+
+Step out of the terminal and follow the teal line along Hudson Place. Turn onto Hudson Street, take Newark Street to Washington Street, and head north past City Hall. At 5th Street, turn toward Stevens. At Edwin A. Stevens Hall, choose **Continue to campus** to keep walking from the same sidewalk. Both walks together cover about **1.01 miles (1.62 km)**.
 
 | Terminal to campus | City Hall at night | North on Washington Street |
 | --- | --- | --- |
@@ -20,7 +34,7 @@ Open the round map to see the whole route. If you wander off, the guide points b
 
 ## Explore Stevens
 
-The teal route ends on Hudson Street beside **Edwin A. Stevens Hall**. The steps to DeBaun Auditorium face 5th Street. Keep walking north on Hudson to pass Carnegie Laboratory and reach Gateway’s glass bridge at 6th Street.
+The campus walk starts on Hudson Street beside **Edwin A. Stevens Hall**. The steps to DeBaun Auditorium face 5th Street. Head north past Carnegie Laboratory, then turn right onto 6th Street to walk under Gateway’s glass bridge.
 
 | Gateway Academic Center at night | Castle Point in the morning |
 | --- | --- |
@@ -57,16 +71,24 @@ Choose **Stevens Institute of Technology** for the lawn by the S.S. Stevens anch
 
 </details>
 
-The guide still follows the terminal route. You may see a prompt to rejoin it while exploring campus. The [campus reference notes](docs/hoboken/references.md) explain how we handled conflicting photo dates and construction.
+### Explore freely
+
+At the lawn, select **Explore freely** to end guidance. You can also choose **Free walk** at any time. Open the round map and pick another starting point, or use **Landmarks** to visit Pier A Park and look back at the Terminal across the water.
+
+| Arrival at Castle Point Lawn | Free walk in Pier A Park |
+| --- | --- |
+| ![The guide offers Explore freely beside the anchor and Howe Center](docs/hoboken/arrival.jpg) | ![A path through Pier A Park with the terminal clock tower across the water](docs/hoboken/pier-a.jpg) |
+
+Use the **Copy link** control to share your position, viewing angle and selected walk. The [campus reference notes](docs/hoboken/references.md) explain how we handled conflicting photo dates and construction.
 
 ## Campus tour plans
 
 For a student catching the PATH to Hoboken for the first time, recognizing the turn onto 5th Street can be as useful as knowing the address. The long-term goal is a virtual tour of Stevens and the places students use around Hoboken.
 
-- **Explore Hoboken freely.** Start anywhere in the city, turn off directions and walk at your own pace. Wander through neighborhoods, follow the waterfront or stop at a place that catches your eye. Join a guided tour whenever you like.
+- **Expand Free Walk.** Refine sidewalks, crossings and waterfront paths beyond the two guided routes.
 - **Find a building.** Recognize lecture halls, residence halls and the library from the street, then see which entrance to look for.
 - **Explore student life.** Discover study spots, places to eat, grocery stores, parks and transit stops along the way.
-- **Choose a tour.** Follow a campus highlights walk, a commuter route or a loop through downtown Hoboken.
+- **Add more tours.** Connect the residence halls, the library and the waterfront, then build a downtown loop.
 
 This is an independent prototype. Many façades and storefronts are generated from map data. Routes, building entrances and accessibility details may have inaccuracies.
 
@@ -80,6 +102,8 @@ cd walk-hoboken
 ```
 
 Choose a startup method below, then open the local URL printed by Vite, usually [http://127.0.0.1:5173/](http://127.0.0.1:5173/). You start on foot at Hoboken Terminal. The first load can take longer while the browser compiles shaders. Press `Ctrl+C` in the terminal to stop the server.
+
+Once the server is running, open [the campus walk](http://127.0.0.1:5173/?walk=campus) or [Free Walk](http://127.0.0.1:5173/?walk=free) directly. If Vite picked another port, append `?walk=campus` or `?walk=free` to the URL it printed.
 
 ### Ubuntu or PowerShell with WSL
 
@@ -115,7 +139,8 @@ In Windows PowerShell, use `npm.cmd` if script execution is disabled.
 | Turn with the keyboard | `←` `→` |
 | Run forward | `Shift` + `W` |
 | Jump | `Space` |
-| Restart at Hoboken Terminal | `R` while on foot in Hoboken |
+| Choose a walk or turn off directions | `G` or **Walks** |
+| Restart the selected walk or return to a street in Free Walk | `R` |
 | Open landmarks | `L` |
 | Switch day and night | `T` |
 | Switch between walking and cycling | `F` |
@@ -125,7 +150,7 @@ On a phone, hold to walk, slide sideways to turn, and slide up to run. Tap the r
 
 ## How it works
 
-The simulator uses TypeScript, Three.js and Vite. [Hoboken’s route and stops](cities/hoboken/city.ts) use geographic coordinates. The [walking controller](src/walk.ts) handles movement, curbs, collisions and jumping. The [route guide](src/walk-route.ts) projects your position onto the path to calculate the next turn and distance remaining.
+The simulator uses TypeScript, Three.js and Vite. [Hoboken’s two routes and stops](cities/hoboken/city.ts) use geographic coordinates. The [walking controller](src/walk.ts) handles movement, curbs, collisions and jumping. The [route guide](src/walk-route.ts) projects your position onto the path to calculate the next turn and distance remaining.
 
 The [campus models](cities/hoboken/landmarks.ts) use original geometry for features such as Gateway’s bridge and Walker’s curved walls. A shared [PNG texture](public/hoboken/stevens-trim.png) adds lettering, window frames and masonry details. A separate [building list](cities/hoboken/book.json) corrects floor counts and selected finishes on 16 nearby buildings.
 
