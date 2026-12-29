@@ -155,6 +155,9 @@ function seat(outside: boolean, keep = true) {
 try { rider.outside = localStorage.getItem('seat') !== '0'; } catch { /* not allowed here */ }
 /** In the saddle only because there is nobody to look at yet. */
 let inside = false;
+// Rapid bike and jetpack switches share one model request and retry loop.
+let boarding: Promise<void> | undefined;
+function mountRider() { return boarding ??= board(turnOfCity); }
 /** Gets the person onto the bicycle. If the files do not come, the ride goes on in the saddle and they are asked for again, less and less often. */
 async function board(turn: number) {
   for (let wait = 2000; turn === turnOfCity; wait = Math.min(wait * 2, 30000)) {
@@ -248,7 +251,7 @@ function setLight(n: number) {
 
 function closeCity() {
   const old = city;
-  city = null; turnOfCity++;
+  city = null; turnOfCity++; boarding = undefined;
   if (old) { old.flakes?.close(); old.props.close(); old.trim.close(); old.turf.close(); old.strewn.close(); old.life.close_(); old.signs.close(); old.marks.close(); for (const e of old.extras) e.close(); old.horizon?.close(); old.world.close(); }
 }
 
@@ -327,7 +330,7 @@ async function load({ result, aim, ...place }: Place) {
     // Build the handlebars while waiting for the first streets. Even an idle callback can
     // hold the next picture up for a tenth of a second once the bicycle is moving.
     setTimeout(() => {
-      if (turn !== turnOfCity || ((phone || mode !== 'loading') && rider.outside)) return;
+      if (turn !== turnOfCity || rider.walking || ((phone || mode !== 'loading') && rider.outside)) return;
       rider.equip();
       if (!rider.outside) post.prepare(far, farCamera, near, camera, rider.rig);
     }, 40);
@@ -399,8 +402,9 @@ async function load({ result, aim, ...place }: Place) {
     if (turn !== turnOfCity) return;
     passed('shaders');
     showPlaces(place);
-    // The person and the bicycle come while the camera flies in. If they are late, the ride begins in the saddle and the camera moves out when they are there.
-    void board(turn);
+    // A walk doesn't draw the bicycle or rider. Compiling those materials at
+    // the first step can stall the whole scene on a cold graphics cache.
+    if (!rider.walking) void mountRider();
     soon(2500, () => { if (turn === turnOfCity) now.turf.prepare(); });
     soon(2500, () => { if (turn === turnOfCity) props.winter((o) => post.ready(o, near, camera)).catch((e) => console.warn('twigs', e)); });
     // Ships, birds and the like come once one is riding.
@@ -548,6 +552,10 @@ async function jump(s: Stop) {
     finishJump();
   } else bound = null;
 }
+async function readyToFly(turn: number) {
+  if (!rider.mounted) await mountRider();
+  if (turn === turnOfCity) await strap();
+}
 /** On with the jetpack and up, or straight down onto whatever is below. */
 async function pack() {
   if (!city || mode !== 'riding' || rider.keen) return;
@@ -557,9 +565,9 @@ async function pack() {
     if (rider.tunnel === 'covered') { ui.say('Ride out of the tunnel to take off.', 2); return; }
     ui.flying(true); ui.keys(true); sound.ignite();
     // Whoever is very quick gets up on the pedals until the pack is there, but does not wait long for it.
-    if (!rider.strapped) {
+    if (!rider.mounted || !rider.strapped) {
       const turn = turnOfCity;
-      rider.keen = true; await Promise.race([strap(), new Promise((ok) => setTimeout(ok, 1500))]); rider.keen = false;
+      rider.keen = true; await Promise.race([readyToFly(turn), new Promise((ok) => setTimeout(ok, 1500))]); rider.keen = false;
       if (turn !== turnOfCity || mode !== 'riding' || rider.tunnel) { ui.flying(false); return; }
     }
     aloft = 0;
@@ -584,6 +592,10 @@ function changeTravel() {
   releaseMouse(); letGo();
   const yaw = rider.yaw + rider.look.yaw;
   rider.onFoot = !rider.walking;
+  if (!rider.onFoot) {
+    rider.equip();
+    if (!rider.mounted) void mountRider();
+  }
   const at = { x: rider.x, z: rider.z, yaw, look: yaw, level: rider.y, feet: rider.roof ? rider.y : undefined };
   arrive(city, at);
   rider.show(true);
