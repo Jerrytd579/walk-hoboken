@@ -65,7 +65,7 @@ export default {
     { name: 'University Center Complex', kind: 'Tower', lat: 40.744716, lon: -74.02514, look: 149, exact: true, up: 28 },
     { name: 'Castle Point', kind: 'Viewpoint', lat: 40.744414, lon: -74.023252, look: 86, exact: true, up: 1 },
     { name: 'Hoboken Public Library', kind: 'Library', lat: 40.742532, lon: -74.032075, look: 340, exact: true, up: 11 },
-    { name: 'Church Square Park', kind: 'Park', lat: 40.741608, lon: -74.031812, look: 330, exact: true, up: 4 },
+    { name: 'Church Square Park', kind: 'Park', lat: 40.741912, lon: -74.032245, look: 279, exact: true, up: 4 },
     { name: 'Our Lady of Grace Church', kind: 'Church', lat: 40.742085, lon: -74.033013, look: 282, exact: true, up: 16 },
     { name: 'Pier A Park', kind: 'Water', lat: 40.736611, lon: -74.0252103, look: 204, exact: true, up: 3 },
     // Student destinations have smaller map pins. Keep the original tour stops in order.
@@ -76,7 +76,7 @@ export default {
     { name: 'Peirce Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7434988, lon: -74.0269506, look: 103, exact: true, up: 15 },
     { name: 'Kidde Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7437316, lon: -74.0268796, look: 103, exact: true, up: 16 },
     { name: 'Wesley J. Howe Center', kind: 'Tower', everyday: 'Administration', lat: 40.744695, lon: -74.02459, look: 55, exact: true, up: 21 },
-    { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744676, lon: -74.024844, look: 280, exact: true, up: 8 },
+    { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744645, lon: -74.025014, look: 284, exact: true, up: 16 },
     { name: 'Schaefer Athletic Center', kind: 'Stadium', everyday: 'Athletics & recreation', lat: 40.744119, lon: -74.025318, look: 276, exact: true, up: 10 },
   ],
 } satisfies City;
