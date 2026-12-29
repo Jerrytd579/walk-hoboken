@@ -35,8 +35,8 @@ import { loadMaterials, sendLayers, SLABS, SLATE, TILES, want } from './scene/te
 import { settle, turn as inTurn } from './shared/ask';
 import { FARTHER } from './scene/shade';
 import { lightFor, LIGHTS, Sky, type Light } from './scene/sky';
-import { WalkRoute } from './walk-route';
-import { toStevens } from '../cities/hoboken/city';
+import type { WalkRoute } from './walk-route';
+import { routeFor, startOf, walks, type WalkChoice } from './hoboken-walks';
 import { clamp, distance, originAt, smooth, toLatLon, toLocal } from './shared/geo';
 import { bestLocals, destination, EVERYDAY, heartOf, livelier } from './shared/locals';
 import { symbol, Ui } from './ui';
@@ -91,7 +91,10 @@ let summer = false;
 interface City { walk?: WalkRoute; extras: Extra[]; flakes?: Flurries; place: Place; world: World; props: Props; trim: Trimmings; turf: Turf; strewn: Strewn; life: Life; signs: Signs; marks: Landmarks; horizon: Horizon | null }
 let city: City | null = null, mode: 'loading' | 'flying' | 'riding' = 'loading', fly = 0, turnOfCity = 0, lightNo = 0, shownVersion = -1;
 
+let walkChoice: WalkChoice = 'terminal';
 const ui = new Ui({
+  selectedWalk: () => walkChoice,
+  chooseWalk,
   at: () => city && mode === 'riding' ? { world: city.world, route: rider.walking ? city.walk : undefined, x: rider.x, z: rider.z, yaw: rider.yaw, find: (name) => city!.marks.find(name) } : null,
   go,
   jump,
@@ -307,7 +310,7 @@ async function load({ result, aim, ...place }: Place) {
     near.add(world.group);
     const flakes = world.region.snow ? new Flurries() : undefined;
     const drawn = post.rehearse(near, camera, world.samples, flakes ? [flakes.cloud, flakes.smoke, flakes.breath] : []);
-    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, walk: inHoboken(place) ? new WalkRoute(origin, toStevens) : undefined, props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting), horizon: null, extras: [] };
+    const eye = new Eye(), props = new Props(world, eye), now: City = { place, world, walk: routeFor(origin, walkChoice), props, trim: new Trimmings(world), turf: new Turf(world, near, renderer), strewn: new Strewn(world), life: new Life(world, props, eye), signs: new Signs(world), marks: new Landmarks(marks, sound, world.region.snow ? capLandmark : undefined, waiting), horizon: null, extras: [] };
     world.marks = now.marks.top; world.models = now.marks.near; world.arrive = (o) => post.arrive(o, near, camera);
     if (flakes) {
       now.flakes = flakes;
@@ -605,12 +608,22 @@ function changeTravel() {
   ui.say(rider.walking ? 'On foot' : 'On the bike', 1.4);
 }
 
+function chooseWalk(choice: WalkChoice, start: boolean) {
+  if (!city || mode !== 'riding' || !rider.walking || !inHoboken(city.place)) return;
+  releaseMouse(); letGo();
+  walkChoice = choice;
+  city.walk = routeFor(city.world.origin, choice);
+  hud = 0;
+  if (choice !== 'free' && start) void jump(startOf(choice));
+  else ui.say(choice === 'free' ? 'Free walk · Directions off' : walks[choice].title, 1.7);
+}
+
 function reset() {
   if (!city || mode !== 'riding') return;
   if (rider.flight.on) { rider.fly(false, city.world); landed(); }
-  if (rider.walking && city.walk) {
+  if (rider.walking && city.walk && walkChoice !== 'free') {
     letGo();
-    void jump({ ...START, name: 'Hoboken Terminal', kind: 'Landmark' });
+    void jump(startOf(walkChoice));
     return;
   }
   const at = city.world.start_at(rider.x, rider.z, rider.yaw);
@@ -656,9 +669,9 @@ addEventListener('keydown', (e) => {
   const move = /^Key[WASDQEX]$/.test(e.code);
   const c = move ? e.code : e.key === '/' ? 'Slash' : /^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code;
   // Nobody rides behind the large map. Only the cities, the landmarks and the sound still listen.
-  if (ui.mapped && !/^Key[CLMP]$/.test(c)) return;
+  if (ui.mapped && !/^Key[CLMPG]$/.test(c)) return;
   if (/Space|Enter/.test(c) && (e.target as Element).closest?.('button, a')) return; // that key presses the button
-  if (move || /^(Arrow|Space$|Slash$|Key[BFRTNVJMCLP]$)/.test(c)) e.preventDefault(); // also before a repeat starts Firefox's Quick Find
+  if (move || /^(Arrow|Space$|Slash$|Key[BFRTNVJMCLPG]$)/.test(c)) e.preventDefault(); // also before a repeat starts Firefox's Quick Find
   if (e.repeat) return;
   held.add(e.code);
   if (mode === 'flying' && fly > 0.05 && /Space|Enter|KeyW|ArrowUp/.test(c)) fly = Math.max(fly, 0.8);
@@ -672,6 +685,9 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyJ') $('pack').click();
   if (c === 'KeyM') { sound.mute(); ui.sound(sound.muted); }
   if (c === 'KeyC' || c === 'Slash') ui.toggle(true);
+  if (c === 'KeyG' && mode === 'riding' && city && rider.walking && inHoboken(city.place)) {
+    releaseMouse(); letGo(); $('walkpicker').click();
+  }
   if ((c === 'KeyL' || c === 'KeyP') && mode === 'riding') { releaseMouse(); $('see').click(); }
 });
 addEventListener('keyup', (e) => held.delete(e.code));

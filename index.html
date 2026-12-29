@@ -42,6 +42,7 @@
   <symbol id="i-sound" viewBox="0 0 20 20"><path d="M3.25 8v4h2.5l3.75 3V5L5.75 8Zm9.5-.25a3.2 3.2 0 0 1 0 4.5m2-6.5a6 6 0 0 1 0 8.5"/></symbol>
   <symbol id="i-mute" viewBox="0 0 20 20"><path d="M3.25 8v4h2.5l3.75 3V5L5.75 8Zm9.75.25 3.5 3.5m0-3.5-3.5 3.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 20 20"><path d="M5 13.75V9a5 5 0 0 1 10 0v4.75m-11.5 0h13M8.5 16.5h3M10 4V2.75"/></symbol>
+  <symbol id="i-route" viewBox="0 0 20 20"><circle cx="5" cy="15" r="2.25"/><circle cx="15" cy="5" r="2.25"/><path d="M7.25 15h6.25a2.5 2.5 0 1 0 0-5h-7a2.5 2.5 0 1 1 0-5h6.25"/></symbol>
   <symbol id="i-walk" viewBox="0 0 20 20"><circle cx="11.5" cy="3.25" r="1.7"/><path d="M6 17.5 9 12l1-6-4 2-1 3m5-5 3 4h3m-7 2 4 2 1.5 3.5"/></symbol>
   <symbol id="i-bike" viewBox="0 0 20 20"><circle cx="5" cy="13" r="2.750"/><circle cx="15" cy="13" r="2.750"/><path d="m5 13 2.700-5.250h5L10 13Zm7.700-5.250L15 13m-2.300-5.250L12 5.250h1.750M6.500 6h2.400m-1.200 1.750L7 6"/></symbol>
   <symbol id="i-pack" viewBox="0 0 20 20"><path d="M4.500 6a2.250 2.250 0 0 1 4.500 0v5.500H4.500ZM11 6a2.250 2.250 0 0 1 4.500 0v5.500H11ZM9 6.750h2M9 9.500h2M5.750 11.500l-.500 1.750h3l-.500-1.750M12.250 11.500l-.500 1.750h3l-.500-1.750M6.750 15v2.500M13.250 15v2.500"/></symbol>
@@ -155,7 +156,7 @@
       <p id="street" hidden></p>
       <p id="detail"></p>
     </div>
-    <section id="directions" hidden aria-label="Walk to Stevens">
+    <section id="directions" hidden aria-label="Walking directions">
       <div class="direction-icon">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path id="turn-path"/></svg>
       </div>
@@ -164,6 +165,7 @@
         <strong id="turn-street" aria-live="polite"></strong>
       </div>
       <div class="remaining"><span id="route-name">To Stevens</span><b id="route-left"></b></div>
+      <button type="button" id="nextwalk" hidden><span id="nextwalk-label">Continue to campus</span><svg aria-hidden="true"><use href="#i-right"/></svg></button>
       <div class="progress"><i id="route-progress"></i></div>
     </section>
   </div>
@@ -187,6 +189,7 @@
   <div class="group">
     <button id="where" data-tip="Ride another city" data-key="C"><span id="cityname">Hoboken</span><svg><use href="#i-down"/></svg></button>
     <button id="see" aria-label="Landmarks" aria-expanded="false" aria-controls="guide" data-tip="Landmarks" data-key="L"><svg><use href="#i-pin"/></svg><span>Landmarks</span></button>
+    <button id="walkpicker" hidden type="button" aria-label="Walks" aria-expanded="false" aria-controls="guide" data-tip="Walks" data-key="G"><svg><use href="#i-route"/></svg><span>Walks</span></button>
   </div>
   <div class="group" id="tools">
     <button hidden id="season"><svg><use href="#i-snow"/></svg><span>Winter</span></button>
@@ -203,9 +206,10 @@
   <div class="group" id="more"><button id="menu" aria-label="More" aria-expanded="false" aria-controls="tools"><svg><use href="#i-more"/></svg></button></div>
 </nav>
 
-<aside id="guide" aria-label="Landmarks" hidden>
+<aside id="guide" aria-labelledby="guidename" hidden>
   <header><h2 id="guidename">Landmarks</h2><button id="guideclose" class="quiet" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
   <button id="tags" role="switch" aria-checked="true"><span>Show labels in the city</span><i></i></button>
+  <div id="walklist" hidden></div>
   <ul id="sights"></ul>
   <footer id="guidefrom">From <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> and <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a></footer>
   <p id="machine" hidden><span></span> <button hidden>Try full detail</button></p>

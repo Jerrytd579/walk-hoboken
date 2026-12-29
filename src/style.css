@@ -504,3 +504,47 @@ body:not(.riding) #help, .menu #help, .mapped #help, body:has(#guide:not([hidden
   #lessons li { font-size: 14px; min-height: 30px; padding-block: 3px; text-wrap: balance; }
   #lessons footer { grid-column: 1 / -1; }
 }
+
+/* The route picker shares the landmark drawer. The two images load only
+   when the drawer is first opened. */
+body:not(.walking) #walkpicker { display: none; }
+#walkpicker { padding-inline: 9px 12px; }
+#walkpicker svg { color: #006b66; }
+#guide:has(#walklist:not([hidden])) { width: min(338px, calc(100vw - 2 * var(--edge))); max-height: calc(100dvh - 84px); }
+#guide:has(#walklist:not([hidden])) #guidefrom { display: none; }
+#walklist { overflow: auto; min-height: 0; touch-action: pan-y; padding: 3px 12px 12px; display: grid; gap: 9px; scrollbar-width: thin; }
+.walk-option, .free-walk { border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 10px; }
+.walk-option[aria-current], .free-walk[aria-pressed=true] { border-color: #95ccc1; background: #effaf6; }
+.walk-summary { display: flex; align-items: center; gap: 12px; }
+.walk-photo { align-self: stretch; min-height: 66px; flex: 0 0 82px; border-radius: 7px; background: #cedbd9 center / cover; }
+.walk-photo.terminal { background-image: url('../docs/hoboken/terminal.jpg'); }
+.walk-photo.campus { background-image: url('../docs/hoboken/gateway.jpg'); }
+.walk-summary h3, .free-walk strong { font-size: 15px; font-weight: 650; color: var(--ink); line-height: 1.18; letter-spacing: -.02em; }
+.walk-summary p, .free-walk small { display: block; font-size: 12px; line-height: 1.4; margin-top: 4px; color: #526271; }
+.following { font-size: 12px; color: #036258; font-weight: 650; }
+.following::before { content: '✓ '; }
+.walk-actions { margin-top: 10px; display: flex; gap: 8px; }
+.walk-actions button, #nextwalk { display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; font-weight: 630; min-height: 36px; }
+.walk-actions button { flex: 1 0 auto; background: #e7f3ef; color: #005d55; padding: 0 8px; }
+.walk-actions button:first-child { color: white; background: #006c66; }
+.free-walk { display: flex; align-items: center; gap: 13px; padding: 12px 15px; text-align: left; }
+.free-walk svg { color: #006c66; width: 24px; height: 24px; }
+.walk-actions button:hover, .free-walk:hover, #nextwalk:hover { filter: brightness(.95); }
+#nextwalk { grid-column: 1 / -1; gap: 5px; pointer-events: auto; background: var(--mint); color: #102f38; }
+#nextwalk svg { width: 16px; height: 16px; }
+@media (pointer: coarse) {
+  #walklist { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .walk-actions button, #nextwalk { min-height: 42px; }
+}
+@media (max-width: 740px) {
+  #bar:has(#walkpicker:not([hidden])) .group:first-child { min-width: 0; }
+  #bar #walkpicker { padding-inline: 9px; }
+  #bar #cityname { max-width: 24vw; }
+}
+@media (max-width: 380px), (min-width: 441px) and (max-width: 640px) and (pointer: fine) {
+  .walking #bar:has(#walkpicker:not([hidden])) #see span { display: none; }
+}
+@media (max-width: 340px) {
+  .walking #bar #walkpicker svg { display: none; }
+  .walk-photo { flex-basis: 62px; }
+}

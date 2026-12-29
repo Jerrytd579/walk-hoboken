@@ -1,9 +1,10 @@
 import { ICONS, say, type Kind } from './guide';
 import { phone } from './machine';
 import { fits, join, suggest, type Found } from './cities';
-import { READY, START, search, SOON, type Place, type Stop } from './places';
+import { inHoboken, READY, START, search, SOON, type Place, type Stop } from './places';
 import { distance, tileAt, toLocal } from './shared/geo';
 import type { World } from './world';
+import { routeFor, walks, type WalkChoice } from './hoboken-walks';
 import { walkDistance, type Direction, type WalkRoute } from './walk-route';
 import type { BigMap, MapRide } from './map';
 
@@ -25,9 +26,12 @@ export interface Actions {
   /** Shows or hides the name tags, and says which it is now. */ names(): boolean;
   /** Changes between the view from behind and the one from the saddle; true for the first. */ view(): boolean;
   walk(): void;
+  selectedWalk(): WalkChoice;
+  chooseWalk(choice: WalkChoice, start: boolean): void;
   /** On with the jetpack, or down again. */ pack(): void;
 }
 
+const showWalks = () => !$('walkpicker').hidden && document.body.classList.contains('walking');
 /** The pictures are the ones on the buttons. On a keyboard the key itself takes their place. */
 function lessons(skiing: boolean, walking: boolean) {
   $('lessons').querySelectorAll('section').forEach(s => s.remove());
@@ -44,13 +48,15 @@ function lessons(skiing: boolean, walking: boolean) {
     section.append(el('h3', '', title), list);
     $('lessons').querySelector('footer')!.before(section);
   };
-  group('Getting around', [
+  const around: [string, string][] = [
     ['expand', phone ? 'Tap anywhere on the map to drop in' : 'Click anywhere on the map to drop in'],
     ['search', 'Find a street or place by name'],
     phone ? ['pin', 'Tap Landmarks to visit a sight'] : ['L', 'Visit a landmark'],
     phone ? ['down', 'Tap the city name to switch cities'] : ['C', 'Search all cities'],
     phone ? ['more', 'Tap Time of day in the menu'] : ['T', 'Switch between day and night'],
-  ]);
+  ];
+  if (showWalks()) around.unshift([phone ? 'route' : 'G', 'Choose a guided walk or explore freely']);
+  group('Getting around', around);
   if (walking) group('On foot', phone ? [
     ['hold', 'Hold to walk'], ['slide', 'Slide sideways to turn'], ['fast', 'Slide up to run'], ['brake', 'Slide down to back up'],
     ['eye', 'Drag a second finger to look around'], ['Jump', 'Tap Jump'], ['bike', 'Switch to the bike in the menu'],
@@ -119,6 +125,8 @@ export class Ui {
     $('where').onclick = () => this.toggle(true);
     $('close').onclick = () => this.toggle(false);
     $('see').onclick = () => this.guide();
+    $('walkpicker').onclick = () => this.guide(undefined, true);
+    $('nextwalk').onclick = () => this.pickWalk(this.act.selectedWalk() === 'terminal' ? 'campus' : 'free');
     $('guideclose').onclick = () => { this.guide(false); $('view').focus(); };
     $('season').onclick = () => act.season();
     $('light').onclick = () => act.light();
@@ -283,15 +291,63 @@ export class Ui {
   city(p: Place) {
     document.title = p.name === START.name ? 'Walk Hoboken · Terminal to Stevens' : `${p.name} · Walk Hoboken`;
     $('title').textContent = $('cityname').textContent = p.name;
-    $('guidename').textContent = `Landmarks in ${p.name}`;
+    $('walkpicker').hidden = !inHoboken(p);
     this.guide(false);
   }
   /** Places to see: a list, null while it is on its way, 'none' when it could not be had. */
   places(list: Stop[] | null | 'none', own = false) { this.sights = list; $('guidefrom').hidden = own || !Array.isArray(list) || !list.length; if (!$('guide').hidden) this.fill(); }
-  guide(open = !!$('guide').hidden) {
-    if (open) { this.big?.close(); this.fill(); this.menu(false); }
+  guide(open?: boolean, tours = false) {
+    open ??= !!$('guide').hidden || !!$('walklist').hidden === tours;
+    if (open) {
+      this.big?.close(); this.menu(false);
+      $('guidename').textContent = tours ? 'Walks in Hoboken' : 'Landmarks in ' + $('cityname').textContent;
+      if (tours) this.fillWalks(); else this.fill();
+    }
     $('guide').hidden = !open;
-    $('see').setAttribute('aria-expanded', String(open));
+    $('walklist').hidden = !open || !tours;
+    $('sights').hidden = $('tags').hidden = tours;
+    $('see').setAttribute('aria-expanded', String(open && !tours));
+    $('walkpicker').setAttribute('aria-expanded', String(open && tours));
+  }
+  private pickWalk(choice: WalkChoice, start = false) {
+    this.guide(false);
+    $('view').focus();
+    this.act.chooseWalk(choice, start);
+  }
+
+  private fillWalks() {
+    const here = this.act.at();
+    if (!here) return;
+    const current = this.act.selectedWalk(), list = $('walklist');
+    list.replaceChildren();
+    for (const id of ['terminal', 'campus'] as const) {
+      const plan = walks[id], section = el('section', 'walk-option');
+      const summary = el('div', 'walk-summary'), heading = el('div');
+      const title = el('h3', '', plan.title), length = routeFor(here.world.origin, id)!.length;
+      const meta = el('p', '', walkDistance(length) + ' · ' + (id === 'terminal' ? 'Washington St' : 'Via Gateway'));
+      heading.append(title, meta);
+      if (id === current) { section.setAttribute('aria-current', 'true'); heading.append(el('span', 'following', 'Following')); }
+      summary.append(el('span', 'walk-photo ' + id), heading);
+      const buttons = el('div', 'walk-actions');
+      const start = el('button', '', id === 'terminal' ? 'Start at Terminal' : 'Start at Stevens Hall');
+      start.onclick = () => this.pickWalk(id, true);
+      buttons.append(start);
+      if (current !== id) {
+        const join = el('button', '', 'Join here');
+        join.setAttribute('aria-label', 'Join ' + plan.title + ' from here');
+        join.onclick = () => this.pickWalk(id);
+        buttons.append(join);
+      }
+      section.append(summary, buttons);
+      list.append(section);
+    }
+    const free = el('button', 'free-walk'), words = el('span');
+    free.setAttribute('aria-pressed', String(current === 'free'));
+    words.append(el('strong', '', 'Free walk'), el('small', '', current === 'free' ? 'Directions are off' : 'Stay here and hide directions'));
+    free.append(icon('walk'), words);
+    free.onclick = () => this.pickWalk('free');
+    list.append(free);
+    list.scrollTop = 0;
   }
   private fill() {
     const box = $('sights'), here = this.act.here(), list = this.sights;
@@ -323,6 +379,7 @@ export class Ui {
   walking(on: boolean) {
     if (this.onFoot === on) return;
     this.onFoot = on;
+    if (!on && !$('walklist').hidden) this.guide(false);
     document.body.classList.toggle('walking', on);
     $('view').setAttribute('aria-label', on ? 'Walking in first person' : 'Exploring the city');
     swap('travel', on ? 'bike' : 'walk');
@@ -378,13 +435,16 @@ export class Ui {
 
   private directions(d?: Direction) {
     const box = $('directions');
-    if (box.hidden === !!d) {
-      box.hidden = !d;
-      const label = d ? 'Restart at Hoboken Terminal' : 'Back to the street';
+    const choice = this.act.selectedWalk();
+    const walk = d && choice !== 'free' ? walks[choice] : undefined;
+    if (box.hidden === !!walk || (walk && box.dataset.walk !== choice)) {
+      box.hidden = !walk;
+      box.dataset.walk = choice;
+      const label = walk ? 'Restart at ' + walk.start : 'Back to the street';
       $('back').dataset.tip = label;
       $('back').setAttribute('aria-label', label);
     }
-    if (!d) return;
+    if (!d || !walk) return;
     const { turn, metres } = d;
     const set = (id: string, text: string) => { if ($(id).textContent !== text) $(id).textContent = text; };
     const distance = metres < 7 ? 'now' : 'in ' + walkDistance(metres);
@@ -397,8 +457,10 @@ export class Ui {
     if (box.dataset.turn !== turn) { box.dataset.turn = turn; arrow.setAttribute('d', paths[turn]); }
     arrow.style.transform = turn === 'rejoin' || turn === 'finish' ? 'rotate(' + d.bearing + 'rad)' : '';
     set('turn-label', phrases[turn]);
-    set('turn-street', turn === 'back' ? d.street : turn === 'arrived' || turn === 'finish' ? 'Stevens' : d.next);
-    set('route-name', turn === 'arrived' ? 'Edwin A. Stevens Hall' : 'To Stevens');
+    set('turn-street', turn === 'back' ? d.street : turn === 'arrived' || turn === 'finish' ? walk.destination : d.next);
+    set('route-name', turn === 'arrived' ? walk.arrival : choice === 'campus' ? 'Campus walk' : 'To Stevens');
+    $('nextwalk').hidden = turn !== 'arrived';
+    if (turn === 'arrived') set('nextwalk-label', choice === 'campus' ? 'Explore freely' : 'Continue to campus');
     set('route-left', turn === 'arrived' ? '✓' : walkDistance(d.remaining));
     $('route-progress').style.transform = 'scaleX(' + d.progress + ')';
   }
