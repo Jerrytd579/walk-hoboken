@@ -1129,7 +1129,8 @@ let winter: Record<string, THREE.Material> | null = null;
 function mixPaints(snow = false, waterfront = false): Record<string, THREE.Material> {
   const out: Record<string, THREE.Material> = {};
   for (const [k, s] of Object.entries(STEP)) out[k] = surface(s!, k === 'roof' ? THREE.DoubleSide : THREE.FrontSide, waterfront);
-  Object.assign(out, { wall: front(), water: waterMaterial(), woods: treetops(), wood: surface(2.3, THREE.FrontSide, waterfront), farWall: front(), farRoof: surface(0, THREE.DoubleSide, waterfront) });
+  const displays = waterfront && typeof document !== 'undefined' ? new THREE.TextureLoader().load('hoboken/shopfronts.png') : undefined;
+  Object.assign(out, { wall: front(undefined, displays), water: waterMaterial(), woods: treetops(), wood: surface(2.3, THREE.FrontSide, waterfront), farWall: front(undefined, displays), farRoof: surface(0, THREE.DoubleSide, waterfront) });
   if (snow) for (const [name, m] of Object.entries(out)) {
     if (name !== 'wall' && name !== 'farWall') frost(m, name === 'water' || name === 'woods' ? name : 'ground');
   }

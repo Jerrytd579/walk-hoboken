@@ -348,6 +348,39 @@ vec4 stands_(float kind, vec2 p, bool rear, float r, float s, float aisle, float
 #undef PUT
 `;
 
+// tools/pack-shopfronts.mjs draws four variations per row of furniture for each WARES category.
+// Keep the doorway and two sight-line intersections live so displays move past each other as you walk.
+const SHOP_SHEET = /* glsl */ `
+uniform sampler2D uShopfronts;
+vec4 stands_(float kind, vec2 p, bool rear, float r, float s, float aisle, float span, vec3 wood) {
+  bool counter = rear && ((kind >= 4. && kind <= 6.) || kind == 11.);
+  float x, seed = r;
+  if (counter) {
+    x = (p.x - .5 * span) / min(span, 5.) + .5;
+  } else {
+    float gap = rear ? .58 : .76;
+    float run = (p.x < aisle ? aisle : span - aisle) - gap, fromDoor = abs(p.x - aisle) - gap;
+    if (rear && span < 3.85) { run = span; fromDoor = p.x; }
+    bool dining = kind == 1. || kind == 5. || kind == 6.;
+    if (fromDoor < 0. || run < (kind == 11. ? 1.46 : dining ? 1.07 : .68)) return vec4(0.);
+    float pitch = kind == 11. ? 2.2 : (dining ? 1.83 : 1.44) + .91 * fract(r * 13. + (rear ? .49 : 0.));
+    float width = run / max(1., floor(run / pitch + .24)), u = fromDoor / width;
+    seed = h21(vec2(floor(u) + (p.x < aisle ? 7. : 0.), r * 57.));
+    x = .5 + (fract(u) - .5) * max(1., width / (kind == 11. ? 2.2 : 2.04));
+  }
+  if (x < 0. || x > 1.) return vec4(0.);
+  if (seed < .5) x = 1. - x;
+  vec2 cell = vec2(floor(fract(seed * 8.) * 4.) + (rear ? 4. : 0.), kind - 1.);
+  // Each 144 x 176 cell aligns with the mip grid. Inset the sample by half a texel at the coarser level.
+  float lod = clamp(log2(s * 76.), 0., 3.);
+  vec2 guard = (.5 * exp2(ceil(lod)) + .01) / vec2(144., 176.);
+  vec2 uv = clamp(vec2(x, p.y / 3.2), guard, 1. - guard);
+  vec4 o = textureLod(uShopfronts, (cell + uv) / vec2(8., 11.), lod);
+  o.rgb *= 4. * o.rgb;
+  return o;
+}
+`;
+
 const SHOP_INTERIOR = /* glsl */ `
 // WARES in shared/locals.ts. Use the street map where it knows the shop.
 float wares_(float k, float r) {
@@ -696,13 +729,13 @@ const FRONT = /* glsl */ `
 `;
 
 /** House fronts. flood: colour and reach of floodlights from below, for landmarks. */
-export function front(flood?: { value: THREE.Vector4 }) {
+export function front(flood?: { value: THREE.Vector4 }, displays?: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
-  return patch(m, 'front', [
+  return patch(m, displays ? 'front-sheet' : 'front', [
     'attribute vec4 tint; attribute vec2 grid; attribute vec4 info; varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement;',
     'vTint = tint; vGrid = grid; vInfo = info; vWallN = mat3(modelMatrix) * normal; vUp = position.y; vPavement = 0.; if (info.x < 0.) { float rise_ = floor(-info.x / 16.); vInfo.x += rise_ * 16.; vPavement = rise_ / 64. - 4.; }',
-  ], [`varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement; uniform vec4 uFlood;\n#define UP (uFlood.w > 0. ? max(vUp, height) : height)\n${ROOMS}${SHOP_GOODS}${SHOP_FURNITURE}${SHOP_INTERIOR}`,
-    `${FRONT}\n  if (uFlood.w > 0.) sGlow += wall * uFlood.rgb * (.22 + .78 * exp(-max(vUp, 0.) / uFlood.w));`, 'normal = sNormal;'], undefined, { uFlood: flood ?? { value: new THREE.Vector4(0, 0, 0, 0) } });
+  ], [`varying vec4 vTint; varying vec2 vGrid; flat varying vec4 vInfo; flat varying vec3 vWallN; varying float vUp; flat varying float vPavement; uniform vec4 uFlood;\n#define UP (uFlood.w > 0. ? max(vUp, height) : height)\n${ROOMS}${SHOP_GOODS}${displays ? SHOP_SHEET : SHOP_FURNITURE}${SHOP_INTERIOR}`,
+    `${FRONT}\n  if (uFlood.w > 0.) sGlow += wall * uFlood.rgb * (.22 + .78 * exp(-max(vUp, 0.) / uFlood.w));`, 'normal = sNormal;'], undefined, { ...(displays && { uShopfronts: { value: displays } }), uFlood: flood ?? { value: new THREE.Vector4(0, 0, 0, 0) } });
 }
 
 /** Woods seen from afar: one crown beside the other, each with a light and a dark side, and shadow in between. Up close it is the undergrowth between the trees. */

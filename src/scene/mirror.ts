@@ -12,19 +12,20 @@ const little = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse
 const CELLS = little ? 0 : SIDE * SIDE;
 const data = new Uint16Array(CELLS * 4), distances = new Float32Array(CELLS * 4);
 const keys = new Uint8Array(CELLS), records = new Uint16Array(CELLS * 4), seeds = new Float32Array(records.buffer);
-// A wall may be out of view for the whole rebuild. Keep the previous upload intact until both buffers are ready.
+// Pack the four slot keys after the ten planes of geometry and paint. One integer sampler
+// leaves room for the shop display sheet on WebGL 2 devices with 16 fragment texture units.
+const KEY_LAYER = 10;
 function sheet() {
-  const pixels = new Uint16Array(CELLS * 40);
-  return { head: new Uint8Array(CELLS * 4), pixels, out: new Uint32Array(pixels.buffer) };
+  const pixels = new Uint16Array(CELLS * 4 * (KEY_LAYER + 1));
+  return { head: pixels.subarray(CELLS * 4 * KEY_LAYER), pixels, out: new Uint32Array(pixels.buffer, 0, CELLS * 2 * KEY_LAYER) };
 }
 let current = sheet(), next = sheet();
-const heads = new THREE.DataTexture(current.head, SIDE, SIDE, THREE.RGBAIntegerFormat, THREE.UnsignedByteType);
-const map = new THREE.DataTexture(current.pixels, SIDE, SIDE * 10, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
-// Even before the first index, integer samplers need integer textures. Allocate without uploading zeros.
-heads.source.dataReady = map.source.dataReady = false;
-heads.needsUpdate = map.needsUpdate = true;
+const map = new THREE.DataTexture(current.pixels, SIDE, SIDE * (KEY_LAYER + 1), THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
+// Bind an integer texture before the first index without uploading zeros.
+map.source.dataReady = false;
+map.needsUpdate = true;
 const box = new THREE.Vector4(0, 0, 0, 0);
-export const mirrors = little ? {} : { uGlass: { value: map }, uGlassHeads: { value: heads }, uGlassBox: { value: box } };
+export const mirrors = little ? {} : { uGlass: { value: map }, uGlassBox: { value: box } };
 type Block = Pick<TileData, 'x' | 'z' | 'size' | 'faces' | 'trees' | 'forms'>;
 let last = -1, job: Generator | undefined;
 export function reflectTown(blocks: Iterable<Block>, version: number, x: number, z: number, ground: number, fade: number) {
@@ -37,7 +38,7 @@ export function reflectTown(blocks: Iterable<Block>, version: number, x: number,
   box.w = last < 0 ? 0 : Math.min(fade, box.w + .05);
 }
 
-// Spread the work over several frames. The old textures and corner stay together until the last one.
+// Spread the work over several frames. The old texture and corner stay together until the last one.
 function* index(blocks: Block[], version: number, x: number, z: number, ground: number) {
   const left = Math.round(x / STEP) * STEP - WIDTH / 2, back = Math.round(z / STEP) * STEP - WIDTH / 2, base = Math.floor(ground) - 128;
   let until = performance.now() + .15;
@@ -61,9 +62,9 @@ function* index(blocks: Block[], version: number, x: number, z: number, ground: 
     copy(i);
   }
   [current, next] = [next, current];
-  heads.image.data = current.head; map.image.data = current.pixels;
-  heads.source.dataReady = map.source.dataReady = true;
-  heads.needsUpdate = map.needsUpdate = true; box.set(left, back, base, box.w); last = version;
+  map.image.data = current.pixels;
+  map.source.dataReady = true;
+  map.needsUpdate = true; box.set(left, back, base, box.w); last = version;
 }
 
 // The usual span is 512 m at 1/128 m per unit. A long wall can begin outside it.
@@ -171,7 +172,7 @@ vec3 mirrored(vec3 r, float up, float dull) {
 `;
 
 export const MIRROR = little ? PLAIN : /* glsl */ `${BROAD}
-uniform highp usampler2D uGlass, uGlassHeads;
+uniform highp usampler2D uGlass;
 uniform vec4 uGlassBox;
 float lxShaded(vec2 p);
 uvec4 mirrorAt(ivec2 cell, int slot) { return texelFetch(uGlass, cell + ivec2(0, slot * ${SIDE}), 0); }
@@ -224,7 +225,7 @@ vec3 mirrored(vec3 r, float up, float dull) {
       vec2 at = (start + t * d) / ${STEP}.;
       if (any(lessThan(at, vec2(0.))) || any(greaterThanEqual(at, vec2(${SIDE}.)))) break;
       ivec2 cell = ivec2(at);
-      ivec4 info = ivec4(texelFetch(uGlassHeads, cell, 0));
+      ivec4 info = ivec4(mirrorAt(cell, ${KEY_LAYER}));
       ivec3 turn = (info.xyz - sector - 8) & 31;
       ivec3 bands = (info.xyz >> 5) * ivec3(lessThanEqual(turn, ivec3(16)));
       int limit = clamp(int(ceil((low - 128.) * .125)), 1, 6);
