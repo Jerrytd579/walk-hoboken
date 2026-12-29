@@ -62,6 +62,10 @@
 
 All models use original geometry. Reference photographs stay out of the game. The local stevens-trim.png contains original architectural motifs and lettering. It shares small details across the different materials without projecting photographs onto the walls. The station follows the ground outline of OSM way 26808027, with the roof of the waiting room positioned from ways 331072207 and 331072208. Some roof heights, tower placement and window details are estimated from aerial and ground views.
 
+## Campus directory
+
+The [August 2025 Stevens campus map](https://assets.stevens.edu/mviowpldu823/4pRkyEHgWAtjtu6XJSZEnF/7c8352d1e585b4875ba573640336e051/Stevens-Campus-map-2025-08-updated.pdf) supplies the building numbers and names. Gateway has one view for South Hall (6) and Gianforte Family Hall (7). The University Center Complex (39) shares its view with Harries Tower (37) and Clark Tower (38). The viewpoints are outdoor starting positions in the simulation. They do not establish current access or accessible entrances.
+
 ## First walk
 
 Start by the terminal at the east end of Hudson Place. Go west past River Street, turn right onto Hudson Street, left onto Newark Street, then right onto Washington Street. Pass City Hall and continue north to 5th Street. Take 5th east to Hudson Street and the Stevens campus.

@@ -68,5 +68,15 @@ export default {
     { name: 'Church Square Park', kind: 'Park', lat: 40.741608, lon: -74.031812, look: 330, exact: true, up: 4 },
     { name: 'Our Lady of Grace Church', kind: 'Church', lat: 40.742085, lon: -74.033013, look: 282, exact: true, up: 16 },
     { name: 'Pier A Park', kind: 'Water', lat: 40.736611, lon: -74.0252103, look: 204, exact: true, up: 3 },
+    // Student destinations have smaller map pins. Keep the original tour stops in order.
+    { name: 'McLean Hall', kind: 'Landmark', everyday: 'Chemical engineering', lat: 40.74252, lon: -74.027224, look: 137, exact: true, up: 17 },
+    { name: 'Burchard Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7427908, lon: -74.0268863, look: 282, exact: true, up: 21 },
+    { name: 'Carnegie Laboratory', kind: 'Landmark', everyday: 'Hudson Street', lat: 40.742967, lon: -74.028154, look: 129, exact: true, up: 19 },
+    { name: 'Morton Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7432663, lon: -74.0270336, look: 103, exact: true, up: 20 },
+    { name: 'Peirce Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7434988, lon: -74.0269506, look: 103, exact: true, up: 15 },
+    { name: 'Kidde Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7437316, lon: -74.0268796, look: 103, exact: true, up: 16 },
+    { name: 'Wesley J. Howe Center', kind: 'Tower', everyday: 'Administration', lat: 40.744695, lon: -74.02459, look: 55, exact: true, up: 21 },
+    { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744676, lon: -74.024844, look: 280, exact: true, up: 8 },
+    { name: 'Schaefer Athletic Center', kind: 'Stadium', everyday: 'Athletics & recreation', lat: 40.744119, lon: -74.025318, look: 276, exact: true, up: 10 },
   ],
 } satisfies City;
