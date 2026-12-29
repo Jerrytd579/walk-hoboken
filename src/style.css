@@ -510,8 +510,8 @@ body:not(.riding) #help, .menu #help, .mapped #help, body:has(#guide:not([hidden
 body:not(.walking) #walkpicker { display: none; }
 #walkpicker { padding-inline: 9px 12px; }
 #walkpicker svg { color: #006b66; }
-#guide:has(#walklist:not([hidden])) { width: min(338px, calc(100vw - 2 * var(--edge))); max-height: calc(100dvh - 84px); }
-#guide:has(#walklist:not([hidden])) #guidefrom { display: none; }
+#guide:has(#walklist:not([hidden])) { width: min(338px, calc(100vw - 2 * var(--edge))); max-height: calc(100dvh - max(84px, env(safe-area-inset-top) + 70px)); }
+#guide:has(#walklist:not([hidden])) :is(#guidefrom, #machine) { display: none; }
 #walklist { overflow: auto; min-height: 0; touch-action: pan-y; padding: 3px 12px 12px; display: grid; gap: 9px; scrollbar-width: thin; }
 .walk-option, .free-walk { border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 10px; }
 .walk-option[aria-current], .free-walk[aria-pressed=true] { border-color: #95ccc1; background: #effaf6; }
@@ -536,15 +536,32 @@ body:not(.walking) #walkpicker { display: none; }
   #walklist { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .walk-actions button, #nextwalk { min-height: 42px; }
 }
-@media (max-width: 740px) {
-  #bar:has(#walkpicker:not([hidden])) .group:first-child { min-width: 0; }
-  #bar #walkpicker { padding-inline: 9px; }
-  #bar #cityname { max-width: 24vw; }
+@media (max-height: 485px) {
+  #walklist { gap: 6px; }
+  .walk-option { padding: 7px; position: relative; }
+  .walk-photo { min-height: 42px; }
+  .walk-actions { margin-top: 6px; }
+  .walk-summary .following { position: absolute; top: 7px; right: 12px; font-size: 0; }
+  .walk-summary .following::before { font-size: 15px; }
 }
-@media (max-width: 380px), (min-width: 441px) and (max-width: 640px) and (pointer: fine) {
+@media (max-width: 418px) {
   .walking #bar:has(#walkpicker:not([hidden])) #see span { display: none; }
+  .walking #bar #walkpicker { padding-inline: 9px; }
+  .walking #bar #cityname { max-width: 24vw; }
 }
 @media (max-width: 340px) {
   .walking #bar #walkpicker svg { display: none; }
   .walk-photo { flex-basis: 62px; }
+}
+@media (pointer: fine) and (max-width: 610px) {
+  .walking #bar:has(#walkpicker:not([hidden])) #more { display: flex; }
+  .walking #bar:has(#walkpicker:not([hidden])) #tools {
+    display: none; position: absolute; right: 0; top: calc(100% + 7px); max-width: 100%; flex-wrap: wrap;
+  }
+  .walking.menu #bar:has(#walkpicker:not([hidden])) #tools { display: flex; }
+  .walking.menu #keys, .walking #walkpicker[aria-expanded=true]::after { display: none; }
+  .walking #bar #see svg { display: block; }
+}
+@media (pointer: fine) and (max-width: 400px) {
+  .walking #spot:has(#directions:not([hidden])) ~ #help { bottom: auto; top: 112px; }
 }
