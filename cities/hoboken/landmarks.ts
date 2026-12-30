@@ -1,114 +1,9 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { Landmark } from '../../src/landmarks';
-import { box, dye, flood, lights, made, prism, rect, rod, shine, type Made, type P2, type Parts } from '../../src/landmarks/kit';
+import { dye, flood, prism, rect, rod, shine, type P2 } from '../../src/landmarks/kit';
+import { Building, evergreen, gardenRail, sapling, shadeTree, shrub, type Finish, type Wall } from './later';
 
-// Windows, cornices, clock markings and ironwork share a small number of meshes.
-// Batch the cuboids before making the meshes to avoid a geometry allocation per pane.
-type Finish = Made | 'lamp' | 'opal';
-type Block = [number, number, number, number, number, number, number, number, number, number];
-const cube = box(1, 1, 1).toNonIndexed();
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
-function blocks(list: Block[]) {
-  // A depth of zero requests just the outside face (-z) of the unit cube.
-  // Flush glazing and painted letters don't need five more faces behind them.
-  const face = 6 * 3, n = list.reduce((sum, item) => sum + (item[5] ? 6 : 1) * face, 0);
-  const p = new Float32Array(n), normal = new Float32Array(n), colour = new Float32Array(n);
-  const pt = cube.attributes.position.array, vn = cube.attributes.normal.array, tint = new Color();
-  let i = 0;
-  for (const [x, y, z, w, h, d, rgb, a, b, roll] of list) {
-    tint.setHex(rgb);
-    const c = cos(roll), s = sin(roll);
-    for (let j = d ? 0 : pt.length - face; j < pt.length; j += 3, i += 3) {
-      const u = pt[j] * w, v = pt[j + 1] * h, r = u * c - v * s, q = pt[j + 2] * d;
-      p[i] = x + r * a - q * b; p[i + 1] = y + v * c + u * s; p[i + 2] = z + r * b + q * a;
-      const t = vn[j] * c - vn[j + 1] * s;
-      normal[i] = t * a - vn[j + 2] * b; normal[i + 1] = vn[j + 1] * c + vn[j] * s; normal[i + 2] = t * b + vn[j + 2] * a;
-      colour[i] = tint.r; colour[i + 1] = tint.g; colour[i + 2] = tint.b;
-    }
-  }
-  return new BufferGeometry().setAttribute('position', new BufferAttribute(p, 3))
-    .setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('color', new BufferAttribute(colour, 3));
-}
-
-// One atlas for original architectural details and planting. Each entry
-// gives the top left corner and size in the 1024 x 1536 sheet.
-const tiles = {
-  hood: [0, 0, 256, 256], rose: [256, 0, 256, 256], paired: [512, 0, 256, 256], fanlight: [768, 0, 256, 256],
-  urn: [0, 256, 256, 256], arch: [256, 256, 256, 256], sash: [512, 256, 256, 256], shades: [768, 256, 256, 256],
-  walker: [0, 512, 512, 128], howe: [512, 512, 512, 128], anchor: [0, 640, 512, 128], williams: [512, 640, 512, 128],
-  debaun: [0, 768, 512, 128], burchard: [512, 768, 512, 128], stevens: [0, 896, 512, 128], frieze: [512, 896, 512, 128],
-  carnegie: [0, 1024, 1024, 64], gianforte: [0, 1088, 512, 128], south: [512, 1088, 512, 128],
-  roundel: [0, 1216, 256, 256], boxwood: [256, 1216, 256, 256], crown: [512, 1216, 256, 256],
-  tuft: [768, 1216, 256, 256], pickets: [0, 1472, 512, 64], hall: [512, 1472, 512, 64],
-};
-type Tile = keyof typeof tiles;
-let trimSheet: Texture | undefined;
-function campusTrim() {
-  if (typeof document === 'undefined') return null;
-  if (!trimSheet) {
-    trimSheet = new TextureLoader().load('hoboken/stevens-trim.png');
-    trimSheet.colorSpace = SRGBColorSpace;
-    trimSheet.anisotropy = 4;
-  }
-  return trimSheet;
-}
-
-const cutoutColour = new Color();
-class Building {
-  private readonly detailColour: number[] = [];
-  private readonly detailPosition: number[] = [];
-  private readonly detailUV: number[] = [];
-  // Coordinates follow wall(). At most one extra draw per decorated building.
-  detail(tile: Tile, u: number, y: number, v: number, w: number, h: number, x = 0, z = 0, a = 0, rgb = 0xffffff) {
-    const [left, top, width, height] = tiles[tile];
-    const tint = cutoutColour.setHex(rgb);
-    const c = cos(a), s = sin(a);
-    for (const j of [0, 2, 3, 0, 3, 1]) {
-      const r = j % 2, d = j >> 1, dx = u + (0.5 - r) * w;
-      this.detailPosition.push(x + dx * c - v * s, y + (0.5 - d) * h, z + dx * s + v * c);
-      this.detailColour.push(tint.r, tint.g, tint.b);
-      this.detailUV.push((left + 2 + r * (width - 4)) / 1024, 1 - (top + 2 + d * (height - 4)) / 1536);
-    }
-  }
-  private readonly layers = new Map<Finish, { cubes: Block[]; other: Parts }>();
-  layer(m: Finish) {
-    if (!this.layers.has(m)) this.layers.set(m, { cubes: [], other: [] });
-    return this.layers.get(m)!;
-  }
-  part(m: Finish, g: BufferGeometry) { this.layer(m).other.push(g); }
-  // Local x follows the wall. Negative z is outside.
-  wall(x = 0, z = 0, turn = 0) {
-    const a = cos(turn), b = sin(turn);
-    return (m: Finish, rgb: number, u: number, y: number, v: number, w: number, h: number, d: number, roll = 0) => {
-      this.layer(m).cubes.push([x + a * u - b * v, y, z + b * u + a * v, w, h, d, rgb, a, b, roll]);
-    };
-  }
-  build(x = 0, z = 0, y = 0) {
-    const g = new Group();
-    if (this.detailPosition.length) {
-      const surface = new BufferGeometry()
-        .setAttribute('position', new BufferAttribute(new Float32Array(this.detailPosition), 3))
-        .setAttribute('color', new BufferAttribute(new Float32Array(this.detailColour), 3))
-        .setAttribute('uv', new BufferAttribute(new Float32Array(this.detailUV), 2));
-      surface.computeVertexNormals();
-      const details = new Mesh(surface, new MeshStandardMaterial({
-        map: campusTrim(), vertexColors: true, side: DoubleSide, roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
-      }));
-      details.receiveShadow = true;
-      details.position.set(x, y, z);
-      g.add(details);
-    }
-    for (const [m, { cubes, other }] of this.layers) {
-      if (cubes.length) other.push(blocks(cubes));
-      const mesh = m === 'lamp' || m === 'opal' ? lights(other, m === 'lamp' ? 0xffbe73 : 0xffedcc) : made(other, m);
-      mesh.position.set(x, y, z);
-      g.add(mesh);
-    }
-    return g;
-  }
-}
-type Wall = ReturnType<Building['wall']>;
-
 const bronze = 0x493932, trim = 0x755548, black = 0x27292c, copper = 0x53857a, edge = 0x84b1a0;
 const dark = 0x284c49, granite = 0x988d7d, ivory = 0xd6c4a6, pane = 0x334c54, cream = 0xffecbc;
 
@@ -350,46 +245,6 @@ function lantern(b: Building, x: number, z: number, foot: number, h: number) {
     f('paint', black, dx, foot + h - 0.15, dz, 0.035, 0.58, 0.035);
   }
   b.part('paint', prism(rect(0.6, 0.6, x, z), foot + h + 0.16, foot + h + 0.42, black, rect(0.08, 0.08, x, z)));
-}
-
-const clump = new IcosahedronGeometry(1, 0);
-// A solid core casts a shadow. Overlapping sprays break up the silhouette
-// from both the street and the paths alongside the planting beds.
-function shrub(b: Building, x: number, y: number, z: number, w: number, h: number, seed: number, tree = false) {
-  const tint = tree ? 0x677630 : seed % 3 ? 0x435425 : 0x54692e;
-  b.part('paint', dye(clump.clone().rotateY(seed * 1.7)
-    .scale(w * 0.245, h * 0.325, w * 0.245).translate(x, y + h * 0.46, z), tint));
-  const n = tree ? 7 : 5;
-  for (let j = 0; j < n; j++) {
-    const a = 2 * pi * j / n + seed * 2.4, k = 0.95 + 0.09 * sin(seed + j * 1.7);
-    b.detail(tree ? 'crown' : 'boxwood', 0, y + h * (0.52 + 0.047 * cos(seed + j)), -w * 0.245, w * k, h * k, x, z, a,
-      tree ? 0xe4f3da : seed % 3 ? 0xc6e1bf : 0xd2eac6);
-  }
-  b.detail(tree ? 'crown' : 'boxwood', 0, y + h * 0.58, 0, w * 0.93, h * 0.96, x, z, seed * 1.4);
-}
-
-function sapling(b: Building, x: number, y: number, z: number, scale: number, seed: number) {
-  const bark = seed % 2 ? 0x605141 : 0x79634e;
-  b.part('paint', dye(rod(0.11 * scale, 0.036 * scale, 3.23 * scale, x, y - 0.11, z, 6), bark));
-  for (let i = 0; i < 5; i++) {
-    const turn = i * 2.4 + seed, reach = (0.58 + 0.12 * sin(i * 2.2)) * scale;
-    const at = y + (1.29 + 0.28 * i) * scale;
-    b.part('paint', dye(rod(0.054, 0.018, 1.58 * scale, 0, 0, 0, 5).rotateZ(-0.45)
-      .rotateY(-turn).translate(x, at, z), bark));
-    shrub(b, x + reach * cos(turn), at + 0.85 * scale, z + reach * sin(turn),
-      (1.59 + i % 2 * 0.36) * scale, 1.94 * scale, seed + i, true);
-  }
-  shrub(b, x, y + 3.24 * scale, z, 2.03 * scale, 2.11 * scale, seed, true);
-}
-
-function gardenRail(b: Building, x: number, y: number, z: number, length: number, height: number, turn = 0) {
-  const f = b.wall(x, z, turn), spans = Math.ceil(length / 2.8), pitch = length / spans;
-  for (const h of [0.066, height]) f('paint', black, 0, y + h, 0, length, 0.042, 0.05);
-  for (let i = 0; i <= spans; i++) {
-    const u = -length / 2 + i * pitch;
-    f('paint', black, u, y + height / 2, 0, 0.054, height + 0.17, 0.054);
-    if (i < spans) b.detail('pickets', u + pitch / 2, y + (height + 0.066) / 2, 0, pitch, height - 0.046, x, z, turn);
-  }
 }
 
 // Slabs support the walker as well as replacing the generated surfacing. The path
@@ -665,33 +520,6 @@ function hudsonDoor(b: Building) {
 // A few larger shade trees along Hudson. The forked branches carry
 // separate crowns to keep an open view of the door beneath the canopy.
 const hudsonTrees = [[-36.2, -1.46, 1.11], [-23.45, -1.28, 1.05], [-14.73, -1.14, 0.94]];
-function shadeTree(b: Building, x: number, y: number, z: number, scale: number, seed: number) {
-  const bark = 0x57483b;
-  b.part('paint', dye(rod(0.31 * scale, 0.19 * scale, scale * 4.65, x, y - 0.28, z, 9), bark));
-  for (let j = 0; j < 7; j++) {
-    const turn = 2.4 * j + seed, pitch = 0.79 - j * 0.075, len = scale * (3.71 + 0.56 * cos(j));
-    const foot = y + scale * (2.83 + j * 0.24), reach = len * sin(pitch);
-    b.part('paint', dye(rod(0.147 * scale, 0.035, len, 0, 0, 0, 6).rotateZ(-pitch).rotateY(-turn).translate(x, foot, z), bark));
-    shrub(b, x + reach * cos(turn), foot + len * cos(pitch) - 1.25 * scale, z + reach * sin(turn),
-      scale * (4.52 + 0.52 * sin(turn)), scale * 4.3, seed + j, true);
-  }
-}
-
-// The conifers sit back from the hedge-lined brick walk so the upper
-// windows remain visible down the middle of the lawn.
-function evergreen(b: Building, x: number, y: number, z: number, h: number) {
-  b.part('paint', dye(rod(0.18, 0.06, h * 0.8, x, y - 0.15, z), 0x594535));
-  for (let i = 0; i < 9; i++) {
-    const t = i / 9, at = y + h * (0.06 + 0.84 * t), r = h * (0.235 - t * 0.213);
-    b.part('grass', dye(rod(r, r * 0.12, h * 0.21, x, at, z, 9), 0x3e541f));
-    for (let j = 0; j < 8; j++) {
-      const a = j * pi / 4 + i * 1.2;
-      b.detail('crown', 0, at + 0.36 + 0.13 * sin(j + i), -r * 0.84, 1.29 * r, h * 0.168, x, z, a,
-        j % 3 === 0 ? 0x9ebcbd : 0xb9c9ce);
-    }
-  }
-}
-
 function hudsonPlanting(b: Building) {
   for (const [i, [z, y, scale]] of hudsonTrees.entries()) shadeTree(b, 32.19, y, z, scale, i * 3);
   for (const [a, end] of westLawns) {
