@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { box, dye, flood, lights, made, prism, rect, rod, shine, type Made, type P2, type Parts } from '../../src/landmarks/kit';
 
@@ -30,11 +30,18 @@ function blocks(list: Block[]) {
     .setAttribute('normal', new BufferAttribute(normal, 3)).setAttribute('color', new BufferAttribute(colour, 3));
 }
 
-// Original transparent PNG, shared across all the campus exteriors. The first
-// two rows hold 256px square motifs, the remaining rows 512 x 128 inscriptions.
-const trimTiles = ['hood', 'rose', 'paired', 'fanlight', 'urn', 'arch', 'sash', 'shades',
-  'walker', 'howe', 'anchor', 'williams', 'debaun', 'burchard', 'stevens', 'frieze'] as const;
-type Tile = typeof trimTiles[number];
+// One atlas for original architectural details and planting. Each entry
+// gives the top left corner and size in the 1024 x 1536 sheet.
+const tiles = {
+  hood: [0, 0, 256, 256], rose: [256, 0, 256, 256], paired: [512, 0, 256, 256], fanlight: [768, 0, 256, 256],
+  urn: [0, 256, 256, 256], arch: [256, 256, 256, 256], sash: [512, 256, 256, 256], shades: [768, 256, 256, 256],
+  walker: [0, 512, 512, 128], howe: [512, 512, 512, 128], anchor: [0, 640, 512, 128], williams: [512, 640, 512, 128],
+  debaun: [0, 768, 512, 128], burchard: [512, 768, 512, 128], stevens: [0, 896, 512, 128], frieze: [512, 896, 512, 128],
+  carnegie: [0, 1024, 1024, 64], gianforte: [0, 1088, 512, 128], south: [512, 1088, 512, 128],
+  roundel: [0, 1216, 256, 256], boxwood: [256, 1216, 256, 256], crown: [512, 1216, 256, 256],
+  tuft: [768, 1216, 256, 256], pickets: [0, 1472, 512, 64],
+};
+type Tile = keyof typeof tiles;
 let trimSheet: Texture | undefined;
 function campusTrim() {
   if (typeof document === 'undefined') return null;
@@ -51,14 +58,12 @@ class Building {
   private readonly detailUV: number[] = [];
   // Coordinates follow wall(). At most one extra draw per decorated building.
   detail(tile: Tile, u: number, y: number, v: number, w: number, h: number, x = 0, z = 0, a = 0) {
-    const i = trimTiles.indexOf(tile), square = i < 8;
-    const left = square ? i % 4 * 256 : i % 2 * 512;
-    const top = square ? Math.floor(i / 4) * 256 : 512 + Math.floor((i - 8) / 2) * 128;
+    const [left, top, width, height] = tiles[tile];
     const c = cos(a), s = sin(a);
     for (const j of [0, 2, 3, 0, 3, 1]) {
       const r = j % 2, d = j >> 1, dx = u + (0.5 - r) * w;
       this.detailPosition.push(x + dx * c - v * s, y + (0.5 - d) * h, z + dx * s + v * c);
-      this.detailUV.push((left + 2 + r * (square ? 252 : 508)) / 1024, 1 - (top + 2 + d * (square ? 252 : 124)) / 1024);
+      this.detailUV.push((left + 2 + r * (width - 4)) / 1024, 1 - (top + 2 + d * (height - 4)) / 1536);
     }
   }
   private readonly layers = new Map<Finish, { cubes: Block[]; other: Parts }>();
@@ -82,8 +87,9 @@ class Building {
         .setAttribute('uv', new BufferAttribute(new Float32Array(this.detailUV), 2));
       surface.computeVertexNormals();
       const details = new Mesh(surface, new MeshStandardMaterial({
-        map: campusTrim(), roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
+        map: campusTrim(), side: DoubleSide, roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
       }));
+      details.receiveShadow = true;
       details.position.set(x, y, z);
       g.add(details);
     }
@@ -339,6 +345,44 @@ function lantern(b: Building, x: number, z: number, foot: number, h: number) {
     f('paint', black, dx, foot + h - 0.15, dz, 0.035, 0.58, 0.035);
   }
   b.part('paint', prism(rect(0.6, 0.6, x, z), foot + h + 0.16, foot + h + 0.42, black, rect(0.08, 0.08, x, z)));
+}
+
+// A solid core casts a shadow. Overlapping sprays break up the silhouette
+// from both the street and the paths alongside the planting beds.
+function shrub(b: Building, x: number, y: number, z: number, w: number, h: number, seed: number, tree = false) {
+  const tint = tree ? 0x677630 : seed % 3 ? 0x435425 : 0x54692e;
+  b.part('paint', dye(new IcosahedronGeometry(1, 0).rotateY(seed * 1.7)
+    .scale(w * 0.245, h * 0.325, w * 0.245).translate(x, y + h * 0.46, z), tint));
+  const n = tree ? 7 : 5;
+  for (let j = 0; j < n; j++) {
+    const a = 2 * pi * j / n + seed * 2.4, k = 0.95 + 0.09 * sin(seed + j * 1.7);
+    b.detail(tree ? 'crown' : 'boxwood', 0, y + h * (0.52 + 0.047 * cos(seed + j)), -w * 0.245, w * k, h * k, x, z, a);
+  }
+  b.detail(tree ? 'crown' : 'boxwood', 0, y + h * 0.58, 0, w * 0.93, h * 0.96, x, z, seed * 1.4);
+}
+
+function sapling(b: Building, x: number, y: number, z: number, scale: number, seed: number) {
+  const bark = seed % 2 ? 0x605141 : 0x79634e;
+  b.part('paint', dye(rod(0.11 * scale, 0.036 * scale, 3.23 * scale, x, y - 0.11, z, 6), bark));
+  for (let i = 0; i < 5; i++) {
+    const turn = i * 2.4 + seed, reach = (0.58 + 0.12 * sin(i * 2.2)) * scale;
+    const at = y + (1.29 + 0.28 * i) * scale;
+    b.part('paint', dye(rod(0.054, 0.018, 1.58 * scale, 0, 0, 0, 5).rotateZ(-0.45)
+      .rotateY(-turn).translate(x, at, z), bark));
+    shrub(b, x + reach * cos(turn), at + 0.85 * scale, z + reach * sin(turn),
+      (1.59 + i % 2 * 0.36) * scale, 1.94 * scale, seed + i, true);
+  }
+  shrub(b, x, y + 3.24 * scale, z, 2.03 * scale, 2.11 * scale, seed, true);
+}
+
+function gardenRail(b: Building, x: number, y: number, z: number, length: number, height: number, turn = 0) {
+  const f = b.wall(x, z, turn), spans = Math.ceil(length / 2.8), pitch = length / spans;
+  for (const h of [0.066, height]) f('paint', black, 0, y + h, 0, length, 0.042, 0.05);
+  for (let i = 0; i <= spans; i++) {
+    const u = -length / 2 + i * pitch;
+    f('paint', black, u, y + height / 2, 0, 0.054, height + 0.17, 0.054);
+    if (i < spans) b.detail('pickets', u + pitch / 2, y + (height + 0.066) / 2, 0, pitch, height - 0.046, x, z, turn);
+  }
 }
 
 // Slabs support the walker as well as replacing the generated surfacing. The path
@@ -1389,9 +1433,52 @@ function mcLean() {
 
 // Carnegie Laboratory. The arched lights span both upper floors. The smaller
 // segmental windows sit under a continuous limestone inscription band.
-const carnegieSteps = [5.44, -13.52, -11.36, -8.39, -0.31, 0.76, 6] as const;
+// The Hudson sidewalk runs across the foot of the stairs. A broad apron
+// narrows towards the doors, with two shorter risers at the threshold.
+const labApron = [-13.04, -12.64, -12.24, -11.84, -10.04, -9.59, -8.39];
+const labRadii = [8.28, 7.88, 7.48, 7.08, 5.28, 4.83, 3.63];
+const labSteps = labApron.slice(1).map((z, i) => {
+  const r = labRadii[i], s = labRadii[i + 1], start = labApron[i];
+  const ring: P2[] = [[-r, start], [r, start], [s, z], [-s, z]];
+  return { ring, y: -0.3 + (i + 1) * 0.174 };
+});
+const labBeds = [-1, 1].map((s): P2[] => [[8.28 * s, -13.04], [18.96 * s, -13.04],
+  [18.96 * s, -8.39], [3.63 * s, -8.39]]);
+function labCourt() {
+  const f = { x: 0, z: 0, dx: 1, dz: 0 };
+  const slabs = labSteps.map(({ ring, y }) => ({
+    p: ring.flat(), f, kind: 1, rgb: 0xc3bcb1, up: 0, clear: true,
+    share: [1, 1, 1, 1], level: Array(4).fill(y), under: 0.1,
+  }));
+  return { x: 0, z: 0, own: [...slabs.map(s => s.p), ...labBeds.map(p => p.flat())], slabs, kerbs: [] };
+}
+function labGarden(b: Building) {
+  const f = b.wall();
+  for (const { ring, y } of labSteps) {
+    b.part('stone', prism(ring, y - 0.24, y, 0xbcb5ac));
+    const [r, z] = ring[1];
+    f('stone', 0xd3cfc3, 0, y - 0.025, z - 0.025, r * 2, 0.052, 0.058);
+  }
+  for (const bed of labBeds) {
+    const s = Math.sign(bed[0][0]);
+    b.part('stone', prism(bed, -0.76, 0.065, 0xaaa79b));
+    b.part('paint', prism(bed, 0.065, 0.105, 0x647533));
+    f('stone', 0xd4cbb8, s * 13.62, 0.12, -12.94, 10.72, 0.14, 0.28);
+    b.wall(5.96 * s, -10.715, -s * pi / 4)('stone', 0xd4cbb8, 0, 0.19, 0, 6.6, 0.25, 0.25);
+    gardenRail(b, s * 13.62, 0.18, -12.94, 10.42, 0.46);
+    f('paint', 0x493f2a, s * 11.75, 0.105, -9.39, 13.85, 0.07, 1);
+    for (let i = 0; i < 15; i++) {
+      shrub(b, s * (5.35 + 0.91 * i), 0.08, -9.51, 1.34, 0.91 + 0.13 * cos(i * 4), i);
+    }
+    for (let i = 0; i < 5; i++) {
+      shrub(b, s * (7.78 + i * 2.53), 0.08, -11.27, 1.48, i % 2 ? 0.79 : 1.16, i + 2);
+    }
+    sapling(b, 10.21 * s, 0.08, -11.33, s === 1 ? 1.04 : 0.9, 3 + s);
+    sapling(b, 16.35 * s, 0.08, -11.57, s === 1 ? 0.76 : 0.92, 6 + s);
+  }
+}
 function carnegie() {
-  const b = new Building(), f = b.wall(), clay = 0xa95d46, creamStone = 0xe4d9bd, iron = 0x292b30;
+  const b = new Building(), f = b.wall(), clay = 0x9f614b, creamStone = 0xe2d9c3, iron = 0x292b30;
   f('brick', clay, 0, 6.57, 0, 38, 17.96, 16.78);
   f('stone', 0xb9ac99, 0, -0.52, 0, 38.26, 3.24, 17);
   for (const [y, h, over] of [[1.16, 0.2, 0.23], [5.35, 0.19, 0.25], [5.87, 0.87, 0.16],
@@ -1411,7 +1498,7 @@ function carnegie() {
       const cut: P2[] = [[x + r, low]];
       for (let i = 0; i <= 12; i++) cut.push([x + r * cos(i * pi / 12), y + rise * sin(i * pi / 12)]);
       cut.push([x - r, low]);
-      panel(b, 'glass', upper ? blueGlass[2 + j % 2] : pane, cut, -0.22, 0.18, 0, -8.39);
+      panel(b, 'glass', upper ? [0x4a616a, 0x385865][Math.abs(j % 2)] : pane, cut, -0.22, 0.18, 0, -8.39);
       arch(face, edge ? 'stone' : 'brick', edge ? creamStone : 0x904730, x, y, -0.14, r + 0.23, rise + 0.23, 0.44);
       arch(face, 'paint', iron, x, y, -0.26, r, rise, 0.13);
       for (const s of [-1, 1]) {
@@ -1419,7 +1506,18 @@ function carnegie() {
         if (edge) face('stone', creamStone, x + s * (r + 0.29), 2.62, -0.29, 0.54, 3.98, 0.6);
         if (upper) face('brick', clay, x + s * 2.07, 9.47, -0.1, 0.44, 6.12, 0.29);
       }
-      for (const dx of upper ? [-0.63, 0.63] : [0]) {
+      if (!edge) {
+        for (let i = -1; i <= 1; i++) {
+          const shade = (j * 7 + i * 3 + 30) % 9;
+          if (shade < 5) {
+            const h = 0.46 + (shade + 1) * (upper ? 0.39 : 0.23);
+            const high = upper ? 9.84 : 4.18;
+            face('paint', shade % 2 ? 0xa7a89e : 0x899396, x + i * r * 2 / 3, high - h / 2, -0.242, r * 2 / 3, h, 0);
+          }
+          if (upper && shade >= 6) face('paint', 0xabb3ac, x + i * 1.15, 11.85, -0.242, 1.15, 1.21, 0);
+        }
+      }
+      for (const dx of edge ? [0] : [-r / 3, r / 3]) {
         const top = y + rise * Math.sqrt(1 - (dx / r) ** 2);
         face('paint', iron, x + dx, (low + top) / 2, -0.28, 0.1, top - low, 0.14);
       }
@@ -1430,14 +1528,32 @@ function carnegie() {
           face('paint', 0x4d5854, x + i * 1.16, 10.51, -0.27, 1.05, 1.15, 0.12);
           face('paint', 0x3c4545, x + i * 1.16, 10.51, -0.34, 0.84, 0.89, 0.05);
         }
-      } else if (j) b.detail('sash', x, 2.82, -8.65, r * 2, 2.65);
+      } else if (j) {
+        panel(b, 'stone', creamStone, [[x - 0.16, 4.52], [x + 0.16, 4.52], [x + 0.26, 5.33], [x - 0.26, 5.33]], -8.84, 0.47);
+      }
       if (!edge) face('stone', creamStone, x, low - 0.12, -0.19, r * 2 + 0.43, 0.24, 0.57);
     }
   }
-  word(face, 'CARNEGIE LABORATORY', 0, 5.87, -0.23, 0.46, false, 0x705f4d);
+  b.detail('carnegie', 0, 5.86, -8.62, 14.72, 0.88);
+  // A shallow stone hood above a glazed transom. Raised wood panels and
+  // bronze pulls separate the double doors from the larger windows.
+  panel(b, 'stone', creamStone, [[-2, 4.41], [2, 4.41], [2, 4.83], [0, 5.3], [-2, 4.83]],
+    -9.02, 0.64);
+  for (let j = -3; j <= 3; j++) face('paint', iron, j * 0.32, 4.02, -0.45, 0.049, 0.85, 0.08);
+  face('paint', iron, 0, 3.58, -0.44, 2.56, 0.15, 0.18);
+  face('stone', 0xb3a181, 0, 4.93, -0.73, 0.7, 0.76, 0.2);
+  b.detail('urn', 0, 4.94, -9.24, 0.67, 0.69);
   for (const s of [-1, 1]) {
-    face('paint', iron, s * 0.61, 1.99, -0.34, 1.18, 2.52, 0.16);
-    face('paint', 0xb59966, s * 0.19, 1.96, -0.47, 0.07, 0.57, 0.09);
+    face('paint', iron, s * 0.62, 2.12, -0.34, 1.21, 2.85, 0.16);
+    for (const y of [1.19, 2.14, 3.08]) {
+      face('paint', 0x514335, s * 0.62, y, -0.431, 0.93, 0.71, 0.064);
+      face('paint', 0x272628, s * 0.62, y, -0.461, 0.82, 0.62, 0.04);
+    }
+    face('paint', 0xc8ab70, s * 0.19, 1.96, -0.55, 0.056, 0.57, 0.09);
+    b.detail('rose', s * 1.52, 4.71, -9.055, 0.37, 0.37);
+    face('stone', creamStone, s * 1.56, 4.44, -0.4, 0.84, 0.24, 0.74);
+    face('paint', 0x382c22, s * 2.39, 2.22, -0.13, 0.52, 0.71, 0.23);
+    face('paint', 0xb2935f, s * 2.39, 2.22, -0.27, 0.46, 0.63, 0.06);
     const side = b.wall(19 * s, 0, s * pi / 2);
     for (const x of [-5.25, 0, 5.25]) {
       glazing(side, x, -0.1, 2.41, 1.43, 4.13, 2, 2, iron);
@@ -1446,7 +1562,8 @@ function carnegie() {
   }
   const back = b.wall(0, 8.39, pi);
   for (let j = -3; j <= 3; j++) glazing(back, j * 5.16, -0.12, 3.44, 1.43, 13.53, 3, 6, iron);
-  steps(b, ...carnegieSteps, 0xbfb3a3, false, 'stone');
+  glazing(face, 19.63, 0.74, 1.29, -0.32, 14.16, 2, 7, iron);
+  labGarden(b);
   return b.build();
 }
 
@@ -1743,9 +1860,9 @@ export default [
   },
   {
     name: 'Carnegie Laboratory', lat: 40.7428182, lon: -74.0278719, look: 283, clear: 8.2,
-    body: [rect(38, 16.78), ...[-1, 1].map(s => rect(0.32, 5.13, s * 2.72, -10.955))],
-    frontage: { width: 0, noParking: 0, free: [[0, -11.77, 3.11], [0, -15.22, 3.1]] },
-    floor: () => stairCourt(...carnegieSteps, 5.37, -15.42, 0xbfb3a3, 0xac9e8f),
+    body: [rect(38, 16.78), ...labBeds, rect(1.3, 1.12, 19.62, -7.1)],
+    frontage: { width: 0, noParking: 0, free: [[0, -11.77, 5.65], [0, -14.61, 3.1]] },
+    floor: labCourt,
     build: carnegie,
   },
   {
