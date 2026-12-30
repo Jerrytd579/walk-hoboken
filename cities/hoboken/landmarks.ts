@@ -1429,8 +1429,67 @@ function libraryWalk() {
   return { x: 0, z: 0, own, slabs, kerbs: [] };
 }
 
+// The scattered stars and small raised wings sit on the south wall, above
+// the two service doors. Depth separates the silver feathers in grazing light.
+function libraryRelief(b: Building) {
+  const silver = 0xc1c3c1;
+  const cast = (outline: P2[], z: number, tint: number) => b.part('steel',
+    prism(outline, z, z + 0.087, tint).rotateX(-pi / 2).translate(-4.55, 9.28, -27.85));
+  cast([[-0.39, 0.18], [0.2, 0.52], [0.62, 0.18], [0.28, -0.7], [-0.17, -0.77]], 0.14, 0x9b9d9b);
+  for (const s of [-1, 1]) {
+    const wing = (p: P2[], layer: number, rgb: number) =>
+      cast(p.map(([u, h]): P2 => [s * u, h - s * u * 0.07]), layer, rgb);
+    wing([[0.12, 0.45], [0.94, 0.83], [1.88, 0.73], [2.21, 1.01], [1.32, 0.09], [0.47, -0.28]], 0.045, silver);
+    for (let j = 0; j < 5; j++) {
+      const x = 0.34 + j * 0.23, y = -0.97 + j * 0.33;
+      wing([[x, 0.18 + j * 0.097], [x + 0.26, 0.24 + j * 0.1],
+        [x + 0.38 + j * 0.184, y + 0.34], [x + 0.11 + j * 0.15, y]], 0.13, j % 2 ? silver : 0x8e9a9f);
+    }
+  }
+  cast([[-0.11, 0.36], [0.02, 0.78], [0.43, 0.86], [0.68, 0.59], [0.38, 0.58], [0.25, 0.09]], 0.23, 0xe0dfd6);
+  cast([[-0.13, -0.42], [0.21, -0.43], [0.84, -1.21], [0.03, -1.45], [-0.62, -1.3]], 0.063, silver);
+  // The trailing arc is asymmetrical, like the composition on the building.
+  for (const [x, y] of [[-2.72, 1.34], [-2.34, -0.14], [-1.58, -1.1], [1.61, -1.01],
+    [2.64, -0.45], [2.26, -1.68], [3.25, -1.28], [3.68, -0.14], [3.91, -1.95], [4.7, -1.06], [4.52, 0.24]]) {
+    cast(Array.from({ length: 10 }, (_, j): P2 => {
+      const a = 2 * j * pi / 10, r = j % 2 ? 0.09 : 0.217;
+      return [x + sin(a) * r, y + cos(a) * r];
+    }), 0.072, silver);
+  }
+}
+
+const libraryTrees = [[-23.66, 2.16, -22.64, 1.48], [-24.89, 2.24, -18.21, 1.69],
+  [-23.93, 2.21, -20.28, 1.22], [-24.66, 2.42, -3.87, 1.48], [-29.76, 2.83, 19.21, 1.46]];
+const libraryLights = [[-31.55, 1.99, -27.88], [-23.81, 2.68, 31.16]];
+function libraryGrounds(b: Building) {
+  const f = b.wall();
+  for (const [x, y, z] of libraryLights) lantern(b, x, z, y, 4.32);
+  libraryTrees.forEach(([x, y, z, size], i) => sapling(b, x, y, z, size, i + 19));
+  for (const [start, end, colour] of [[-23.6, -16.74, 0x564134], [-11.9, -4.6, 0x59432e],
+    [-2.06, 7.1, 0x4e392a], [9.32, 17.96, 0x554136]]) {
+    const level = (z: number) => 2.39 + 0.012 * z;
+    for (let z = start + 0.42; z < end; z += 0.84) {
+      const y = level(z), x = -22.71 + 0.16 * cos(z * 2);
+      const seed = Math.round(56 + z * 2);
+      f('paint', colour, x, y - 0.054, z, 1.42, 0.24, 0.91);
+      shrub(b, x, y - 0.03, z, 1.35 + cos(z) * 0.12, 0.92 + 0.14 * sin(z * 1.5), seed);
+      if (seed % 3 === 0) b.detail('tuft', 0, y + 0.195, 0, 0.88, 0.42, x - 0.72, z, seed);
+    }
+  }
+  // Bin and a low red wayfinding panel at the left edge of the walk.
+  f('paint', 0x343631, -21.49, 2.73, -17.93, 0.69, 1.13, 0.68);
+  f('paint', 0x171d1e, -21.49, 3.33, -17.93, 0.78, 0.14, 0.78);
+  for (const z of [-17.33, -16.42]) f('paint', black, -21.64, 2.79, z, 0.056, 1.44, 0.056);
+  f('paint', 0x8e223b, -21.64, 3.23, -16.875, 0.081, 0.58, 0.97);
+  const sign = b.wall(-21.64, -16.875, -pi / 2);
+  word(sign, 'LIBRARY', 0, 3.28, -0.052, 0.108, false, 0xffefd7);
+  sign('paint', 0xffefd7, 0, 3.142, -0.053, 0.69, 0.013, 0);
+}
+
 function williamsLibrary() {
   const b = new Building(), brick = 0x865142, soffit = 0xc1ac8a;
+  libraryGrounds(b);
+  libraryRelief(b);
   b.part('brick', prism(stacks, -4.8, 16.28, brick));
   b.part('brick', prism(libraryCorner, -4.8, 16.28, brick));
   const f = b.wall();
@@ -1438,6 +1497,13 @@ function williamsLibrary() {
   f('concrete', soffit, -10.255, 8.06, -22.255, 3.35, 0.13, 11.19);
   for (let i = 0; i < 3; i++) f('lamp', cream, -10.25, 7.98, -25.8 + i * 3.42, 0.43, 0.09, 0.43);
   const south = b.wall(0, -27.85);
+  for (const y of [5.5, 12.86]) south('paint', 0x633f37, 4.21, y, -0.038, 25.39, 0.063, 0.046);
+  for (const x of [-6.29, 2.51, 10.81]) south('paint', 0x704639, x, 8.5, -0.041, 0.044, 15.86, 0.048);
+  for (const x of [0.11, 1.62]) f('steel', 0xb5b8b6, x, 18.28, -25.67, 0.046, 4.96, 0.046);
+  for (let j = 0; j < 3; j++) {
+    f('paint', 0x525a60, -12.36, 16.85, -23.4 + 3.24 * j, 2.03, 0.99, 2.98);
+    f('steel', 0xb4bcc2, -12.36, 17.38, -23.4 + 3.24 * j, 2.22, 0.09, 3.12);
+  }
   for (const [u, y, w] of [[-5.11, 1.19, 1.32], [-0.88, 0.56, 2.05]]) {
     south('paint', black, u, y + 1.45, -0.08, w + 0.24, 3.2, 0.2);
     for (const side of [-1, 1]) {
@@ -2078,8 +2144,11 @@ export default [
   {
     name: 'Samuel C. Williams Library', lat: 40.7447889, lon: -74.0253343, look: 193,
     clear: 15.72, spots: [[-11.8, -14.5, 4.67], [11, -29.75, 4.6]],
-    body: [stacks, libraryCorner, rect(3.89, 2.65, -15.18, 22.06), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z))],
-    frontage: { width: 0, noParking: 0, free: [[-15.6, -7.2, 4.35], [-15.7, -14, 4.4]] },
+    body: [stacks, libraryCorner, rect(3.89, 2.65, -15.18, 22.06), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z)),
+      ...libraryTrees.map(([x, , z]) => rect(0.26, 0.26, x, z)),
+      ...libraryLights.map(([x, , z]) => rect(0.27, 0.27, x, z)),
+      rect(0.83, 2.06, -21.52, -17.36)],
+    frontage: { width: 0, noParking: 0, free: [[-15.6, -7.2, 4.35], [-15.7, -14, 4.4], [-25.2, -21.6, 6.2], [-26.8, -11.7, 5.2]] },
     floor: libraryWalk, build: williamsLibrary, move(o, _, night) { shine(o, night); },
   },
   {
