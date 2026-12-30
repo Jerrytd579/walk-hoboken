@@ -9,13 +9,16 @@ type Block = [number, number, number, number, number, number, number, number, nu
 const cube = box(1, 1, 1).toNonIndexed();
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
 function blocks(list: Block[]) {
-  const n = list.length * 108, p = new Float32Array(n), normal = new Float32Array(n), colour = new Float32Array(n);
+  // A depth of zero requests just the outside face (-z) of the unit cube.
+  // Flush glazing and painted letters don't need five more faces behind them.
+  const face = 6 * 3, n = list.reduce((sum, item) => sum + (item[5] ? 6 : 1) * face, 0);
+  const p = new Float32Array(n), normal = new Float32Array(n), colour = new Float32Array(n);
   const pt = cube.attributes.position.array, vn = cube.attributes.normal.array, tint = new Color();
   let i = 0;
   for (const [x, y, z, w, h, d, rgb, a, b, roll] of list) {
     tint.setHex(rgb);
     const c = cos(roll), s = sin(roll);
-    for (let j = 0; j < pt.length; j += 3, i += 3) {
+    for (let j = d ? 0 : pt.length - face; j < pt.length; j += 3, i += 3) {
       const u = pt[j] * w, v = pt[j + 1] * h, r = u * c - v * s, q = pt[j + 2] * d;
       p[i] = x + r * a - q * b; p[i + 1] = y + v * c + u * s; p[i + 2] = z + r * b + q * a;
       const t = vn[j] * c - vn[j + 1] * s;
@@ -119,7 +122,7 @@ function word(f: Wall, text: string, x: number, y: number, z: number, h: number,
       const dx = (a - c) * h * 0.31, dy = (b - d) * h * 0.25;
       f(ink === undefined ? 'lamp' : 'paint', ink ?? 0xe6c180, x + (vertical ? 0 : offset * h * 0.94) + (2 - a - c) * h * 0.155,
         y + (vertical ? offset * h * 1.51 : 0) + (4 - b - d) * h * 0.125, z,
-        Math.hypot(dx, dy) + h * 0.069, h * 0.105, Math.min(0.065, h * 0.14), Math.atan2(dy, dx));
+        Math.hypot(dx, dy) + h * 0.069, h * 0.105, 0, Math.atan2(dy, dx));
     }
   }
 }
@@ -587,7 +590,7 @@ function glazing(f: Wall, x: number, z: number, width: number, low: number, high
   for (let j = 0; j < cols; j++) {
     const u = x - width / 2 + w * j;
     for (let i = 0; i < rows; i++) {
-      f('glass', blueGlass[(j + i * 3) % 4], u + w / 2, low + h * (i + 0.5), z, w, h, 0.1);
+      f('glass', blueGlass[(j + i * 3) % 4], u + w / 2, low + h * (i + 0.5), z - 0.05, w, h, 0);
     }
   }
   // Uprights and transoms span multiple panels.
