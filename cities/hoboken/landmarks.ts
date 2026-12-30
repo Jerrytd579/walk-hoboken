@@ -665,7 +665,7 @@ const gianforte = rect(23.2, 30.5, 19.2, -5.2);
 // dark roof. The two inner corners are masonry too, with individual window bays.
 function gatewayFront(b: Building, x: number, z: number, width: number, angle: number, bays: number, showHall = false) {
   const f = b.wall(x, z, angle), span = (width - 1.54) / bays, pitch = 4.78;
-  const terracotta = 0x9e5c46, sandstone = 0xa97b64, frame = 0x2d3137, recessed = 0x684538;
+  const terracotta = 0xba765d, sandstone = 0xb3826e, frame = 0x2d3137, recessed = 0x684538;
   f('stone', 0x837c78, 0, -1.43, -0.12, width, 2.63, 0.3);
   for (const [y, h, depth] of [[-0.09, 0.19, 0.4], [9.03, 0.24, 0.3], [13.98, 0.22, 0.44], [14.29, 0.32, 0.59]]) {
     f(y > 14 ? 'paint' : 'stone', y > 14 ? 0x625d5a : sandstone, 0, y, -depth / 2, width + depth, h, depth + 0.05);
@@ -714,8 +714,65 @@ function gatewayFront(b: Building, x: number, z: number, width: number, angle: n
   }
 }
 
+// Along 6th Street the window heads are flat. The paired doorways face
+// each other directly under the bridge, midway along its short dimension.
+function sixthStreet(b: Building, side: number, start: number, depth: number) {
+  const x = 7.6 * side, angle = -side * pi / 2, face = b.wall(x, 0, angle);
+  const iron = 0x343336, brick = 0xb5745b, sill = 0xaf7f65;
+  const end = start + depth, middle = -side * (start + end) / 2;
+  face('stone', 0x8e8880, middle, -1.83, -0.1, depth, 3.45, 0.32);
+  for (const [y, h, d] of [[-0.03, 0.18, 0.38], [9.04, 0.24, 0.32], [13.98, 0.22, 0.44], [14.29, 0.32, 0.59]]) {
+    face(y > 14 ? 'paint' : 'stone', y > 14 ? 0x625d5a : sill, middle, y, -d / 2, depth + d, h, d + 0.05);
+  }
+  for (const [from, to, n] of [[start + 0.61, -3.01, 4], [3.01, end - 0.5, 2]]) {
+    const pitch = (to - from) / n;
+    for (let j = 0; j < n; j++) {
+      const z = from + (j + 0.5) * pitch, u = -side * z, w = pitch * 0.65;
+      for (const [low, high] of [[0.39, 3.74], [5.15, 8.43], [9.59, 13.15]]) {
+        face('brick', brick, u, high + 0.16, -0.11, w + 0.44, 0.31, 0.32);
+        face('paint', 0x644536, u, (low + high) / 2, -0.085, w + 0.34, high - low + 0.28, 0.21);
+        glazing(face, u, -0.2, w, low, high, 3, 1, iron);
+        face('paint', iron, u, high - 0.67, -0.35, w, 0.078, 0.15);
+        face('stone', sill, u, low - 0.13, -0.21, w + 0.58, 0.19, 0.46);
+        if (j % 2 || low > 5) b.detail('sash', u, (low + high) / 2, -0.27, w, high - low, x, 0, angle);
+      }
+    }
+  }
+  const base = side === 1 ? 0.02 : -0.06;
+  face('paint', iron, 0, 2.08, -0.31, 5.68, 4.46, 0.49);
+  glazing(face, 0, -0.6, 4.75, base + 0.06, 3.13, 4, 1, iron);
+  face('paint', iron, 0, 2.69, -0.76, 4.83, 0.11, 0.15);
+  face('paint', 0x292625, 0, 3.72, -0.68, 5.81, 1.07, 0.73);
+  b.detail(side > 0 ? 'gianforte' : 'south', 0, 3.73, -1.066, 3.69, 0.92, x, 0, angle);
+  for (const s of [-1, 1]) {
+    face('brick', brick, s * 2.91, 1.89, -0.25, 0.47, 4.85, 0.68);
+    face('paint', iron, s * 2.54, 1.6, -0.71, 0.33, 3.38, 0.61);
+    face('paint', aluminium, s * 0.15, 1.23, -0.87, 0.046, 1.04, 0.14);
+    face('paint', aluminium, s * 0.61, 0.182, -0.72, 1.14, 0.22, 0.12);
+    face('lamp', cream, s * 1.18, 3.154, -0.91, 1.16, 0.045, 0.11);
+  }
+  b.detail('roundel', 3.39, 1.72, -0.42, 0.44, 0.44, x, 0, angle);
+}
+
+// Beds inside the corner at Hudson, leaving the full guided path clear.
+function gatewayGarden(b: Building, side: number, centre: number, front: number, width: number) {
+  const y = side > 0 ? -1.06 : -1, depth = side > 0 ? 2.98 : 2.34;
+  const f = b.wall(centre, front);
+  f('stone', 0xb5aea6, 0, y - 0.47, -depth / 2, width, 0.9, depth);
+  f('paint', 0x4e482b, 0, y, -depth / 2, width - 0.28, 0.07, depth - 0.27);
+  gardenRail(b, centre, y, front - depth + 0.1, width, 0.64);
+  for (const s of [-1, 1]) gardenRail(b, centre + s * width / 2, y, front - depth / 2, depth - 0.18, 0.64, pi / 2);
+  const n = Math.floor(width / 0.88);
+  for (let i = 0; i < n; i++) {
+    const x = centre + (i - (n - 1) / 2) * 0.87;
+    shrub(b, x, y, front - 0.87, 1.16, 0.74 + sin(4 * i) * 0.09, i);
+    for (const a of [0, pi / 2]) b.detail('tuft', 0, y + 0.26, 0, 0.85, 0.62, x, front - depth + 0.54, a + i);
+  }
+  for (const s of [-1, 1]) sapling(b, centre + 0.33 * width * s, y, front - depth * 0.62, 1.29 + 0.14 * s, 7 + s);
+}
+
 function gateway() {
-  const b = new Building(), f = b.wall(), brick = 0xa45b45, zinc = 0x605d60;
+  const b = new Building(), f = b.wall(), brick = 0xb4755d, zinc = 0x5f6865;
   for (const base of [gatewaySouth, gianforte]) {
     b.part('brick', prism(base, -4, 14.26, brick));
     b.part('stone', prism(base, 14.26, 14.48, 0x8b7766));
@@ -723,22 +780,24 @@ function gateway() {
   for (const side of [-1, 1]) {
     const north = side > 0, centre = north ? 19.2 : -18.05, span = north ? 23.2 : 20.9;
     const outer = north ? -20.45 : -21.7, depth = north ? 30.5 : 33.6, z = outer + depth / 2;
-    gatewayFront(b, centre, outer, span, 0, 5, north);
-    gatewayFront(b, side * 7.6, z, depth, -side * pi / 2, 7);
-    const inner = b.wall(7.6 * side, z, -side * pi / 2);
-    entrance(inner, 0, -0.65, -0.48, 2);
-    for (const s of [-1, 1]) inner('brick', 0x8a4437, s * 2.62, 1.34, -0.45, 0.56, 4.72, 0.95);
+    gatewayFront(b, centre, outer, span, 0, 5, true);
+    sixthStreet(b, side, outer, depth);
+    gatewayGarden(b, side, centre, outer, span - 0.96);
+    lantern(b, 6.83 * side, -12.07, -0.67, 4.65);
+    f('paint', 0x882333, 6.34 * side, 2.27, -12.07, 0.77, 1.62, 0.032);
+    f('paint', black, 6.34 * side, 3.1, -12.07, 1.05, 0.045, 0.061);
+    word(f, 'STEVENS', 6.34 * side, 2.54, -12.105, 0.095, false, 0xffeada);
     const outerWall = centre + span / 2 * side;
     gatewayFront(b, outerWall, north ? z : outer + 9.39, north ? depth : 18.78, side * pi / 2, north ? 7 : 4);
     const top = b.wall(centre, z);
-    top('paint', 0x484c53, 0, 16.19, 0.84, span - 3.89, 3.49, depth - 6.56);
-    top('paint', zinc, 0, 18.02, 0.84, span - 3.39, 0.22, depth - 6.1);
+    top('paint', 0x484c53, 0, 15.91, 0.84, span - 3.89, 3.07, depth - 6.56);
+    top('paint', zinc, 0, 17.49, 0.84, span - 3.39, 0.22, depth - 6.1);
     for (const s of [-1, 1]) {
       const face = b.wall(centre, z + 0.84 + (depth - 6.56) / 2 * s, s === -1 ? 0 : pi);
       for (let j = -2; j <= 2; j++) {
         const u = j * (span - 4.59) / 5;
         glazing(face, u, -0.18, 2.06, 14.75, 16.88, 2, 1, 0x9d9c8b);
-        face('paint', zinc, u, 17.09, -0.3, 2.51, 0.18, 0.85);
+        face('paint', 0x638477, u, 17.09, -0.3, 2.51, 0.18, 0.85);
       }
     }
     const back = b.wall(centre, outer + depth, pi);
@@ -750,33 +809,61 @@ function gateway() {
     const y = 1.41 + j * 4.5;
     glazing(b.wall(-41.75, z, z < 0 ? 0 : pi), 0, -0.12, 23.7, y, y + 2.91, 12, 2);
   }
-  // The two floors are visible through the span. Leave the street and both
-  // sidewalks clear and let the through-view brighten the middle of the bridge.
-  const span = 15.37, steel = 0x343a40;
-  for (const [y, h] of [[5.9, 0.48], [10.48, 0.33], [14.98, 0.39]]) {
-    f('paint', zinc, 0, y, 0, span, h, 4.06);
-    for (const s of [-1, 1]) f('paint', steel, 0, y, s * 2.01, span, h + 0.10, 0.17);
+  // Twelve facets follow the shallow bow of the glazing. The projecting
+  // fins and transoms use the same points so their edges stay on the glass.
+  const span = 15.32, steel = 0x343a40, skin: number[] = [];
+  const edgeAt = (i: number) => 2.04 + 0.52 * (1 - (i / 6) ** 2);
+  const heightAt = (i: number) => 5.58 - 0.62 * (i / 6) ** 2;
+  for (let i = -6; i < 6; i++) {
+    const x = i * span / 12, end = (i + 1) * span / 12, d = edgeAt(i), e = edgeAt(i + 1);
+    const low = heightAt(i), high = heightAt(i + 1), depth = (d + e) / 2;
+    const pitch = Math.atan2(high - low, end - x), turn = Math.atan2(e - d, end - x);
+    const center = (x + end) / 2, width = Math.hypot(end - x, e - d);
+    f('paint', 0x766f68, center, (low + high) / 2 + 0.28, 0, Math.hypot(end - x, high - low) + 0.012, 0.56, 2 * depth - 0.1, pitch);
+    f('paint', steel, x, low, 0, 0.031, 0.042, 2 * d - 0.21);
+    if (i % 2 === 0) for (const s of [-1, 1]) f('lamp', cream, center, (low + high) / 2 - 0.034, s * 1.49, 0.19, 0.075, 0.19);
+    for (const side of [-1, 1]) {
+      const strip = b.wall(center, side * depth, side * turn);
+      // Close the wedge between the arched soffit and the level glass sill.
+      const half = width / 2 + 0.004;
+      panel(b, 'paint', steel, [[-half, low], [half, high], [half, 6.06], [-half, 6.06]],
+        -0.07, 0.14, center, side * depth, side * turn);
+      for (const [y, h] of [[6.09, 0.21], [6.7, 0.072], [7.39, 0.062], [9.39, 0.075], [10.45, 0.61],
+        [11.54, 0.08], [13.98, 0.08], [15.01, 0.13]]) {
+        strip('paint', h > 0.4 ? 0x6e7478 : steel, 0, y, 0, width + 0.018, h, 0.128);
+      }
+      const a = [x, 6.1, side * d], c = [end, 15, side * e];
+      const top = [x, 15, side * d], bottom = [end, 6.1, side * e];
+      if (side < 0) skin.push(...a, ...top, ...c, ...a, ...c, ...bottom);
+      else skin.push(...a, ...bottom, ...c, ...a, ...c, ...top);
+    }
+  }
+  for (const [y, h] of [[5.89, 0.4], [10.45, 0.28], [14.92, 0.22]]) {
+    f('paint', zinc, 0, y, 0, span, h, 4.03);
   }
   for (const a of [0, pi]) {
     const w = b.wall(0, 0, a);
     for (let i = -6; i <= 6; i++) {
-      w('paint', steel, i * span / 12, 10.44, -2.017, i % 3 ? 0.072 : 0.165, 9.43, 0.15);
+      const u = i * span / 12, d = -edgeAt(i);
+      w('paint', steel, u, 10.43, d, 0.095, 9.21, 0.19);
+      if (i % 3 === 0 && Math.abs(i) < 6) for (const s of [-1, 1]) {
+        w('paint', 0xd3cfbf, u + s * 0.087, 10.56, d - 0.155, 0.079, 8.87, 0.36);
+      }
     }
-    for (const y of [6.68, 7.44, 9.52, 11.49, 14.03]) w('paint', steel, 0, y, -2.028, span, 0.087, 0.19);
     for (const y of [6.22, 10.69]) {
-      w('steel', aluminium, 0, y + 1.07, -1.64, span, 0.069, 0.1);
-      for (let i = -4; i <= 4; i++) w('steel', aluminium, i * 1.86, y + 0.48, -1.64, 0.052, 1.19, 0.05);
+      w('paint', aluminium, 0, y + 1.07, -1.64, span, 0.069, 0.1);
+      for (let i = -4; i <= 4; i++) w('paint', aluminium, i * 1.86, y + 0.48, -1.64, 0.052, 1.19, 0.05);
       w('lamp', cream, 0, y + 3.95, -0.65, 13.9, 0.057, 0.09);
     }
-    panel(b, 'paint', steel, [[-7.65, 5.76], [7.65, 5.76], [7.65, 4.88], [5.7, 5.31],
-      [3.4, 5.53], [0, 5.64], [-3.4, 5.53], [-5.7, 5.31], [-7.65, 4.88]], -2.01, 0.22, 0, 0, a);
-    for (let i = -2; i <= 2; i++) w('lamp', cream, i * 3, 5.614, -1.45, 0.34, 0.08, 0.34);
   }
+  b.part('paint', dye(rod(0.853, 0.853, 0.082, 0, 0, 0, 32).rotateX(pi / 2).translate(0, 7.02, -2.96), 0x807870));
+  b.detail('roundel', 0, 7.02, -2.98, 1.75, 1.75);
   const group = b.build();
-  const glazingSkin = new Mesh(box(span, 8.66, 3.94, 0, 10.43, 0), new MeshStandardMaterial({
-    color: 0x6290ad, roughness: 0.15, metalness: 0.28, transparent: true, opacity: 0.6, depthWrite: false,
-  }));
-  group.add(glazingSkin);
+  const sheet = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(skin), 3));
+  sheet.computeVertexNormals();
+  group.add(new Mesh(sheet, new MeshStandardMaterial({
+    color: 0x789eb9, roughness: 0.13, metalness: 0.24, transparent: true, opacity: 0.62, depthWrite: false,
+  })));
   return group;
 }
 
@@ -1781,7 +1868,9 @@ export default [
     spots: [[19.2, -5.2, 11], [-18.1, -6, 11], [-30, 2, 9], [-43, 4, 6]],
     frontage: { width: 0, noParking: 0, free: [[0, -2, 7.7], [0, -13, 8.8], [0, 8.5, 7.8]],
       lights: [[0, 7.4, -1.6, 71, 13, 0, 0, 1, 0.88, 0.71], [0, 7.4, 1.6, 71, 13, 0, 0, 1, 0.88, 0.71]] },
-    body: [gatewaySouth, gianforte], build: gateway,
+    body: [gatewaySouth, gianforte, rect(22.24, 2.98, 19.2, -21.94), rect(19.94, 2.34, -18.05, -22.87),
+      ...[-1, 1].flatMap(s => [rect(0.26, 0.26, 6.83 * s, -12.07), rect(0.86, 5.36, 7.17 * s, 0)])],
+    build: gateway,
     move(o, _, night) { flood(o, night, 0xffebcd, 0.37, 35); shine(o, night, 1.7); },
   },
   {
