@@ -1071,13 +1071,13 @@ const harries = rect(17.3, 51.6, -19.5, 15.5), southTower = rect(17.5, 38.5, 19.
 const commons: P2[] = [[24, -14.7], [37.9, -20.1], [52, -21.5], [55.7, -14.6], [61.7, 0.4],
   [39, 16.2], [41.2, 21.1], [19.3, 30.3], [18.7, 28.5], [24.2, 26.1], [24.3, 23.9],
   [28.3, 23.9], [27.6, -11.5], [24.1, -11.5]];
-const towerGlass = [0x183346, 0x224659, 0x285367, 0x243f56, 0x2c5162, 0x182c40];
-const fins = 0x294751, panels = 0x295158;
+const towerGlass = [0x25534e, 0x336461, 0x436760, 0x234e50, 0x42796f, 0x1d413b];
+const fins = 0x284640, panels = 0x37655b;
 function residence(b: Building, north: boolean) {
   const x = north ? -19.5 : 19.5, depth = north ? 51.6 : 38.5, z = north ? 15.5 : 7.75;
-  const width = north ? 17.3 : 17.5, floors = north ? 20 : 18;
+  const width = north ? 17.3 : 17.5, floors = north ? 18 : 16;
   // Floor lines sit at slightly different elevations on the two sides of the hill.
-  const podium = north ? 4.56 : 3.8, pitch = 3.12, height = podium + pitch * floors;
+  const podium = north ? 10.8 : 10.04, pitch = 3.12, height = podium + pitch * floors;
   const core = b.wall(x, z);
   core('paint', fins, 0, (height - 13) / 2, 0, width, height + 13, depth);
   core('paint', mullion, 0, height + 0.18, 0, width + 0.22, 0.37, depth + 0.41);
@@ -1091,16 +1091,20 @@ function residence(b: Building, north: boolean) {
       for (let i = 0; i < floors; i++) {
         const k = (i * 73 + col * 31 + s + n) % 19;
         const light = k === 0 || k === 8 || k === 17;
-        const offset = col % 4 === 1 ? -0.22 : (i % 3 === 0 ? 0.09 : 0);
-        side(light ? 'paint' : 'glass', light ? 0x78979d : towerGlass[k % 6], u + w * offset,
-          podium + (i + 0.57) * pitch, -0.08, w * (col % 4 === 1 ? 0.43 : 0.68), 2.23, 0.12);
+        const y = podium + (i + 0.53) * pitch;
+        const slim = col % 4 === 1;
+        side('glass', towerGlass[k % 6], u, y, -0.14, w, 2.86, 0);
+        if (slim || light) side('paint', light ? 0x93a498 : 0x427460, u - w * 0.23, y + 0.16, -0.173, w * 0.47, 2.38, 0);
+        if (!light && !slim && k % 3 === 1) side('paint', 0x132e2c, u - w * 0.21, y + 0.32, -0.178, w * 0.41, 1.41, 0);
       }
       side('paint', fins, u - w / 2, height / 2, -0.17, 0.092, height, 0.17);
       if (col % 4 === 1) side('paint', panels, u + w * 0.24, height / 2, -0.18, w * 0.49, height, 0.12);
     }
     for (let i = 0; i <= floors; i++) side('paint', fins, 0, podium + i * pitch, -0.2, depth + 0.1, 0.16, 0.12);
-    glazing(side, 0, -0.1, depth, -7, podium, n, 3);
-    for (let j = -2; j <= 2; j++) side('stone', 0xac9e8d, j * depth / 5, -1.73, -0.46, 0.57, 12.15, 0.7);
+    glazing(side, 0, -0.1, depth, -7, podium, n, 5);
+    if ((s < 0) === north) {
+      for (let j = -2; j <= 2; j++) side('stone', 0xac9e8d, j * depth / 5, 1.64, -0.46, 0.57, 17.37, 0.7);
+    }
 
     // The projecting glass stair enclosures have splayed end walls.
     const end = b.wall(x, z - s * depth / 2, s > 0 ? 0 : pi);
@@ -1137,16 +1141,107 @@ function residence(b: Building, north: boolean) {
   }
 }
 
+// The lounge looks across a terrace at the height of the campus walk.
+// The ground drops away on the river side, exposing a second, enclosed floor.
+const terrace = 5.34, riverEdge = -10.25;
+const plazaSteps = [0, 1, 2].map(i => ({ z: 25.3 + i * 0.52, y: terrace - i * 0.16 }));
+const tablePositions = [[-6, 1.74], [0, 1.74], [6, 1.74], [-7, 14], [-7, 18]];
+const courtPiers = [-5.9, 1.6, 9.1, 16.6, 24.1];
+const courtBounds = [
+  rect(21.76, 1.44, 0, riverEdge + 0.72), rect(0.12, 6.54, -5.68, 24.43), rect(0.12, 6.54, 5.68, 24.43),
+  ...[-1, 1].flatMap(s => [rect(1.12, 12.64, s * 10.24, 13.5),
+    ...courtPiers.map(z => rect(0.57, 0.57, s * 9.73, z))]),
+  ...tablePositions.map(([x, z]) => rect(2.05, 2.05, x, z)),
+];
+
+function courtFloor() {
+  const f = { x: 0, z: 0, dx: 0, dz: 1 };
+  const slab = (x: number, w: number, a: number, b: number, y: number, top = y) => ({
+    p: rect(w, b - a, x, (a + b) / 2).flat(), f, kind: 1, rgb: 0xc6beb1, up: 0, clear: true,
+    share: [1, 1, 1, 1], level: [y, y, top, top],
+  });
+  const slabs = [
+    slab(0, 21.8, riverEdge, 21.1, terrace),
+    slab(0, 11.36, 21.1, 25.3, terrace),
+    ...plazaSteps.map(({ z, y }) => slab(0, 11.36, z, z + 0.52, y)),
+    slab(0, 11.36, 26.86, 27.7, terrace - 0.48),
+    ...[-1, 1].map(s => slab(s * 8.29, 5.22, 21.1, 27.7, terrace, terrace - 0.48)),
+    // Blend back onto the sloping, cross-campus walk at the head of the court.
+    { ...slab(0, 21.8, 27.7, 33.18, terrace - 0.48), kind: 13.0625, rgb: 0xd0beae, share: [1, 1, 0, 0], up: 0.066 },
+  ];
+  return { x: 0, z: 0, own: [rect(21.8, 33.18 - riverEdge, 0, (33.18 + riverEdge) / 2).flat()], slabs, kerbs: [] };
+}
+
+function towerCourt(b: Building) {
+  const f = b.wall(), steel = 0x888b86;
+  const base = b.wall(0, riverEdge);
+  base('brick', 0x824e3b, 0, -2.1, 17.93, 21.82, 14.48, 35.86);
+  glazing(base, 0, -0.16, 20.6, -3.37, 3.56, 13, 2, fins);
+  for (const x of [-9.96, -5.8, -1.66, 1.66, 5.8, 9.96]) {
+    base('brick', 0x995a46, x, -0.21, -0.31, 0.74, 8.42, 0.76);
+  }
+  base('paint', 0x323936, 0, 4.01, -0.12, 21.81, 1.33, 0.73);
+  base('stone', 0xbab3a7, 0, 4.99, -0.16, 21.84, 0.65, 0.43);
+  base('paint', 0x473c29, 0, terrace + 0.07, 0.76, 21.78, 0.21, 1.38);
+  for (let i = 0; i < 25; i++) shrub(b, (i - 12) * 0.84, terrace + 0.12, riverEdge + 0.72, 1.23, 0.79 + 0.1 * sin(i), i);
+  gardenRail(b, 0, terrace, riverEdge + 0.13, 21.69, 1.12);
+  for (const { y, z } of plazaSteps) f('stone', 0xc3bcae, 0, y - 0.13, z + 0.26, 11.36, 0.238, 0.52);
+  for (const s of [-1, 1]) {
+    const light = b.wall(s * 6.28, 25.47);
+    light('paint', 0x918c7e, 0, 6.82, 0, 0.13, 4.04, 0.13);
+    light('lamp', cream, 0, 9.58, 0, 0.104, 1.5, 0.104);
+    const rail = b.wall(5.68 * s, 0, pi / 2);
+    for (const z of [21.21, 23.4, 25.59, 27.67]) rail('steel', steel, z, terrace + 0.18, 0, 0.054, 1.41, 0.054);
+    rail('steel', steel, 23.39, terrace + 0.9, 0, 4.46, 0.064, 0.064);
+    rail('steel', steel, 26.65, terrace + 0.66, 0, 2.15, 0.064, 0.064, -0.228);
+    sapling(b, s * 6.34, terrace, -9.41, 1.26, 3 + s);
+    const face = b.wall(10.72 * s, 0, -s * pi / 2);
+    face('brick', 0x934f37, -s * 8.2, 8.12, -0.06, 36.4, 5.55, 0.46);
+    for (let j = 0; j < 5; j++) {
+      const z = courtPiers[j], u = -s * z;
+      b.part('stone', dye(rod(0.273, 0.273, 5.77, 9.73 * s, terrace - 0.3, z, 10), 0xd4cabc));
+      if (j < 4) glazing(face, u - s * 3.75, -0.34, 5.6, terrace, 10.64, 5, 2, black);
+    }
+    // A sheltered door between the square brick piers.
+    const u = -s * 12.85;
+    entrance(face, u, -0.51, terrace - 0.14, 2);
+    const lip = s > 0 ? -2.48 : -3.91;
+    face('paint', 0x493d32, u, 9.17, lip, 5.58, 0.51, 0.16);
+    word(face, s > 0 ? 'CLARK TOWER' : 'HARRIES TOWER', u, 9.17, lip - 0.102, 0.29, false, 0xffefcf);
+    if (s < 0) {
+      face('glass', 0x90b0ae, u, 8.96, -2.16, 15.12, 0.107, 3.41);
+      for (let i = -3; i <= 3; i++) face('steel', steel, u + i * 2.44, 9.09, -2.12, 0.08, 0.18, 3.58);
+    }
+  }
+  for (const [x, z] of tablePositions) {
+    const table = b.wall(x, z, 0.7 * z);
+    b.part('paint', dye(rod(0.59, 0.59, 0.066, x, terrace + 0.75, z, 12), 0x564c42));
+    table('steel', steel, 0, terrace + 0.39, 0, 0.08, 0.77, 0.08);
+    for (let j = 0; j < 4; j++) {
+      const chair = b.wall(x, z, j * pi / 2 + z * 0.7);
+      const tint = j % 2 ? 0x913d2f : 0x353b38;
+      chair('paint', tint, 0, terrace + 0.46, -0.79, 0.415, 0.048, 0.39);
+      chair('paint', tint, 0, terrace + 0.67, -0.99, 0.41, 0.45, 0.057);
+      for (const leg of [-0.176, 0.176]) for (const v of [-0.94, -0.64]) {
+        chair('steel', steel, leg, terrace + 0.22, v, 0.029, 0.46, 0.029);
+      }
+    }
+  }
+}
+
 function universityCenter() {
   const b = new Building(), f = b.wall();
   residence(b, true);
   residence(b, false);
+  towerCourt(b);
   // The cross-campus passage rises above the path between the two halls.
-  f('paint', 0x34383a, 0, 12.24, 0, 21.9, 0.71, 9.53);
+  f('paint', 0x895d45, 0, 12.24, 0, 21.9, 0.71, 9.53);
+  for (let j = -12; j <= 12; j++) f('paint', 0x52382c, j * 0.856, 11.88, 0, 0.033, 0.025, 9.46);
   f('paint', fins, 0, 20.64, 0, 21.86, 0.45, 9.36);
   for (const a of [0, pi]) {
     const wall = b.wall(0, 0, a);
     glazing(wall, 0, -4.57, 21.9, 12.56, 20.51, 16, 4, 0x526873);
+    for (const h of [13.83, 16.58, 19.72]) wall('paint', fins, 0, h, -4.822, 21.82, 0.109, 0.17);
     wall('paint', 0x895d44, 0, 12.52, -4.7, 21.91, 0.86, 0.32);
     for (let i = 0; i < 8; i++) wall('paint', 0x91a7ad, (i - 3.5) * 2.71, 16.65, -4.73,
       0.17, 7.76, 0.16, (i % 2 ? 1 : -1) * 0.352);
@@ -1874,11 +1969,11 @@ export default [
     name: 'University Center Complex', lat: 40.7439818, lon: -74.0246527, look: 151.65, high: true,
     clear: 5.6, spots: [[-19.5, 13, 12], [-19.5, -5, 8.75], [-19.5, 30, 9],
       [19.5, 7, 12], [19.5, -6, 8.75], [19.5, 22, 8.75], [40.1, 4.4, 18], [32, 23, 9]],
-    body: [harries, southTower, commons, rect(9.3, 5.4, -19.5, -12.83), rect(9.3, 5.4, 19.5, -14.1),
+    body: [harries, southTower, commons, ...courtBounds, rect(9.3, 5.4, -19.5, -12.83), rect(9.3, 5.4, 19.5, -14.1),
       rect(9.3, 2.5, -19.5, 42.5), rect(9.3, 2.5, 19.5, 28.14)],
     frontage: { width: 0, noParking: 0, free: [[0, 0, 10.7], [1, 16, 9.8], [3, 36, 6.5]],
       lights: [[0, 11.8, 0, 100, 20, 0, 0, 1, 0.9, 0.74]] },
-    build: universityCenter, move(o, _, night) { shine(o, night); },
+    floor: courtFloor, build: universityCenter, move(o, _, night) { shine(o, night); },
   },
   {
     name: 'Wesley J. Howe Center', lat: 40.7448209, lon: -74.0238943, look: 193, high: true, clear: 14,
