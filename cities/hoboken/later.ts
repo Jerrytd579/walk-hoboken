@@ -56,8 +56,35 @@ function campusTrim() {
   return trimSheet;
 }
 
+// Build the solid parts of the planting in a single pass. The leafy
+// outlines are drawn by the textured sprays on the same landmark.
+type Bud = [number, number, number, number, number, number, number];
+const clump = new IcosahedronGeometry(1, 0);
+function plantShapes(buds: Bud[]) {
+  const vertices = clump.attributes.position.array, p = new Float32Array(buds.length * vertices.length);
+  const rgb = new Float32Array(p.length), tint = new Color();
+  let i = 0;
+  for (const [x, y, z, r, h, turn, paint] of buds) {
+    const c = r * cos(turn), s = r * sin(turn);
+    tint.setHex(paint);
+    for (let j = 0; j < vertices.length; j += 3, i += 3) {
+      const u = vertices[j], v = vertices[j + 2];
+      p[i] = x + u * c + v * s;
+      p[i + 1] = y + h * vertices[j + 1];
+      p[i + 2] = z - u * s + v * c;
+      rgb[i] = tint.r; rgb[i + 1] = tint.g; rgb[i + 2] = tint.b;
+    }
+  }
+  const g = new BufferGeometry().setAttribute('position', new BufferAttribute(p, 3))
+    .setAttribute('color', new BufferAttribute(rgb, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 const cutoutColour = new Color();
 export class Building {
+  private readonly buds: Bud[] = [];
+  bud(...shape: Bud) { this.buds.push(shape); }
   private readonly detailColour: number[] = [];
   private readonly detailPosition: number[] = [];
   private readonly detailUV: number[] = [];
@@ -88,6 +115,7 @@ export class Building {
   }
   build(x = 0, z = 0, y = 0) {
     const g = new Group();
+    if (this.buds.length) this.part('paint', plantShapes(this.buds));
     if (this.detailPosition.length) {
       const surface = new BufferGeometry()
         .setAttribute('position', new BufferAttribute(new Float32Array(this.detailPosition), 3))
@@ -113,13 +141,11 @@ export class Building {
 export type Wall = ReturnType<Building['wall']>;
 
 const black = 0x27292c;
-const clump = new IcosahedronGeometry(1, 0);
 // A solid core casts a shadow. Overlapping sprays break up the silhouette
 // from both the street and the paths alongside the planting beds.
 export function shrub(b: Building, x: number, y: number, z: number, w: number, h: number, seed: number, tree = false) {
   const tint = tree ? 0x677630 : seed % 3 ? 0x435425 : 0x54692e;
-  b.part('paint', dye(clump.clone().rotateY(seed * 1.7)
-    .scale(w * 0.245, h * 0.325, w * 0.245).translate(x, y + h * 0.46, z), tint));
+  b.bud(x, y + h * 0.46, z, w * 0.245, h * 0.325, seed * 1.7, tint);
   const n = tree ? 7 : 5;
   for (let j = 0; j < n; j++) {
     const a = 2 * pi * j / n + seed * 2.4, k = 0.95 + 0.09 * sin(seed + j * 1.7);
