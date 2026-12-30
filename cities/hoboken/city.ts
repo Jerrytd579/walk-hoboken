@@ -76,7 +76,7 @@ export default {
     { name: 'Peirce Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7434988, lon: -74.0269506, look: 103, exact: true, up: 15 },
     { name: 'Kidde Hall', kind: 'Landmark', everyday: 'River Terrace', lat: 40.7437316, lon: -74.0268796, look: 103, exact: true, up: 16 },
     { name: 'Wesley J. Howe Center', kind: 'Tower', everyday: 'Administration', lat: 40.744695, lon: -74.02459, look: 55, exact: true, up: 21 },
-    { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744645, lon: -74.025014, look: 284, exact: true, up: 16 },
+    { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744601, lon: -74.025018, look: 283, exact: true, up: 13 },
     { name: 'Schaefer Athletic Center', kind: 'Stadium', everyday: 'Athletics & recreation', lat: 40.744119, lon: -74.025318, look: 276, exact: true, up: 10 },
   ],
 } satisfies City;

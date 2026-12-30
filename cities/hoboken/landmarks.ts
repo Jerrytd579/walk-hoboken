@@ -1411,24 +1411,41 @@ function anchor() {
   return b.build();
 }
 
-// Samuel C. Williams Library. The roof extends over an open arcade facing the lawn.
-const stacks: P2[] = [[-10.3, -27.85], [17, -27.85], [17.35, 27.8], [-17.18, 27.8],
+// Samuel C. Williams Library. Keep the covered L-shaped approach open from
+// both the south lawn and the east arcade. The main doors are inside the cut.
+const stacks: P2[] = [[-8.58, -27.85], [17, -27.85], [17.35, 27.8], [-17.18, 27.8],
   [-17.18, 23.38], [-13.28, 23.38], [-13.28, -12.38], [-6.92, -12.38],
-  [-6.92, -16.66], [-13.28, -16.66], [-13.28, -23.64], [-10.3, -23.64]];
+  [-6.92, -16.66], [-8.58, -16.66]];
+const libraryCorner: P2[] = [[-17.12, -27.85], [-11.93, -27.85], [-11.93, -16.66],
+  [-13.28, -16.66], [-13.28, -23.64], [-17.12, -23.64]];
 const porchPiers = [[-21.77, 0.57], [-18.56, 0.85], [-12.05, 0.69], [-5.3, 0.79],
-  [1.35, 3.3], [8.4, 0.75], [15.2, 0.89], [21.96, 0.75]];
+  [1.35, 3.3], [8.4, 0.75], [15.2, 0.89], [20.37, 0.75]];
+
+function libraryWalk() {
+  const f = { x: 0, z: 0, dx: 1, dz: 0 };
+  const own = [rect(3.35, 11.19, -10.255, -22.255), rect(10.3, 4.28, -12.07, -14.52),
+    rect(9.6, 2.9, -22.02, -14.42), rect(3.24, 2.35, -10.25, -29.025)].map(r => r.flat());
+  const slabs = own.map(p => ({ p, f, kind: 13.0625, rgb: 0xb6a48b, up: 0.064, clear: true }));
+  return { x: 0, z: 0, own, slabs, kerbs: [] };
+}
 
 function williamsLibrary() {
-  const b = new Building(), brick = 0x8e5545, soffit = 0xd3be95;
+  const b = new Building(), brick = 0x865142, soffit = 0xc1ac8a;
   b.part('brick', prism(stacks, -4.8, 16.28, brick));
+  b.part('brick', prism(libraryCorner, -4.8, 16.28, brick));
   const f = b.wall();
-  f('brick', brick, -13.71, 13.58, -25.745, 6.82, 5.4, 4.21);
-  f('brick', brick, -15.18, 3.38, -25.745, 3.88, 15, 4.21);
-  // The stair cut and ground-level recess face the athletic center.
+  f('brick', brick, -10.255, 12.18, -22.255, 3.36, 8.2, 11.19);
+  f('concrete', soffit, -10.255, 8.06, -22.255, 3.35, 0.13, 11.19);
+  for (let i = 0; i < 3; i++) f('lamp', cream, -10.25, 7.98, -25.8 + i * 3.42, 0.43, 0.09, 0.43);
   const south = b.wall(0, -27.85);
-  for (const u of [-6.21, -1.09]) {
-    south('paint', black, u, 2.86, -0.1, 2.15, 3.15, 0.21);
-    for (const s of [-1, 1]) south('glass', pane, u + s * 0.49, 3, -0.25, 0.87, 2.42, 0.1);
+  for (const [u, y, w] of [[-5.11, 1.19, 1.32], [-0.88, 0.56, 2.05]]) {
+    south('paint', black, u, y + 1.45, -0.08, w + 0.24, 3.2, 0.2);
+    for (const side of [-1, 1]) {
+      south('glass', pane, u + side * w / 4, y + 1.26, -0.2, w / 2 - 0.09, 2.26, 0);
+      south('steel', aluminium, u + side * 0.14, y + 1.15, -0.24, 0.04, 0.63, 0.11);
+    }
+    south('glass', 0x536369, u, y + 2.71, -0.2, w - 0.14, 0.36, 0);
+    south('steel', 0x8d8274, u, y + 3.15, -0.12, w + 0.43, 0.095, 0.32);
   }
   f('brick', brick, -12.05, 14.7, 0.09, 10.11, 3.16, 48.1);
   f('concrete', soffit, -15.15, 13.04, -0.02, 3.84, 0.16, 47.74);
@@ -1442,16 +1459,32 @@ function williamsLibrary() {
     if (span > 1) continue;
     f('lamp', cream, -15.2, 12.89, z + 1.35, 0.53, 0.13, 0.55);
   }
-  entrance(east, 8.6, -0.38, 1.61, 2);
-  b.detail('williams', 8.6, 5.52, -0.38, 5.22, 0.92, -13.28, 0, -pi / 2);
+  // Deep entrance bay, with the lettering on the lintel facing the walk.
+  const door = b.wall(-6.92, -14.42, -pi / 2);
+  glazing(door, 0, -0.03, 4.1, 0.85, 8.03, 4, 2);
+  entrance(door, 0, -0.25, 1.02, 1);
+  f('brick', brick, -10.08, 10.59, -14.52, 6.32, 5.09, 4.28);
+  f('concrete', soffit, -10.08, 8.02, -14.52, 6.32, 0.11, 4.28);
+  f('lamp', cream, -10.12, 7.94, -14.41, 0.48, 0.08, 0.48);
+  f('paint', 0x2c2927, -13.4, 7.9, -14.52, 0.38, 1.15, 4.34);
+  b.detail('williams', 14.52, 7.89, -0.34, 4.21, 0.91, -13.28, 0, -pi / 2);
   f('concrete', 0x827470, 0, 16.4, 0, 34.5, 0.28, 55.91);
   f('paint', 0x6b6a68, 0, 17.46, -2.5, 15, 1.98, 20.1);
   for (const s of [-1, 1]) {
     const side = b.wall(0, 27.8, pi);
     for (let j = 0; j < 5; j++) for (const y of [5.72, 10.62]) {
-      side('glass', 0x30383b, s * (1.15 + j * 1.98), y, -0.1, 0.66, 1.75, 0.18);
+      side('glass', 0x30383b, s * (1.15 + j * 1.98), y, -0.1, 0.66, 1.75, 0);
     }
   }
+  entrance(b.wall(0, 27.8, pi), -12.81, -0.16, -0.84, 1);
+  f('brick', brick, -15.18, 5.64, 22.06, 3.89, 15, 2.65);
+  const northEntry = b.wall(-17.12, 22.06, -pi / 2);
+  northEntry('paint', black, 0, 3.55, -0.045, 2.2, 3.16, 0.11);
+  for (const s of [-1, 1]) {
+    northEntry('glass', pane, s * 0.501, 3.41, -0.14, 0.93, 2.39, 0);
+    northEntry('steel', aluminium, s * 0.116, 3.26, -0.18, 0.04, 0.68, 0.12);
+  }
+  northEntry('glass', pane, 0, 4.86, -0.14, 1.94, 0.33, 0);
   return b.build();
 }
 
@@ -2045,9 +2078,9 @@ export default [
   {
     name: 'Samuel C. Williams Library', lat: 40.7447889, lon: -74.0253343, look: 193,
     clear: 15.72, spots: [[-11.8, -14.5, 4.67], [11, -29.75, 4.6]],
-    body: [stacks, rect(3.88, 4.21, -15.18, -25.745), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z))],
+    body: [stacks, libraryCorner, rect(3.89, 2.65, -15.18, 22.06), ...porchPiers.map(([z, w]) => rect(3.89, w, -15.18, z))],
     frontage: { width: 0, noParking: 0, free: [[-15.6, -7.2, 4.35], [-15.7, -14, 4.4]] },
-    build: williamsLibrary, move(o, _, night) { shine(o, night); },
+    floor: libraryWalk, build: williamsLibrary, move(o, _, night) { shine(o, night); },
   },
   {
     name: 'Hoboken City Hall', lat: 40.7372437, lon: -74.0314042, look: 103, clear: 17.3,
