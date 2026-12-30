@@ -1,6 +1,6 @@
 // Geometry and plantings shared by Hoboken's on-demand landmark models.
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
-import { box, dye, lights, made, rod, type Made, type Parts } from '../../src/landmarks/kit';
+import { box, dye, lights, made, rect, rod, type Made, type Parts } from '../../src/landmarks/kit';
 
 import { torch } from './places/torch';
 export { torch };
@@ -175,6 +175,65 @@ export function evergreen(b: Building, x: number, y: number, z: number, h: numbe
       const a = j * pi / 4 + i * 1.2;
       b.detail('crown', 0, at + 0.36 + 0.13 * sin(j + i), -r * 0.84, 1.29 * r, h * 0.168, x, z, a,
         j % 3 === 0 ? 0x9ebcbd : 0xb9c9ce);
+    }
+  }
+}
+
+// Entries around the rounded wall of Walker Gym. The higher door faces
+// the path to the library. The shorter stair is beside the campus walk.
+export function gymApproach(x: number, z: number, bearing: number, start: number, n: number, run: number) {
+  const tall = n > 2, w = tall ? 2.28 : 1.91, rise = 0.165, level = start + n * rise;
+  const lead = tall ? 0.62 : 0.96, range = lead + n * run;
+  const c = cos(bearing), s = sin(bearing);
+  const boxAt = (width: number, from: number, to: number, offset = 0) =>
+    rect(width, to - from, offset, (to + from) / 2)
+      .map(([u, v]): [number, number] => [x + c * u - s * v, z + s * u + c * v]);
+  const treads = [...Array.from({ length: n }, (_, j) => {
+    const v = -range + j * run;
+    return { v, y: start + (j + 1) * rise, ring: boxAt(w, v, v + run) };
+  }), { v: -lead, y: level, ring: boxAt(w, -lead, 0) }];
+  const blocks = [boxAt(2.27, -0.48, 0.27), ...[-1, 1].map(side => boxAt(0.18, -range, -0.38, side * w / 2))];
+  return { x, z, bearing, tall, w, lead, range, start, n, rise, run, level, treads, blocks };
+}
+
+export function gymEntry(b: Building, entry: ReturnType<typeof gymApproach>) {
+  const { x, z, bearing, tall, w, lead, range, start, n, rise, run, level } = entry;
+  const f = b.wall(x, z, bearing), cap = 0xc4b89e, trim = 0xe0d5be, door = 0x202d2b;
+  f('brick', 0x59362c, 0, level + 1.61, 0.11, w + 0.34, 3.65, 0.81);
+  f('paint', 0x191d1c, 0, level + 1.48, -0.345, 1.93, 3.02, 0.16);
+  for (const side of [-1, 1]) {
+    f('paint', door, 0.439 * side, level + 1.19, -0.46, 0.841, 2.37, 0.087);
+    for (const u of [0.237, 0.621]) for (const [y, height] of [[1.02, 1.71], [2.06, 0.29]]) {
+      f('paint', 0x38423f, u * side, level + y, -0.515, 0.351, height, 0);
+      f('paint', door, u * side, level + y, -0.525, 0.281, height - 0.076, 0);
+    }
+    f('paint', 0xbbb6a5, side * 0.074, level + 1.16, -0.56, 0.041, 0.53, 0.084);
+    f('stone', cap, side * 1.016, level + 1.57, -0.336, 0.243, 3.14, 0.35);
+    f('stone', trim, side * 1.02, level + 1.58, -0.512, 0.139, 3.16, 0.071);
+    f('stone', cap, side * 1.037, level + 3.03, -0.405, 0.331, 0.216, 0.43);
+  }
+  f('glass', 0x415956, 0, level + 2.698, -0.477, 1.714, 0.483, 0);
+  f('stone', cap, 0, level + 3.26, -0.344, 2.49, 0.25, 0.61);
+  f('stone', trim, 0, level + 3.42, -0.39, 2.79, 0.115, 0.79);
+  f('lamp', 0xffedc0, 0, level + 3.07, -0.523, 0.32, 0.121, 0.1);
+  f('stone', cap, 0, level - 0.73, -lead / 2, w, 1.46, lead);
+  for (const { v, y } of entry.treads.slice(0, n)) {
+    f('stone', 0xb2a48d, 0, y - 0.35, v + run * 0.5, w, 0.7, run);
+    f('stone', trim, 0, y - 0.016, v - 0.008, w, 0.032, 0.037);
+  }
+  for (const side of [-1, 1]) {
+    const u = side * w / 2, rail = b.wall(x + u * cos(bearing), z + u * sin(bearing), bearing + pi / 2);
+    const pitch = Math.atan2(n * rise, n * run);
+    if (tall) {
+      for (let i = 0; i < n; i++) {
+        rail('brick', 0x693f33, -range + run * (i + 0.5), start + i * rise - 0.42, 0, run, 1.42, 0.22);
+      }
+      rail('stone', cap, -range + run * n / 2, (level + start) / 2 + 0.298, 0,
+        Math.hypot(n * run, n * rise) + 0.103, 0.174, 0.283, pitch);
+    } else {
+      for (const v of [-0.58, -range]) rail('paint', black, v, (v < -1 ? start : level) + 0.39, 0, 0.046, 1.21, 0.046);
+      rail('paint', black, -range + run, (level + start) / 2 + 0.96, 0, Math.hypot(n * run, n * rise), 0.058, 0.054, pitch);
+      rail('paint', black, -lead + 0.195, level + 0.96, 0, 0.423, 0.058, 0.055);
     }
   }
 }

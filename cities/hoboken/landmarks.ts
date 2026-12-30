@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { dye, flood, prism, rect, rod, shine, type P2 } from '../../src/landmarks/kit';
-import { Building, evergreen, gardenRail, sapling, shadeTree, shrub, torch, type Finish, type Wall } from './later';
+import { Building, evergreen, gardenRail, gymApproach, gymEntry, sapling, shadeTree, shrub, torch, type Finish, type Wall } from './later';
 
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
 const bronze = 0x493932, trim = 0x755548, black = 0x27292c, copper = 0x53857a, edge = 0x84b1a0;
@@ -986,6 +986,24 @@ function oval(rx: number, rz: number, n: number): P2[] {
   return Array.from({ length: n }, (_, i) => [rx * sin(i * 2 * pi / n), -rz * cos(i * 2 * pi / n)]);
 }
 const track = oval(18.18, 14.11, 48);
+const trackDoors = [
+  gymApproach(5.52, 13.42, pi - 0.24, 2.62, 7, 0.239),
+  gymApproach(18.08, -1.58, pi / 2 - 0.132, 0.41, 2, 0.328),
+];
+
+function walkerCourt() {
+  const court = stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase);
+  for (const { bearing, treads } of trackDoors) {
+    const f = { x: 0, z: 0, dx: cos(bearing), dz: sin(bearing) };
+    for (const { ring, y } of treads) {
+      const p = ring.flat();
+      court.own.push(p);
+      court.slabs.push({ p, f, kind: 1, rgb: 0xb9ac97, up: 0, clear: true,
+        share: [1, 1, 1, 1], level: Array(4).fill(y + gymBase), under: 0.1 });
+    }
+  }
+  return court;
+}
 function walkerGym() {
   const b = new Building(), brick = 0x714039, terra = 0x955744, frame = 0x344947, stone = 0xe3c6a3;
   b.part('brick', prism(track, -5.2, 10.92, brick));
@@ -1001,12 +1019,13 @@ function walkerGym() {
     g('paint', frame, len / 2, 10.68, -0.42, 0.13, 0.42, 0.94);
     if (i % 2) {
       glazing(g, 0, -0.13, len * 0.86, 8.33, 10.48, 3, 2, frame);
-      glazing(g, 0, -0.14, 1.1, -1.62, 1.21, 2, 3, frame);
+      if (i !== 11) glazing(g, 0, -0.14, 1.1, -1.62, 1.21, 2, 3, frame);
     } else {
       g('stone', stone, 0, 9.39, -0.13, len * 0.76, 1.67, 0.22);
       b.detail('urn', 0, 9.39, -0.265, len * 0.78, 1.72, (x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
     }
   }
+  for (const door of trackDoors) gymEntry(b, door);
   const front = b.wall(0, -14.14);
   front('brick', brick, 0, 4.66, 2.76, 20.9, 17.86, 5.52);
   front('stone', stone, 0, 13.63, 2.76, 21.24, 0.18, 5.95);
@@ -2109,10 +2128,10 @@ export default [
   },
   {
     name: 'Walker Gymnasium', lat: 40.7437786, lon: -74.025764, look: 209, clear: 15.6,
-    body: [track, rect(20.9, 5.52, 0, -11.38), ...[-1, 1].flatMap(s =>
+    body: [track, ...trackDoors.flatMap(door => door.blocks), rect(20.9, 5.52, 0, -11.38), ...[-1, 1].flatMap(s =>
       [rect(7.04, 6.3, 7.25 * s, -17.24), rect(0.29, 4.13, 3.75 * s, -22.39)])],
     frontage: { width: 0, noParking: 0, free: [[0, -22, 12], [0, -32, 8]] },
-    floor: () => stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase),
+    floor: walkerCourt,
     build: walkerGym, move(o, _, night) { flood(o, night, 0xffce96, 0.49, 27); shine(o, night); },
   },
   {
