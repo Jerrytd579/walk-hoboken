@@ -91,7 +91,7 @@ Start on the east side of Hudson Street where the terminal route ends. The walk 
 
 ## Campus and downtown
 
-- Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The public approach is on the 5th Street side. The central pavilion, paired wings and rear stage use separate roof profiles. The lamp posts, front walk and 14 stair treads have collision or walking surfaces. Heights and decorative details are estimated from the references.
+- Edwin A. Stevens Hall and DeBaun Auditorium follow OpenStreetMap way 26974144. The DeBaun entrance faces 5th Street. A second stair on Hudson Street separates three wide window bays from the narrower windows to the north. The central pavilion, paired wings and rear stage use separate roof profiles. The front walk, 14 front treads and 12 side treads have walking surfaces. The Hudson Street lawn and hedges follow the hill. Heights and decorative details are estimated from the references.
 - The 2021 overhead and March 2026 front view of Stevens Hall take precedence over older reference photos. The stone window heads, arch, door glazing and tower panels are interpretations of the visible details.
 - Gateway South Hall and Gianforte Family Hall use ways 723879034 and 723879033. Way 976860366 describes two elevated floors above 6th Street. The street below stays walkable. Façade details and signs are approximations.
 - Babbio Center (182954082) and the Burchard Building (182954081) face each other on River Terrace. The front approach to Babbio has a short climb. The rear terrace and the service side of Burchard are simplified.

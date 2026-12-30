@@ -434,7 +434,7 @@ function steps(b: Building, width: number, from: number, to: number, door: numbe
 const eastHall: P2[] = [[-27.2, -22.1], [-9, -22.1], [-9, -24.8], [9, -24.8], [9, -22.1],
   [27.2, -22.1], [27.2, 10.5], [16.3, 10.5], [16.3, -1.5], [11.9, -1.5], [11.9, 6.8],
   [8, 6.8], [8, 24.8], [-10.2, 24.8], [-10.2, 13.3], [-27.2, 13.3]];
-const gneiss = 0x8c8b91, sandstone = 0xad7664, lintel = 0xe0bd99, reveal = 0x302e2d;
+const gneiss = 0x9b9c9d, sandstone = 0xb48671, lintel = 0xe5c8a5, reveal = 0x302e2d;
 const slate = 0x747c86, verdigris = 0x659386;
 const hallStairs = [8.6, -34.5, -27.5, -24.6, -1, 1.24, 14] as const;
 
@@ -490,24 +490,33 @@ function hallWing(b: Building, side: number) {
     }
     f('copper', verdigris, 0, 12.67, -0.15, width + 0.31, 0.22, 0.47);
     for (const end of [-1, 1]) f('stone', sandstone, end * (width / 2 - 0.17), 5.37, -0.07, 0.33, 14.5, 0.22);
-    for (let i = 0; i < count; i++) {
-      const u = (i + 0.5 - count / 2) * (width - 0.54) / count;
-      const door = a === -pi / 2 && i === 3;
-      if (door) {
+    const hudson = a === pi / 2;
+    // Three wide openings south of the entry and five closely spaced ones north of it.
+    const bays = hudson ? [-19.52, -14.67, -9.82, westDoor, -1.53, 1.14, 3.81, 6.48, 9.15].map(v => v - z)
+      : Array.from({ length: count }, (_, i) => (i + 0.5 - count / 2) * (width - 0.54) / count);
+    for (const [i, u] of bays.entries()) {
+      const door = Math.abs(a) === pi / 2 && i === 3;
+      const w = hudson ? (i < 3 ? 1.76 : 1.18) : 1.43;
+      if (door && !hudson) {
         f('paint', 0x372f29, u, 1.47, -0.15, 2, 4.2, 0.31);
         f('stone', lintel, u, 3.58, -0.22, 2.52, 0.34, 0.42);
         arch(f, 'stone', lintel, u, 3.7, -0.24, 1.02, 0.94, 0.28, 7);
-      } else {
-        f('stone', sandstone, u, -0.06, -0.12, 1.67, 1.58, 0.25);
-        f('glass', 0x39444a, u, -0.06, -0.26, 1.35, 1.34, 0.08);
+      } else if (!door) {
+        f('stone', sandstone, u, -0.06, -0.12, w + 0.24, 1.58, 0.25);
+        f('glass', 0x39444a, u, -0.06, -0.26, w - 0.08, 1.34, 0.08);
         f('paint', reveal, u, -0.06, -0.32, 0.093, 1.4, 0.1);
-        sash(f, u, 3.82, 1.43, 2.64, false, i);
+        sash(f, u, 3.82, w, 2.64, false, i);
+        if (hudson) {
+          const shade = 0.41 + (i * 11 % 5) * 0.22;
+          f('paint', 0x99988f, u, 5.14 - shade / 2, -0.235, w - 0.05, shade, 0);
+          b.detail('rose', u, 5.53, -0.323, 0.36, 0.36, 27.2, z, a);
+        }
       }
-      sash(f, u, 9.07, 1.43, 2.64, true, i + 2);
+      sash(f, u, 9.07, w, 2.64, true, i + 2);
       const wallX = x + distance * sin(a), wallZ = z - distance * cos(a);
-      b.detail('hood', u, 10.98, -0.366, 1.81, 1.26, wallX, wallZ, a);
-      if (i % 2) b.detail('sash', u, 9.07, -0.238, 1.42, 2.64, wallX, wallZ, a);
-      if (!door && i % 3 !== 1) b.detail('sash', u, 3.82, -0.238, 1.42, 2.64, wallX, wallZ, a);
+      b.detail('hood', u, 10.98, -0.366, w + 0.38, 1.26, wallX, wallZ, a);
+      if (i % 2) b.detail('sash', u, 9.07, -0.238, w - 0.01, 2.64, wallX, wallZ, a);
+      if (!door && i % 3 !== 1) b.detail('sash', u, 3.82, -0.238, w - 0.01, 2.64, wallX, wallZ, a);
       // Slate cheeks leave the dormer panes upright on the sloping mansard.
       f('slate', 0x41464b, u, 14.59, 0.47, 1.75, 2.57, 1.32);
       f('glass', i % 2 ? 0x53646d : 0x324856, u, 14.51, -0.217, 1.32, 2.18, 0.065);
@@ -579,6 +588,85 @@ function stevensDoor(b: Building) {
   b.detail('debaun', 0, 3.87, -25.603, 3.69, 0.48);
 }
 
+// The Hudson Street entrance occupies the fourth bay up from 5th Street.
+// Local x grows out towards Hudson, so this stair runs across the main one.
+const westDoor = -4.91, westWidth = 3.95;
+const westSteps = Array.from({ length: 12 }, (_, i) => {
+  const from = 32.42 - i * 0.35, to = i === 11 ? 27.2 : from - 0.35;
+  return { from, to, y: -1.055 + (i + 1) * 0.182, p: rect(from - to, westWidth, (from + to) / 2, westDoor).flat() };
+});
+const westLawns = [[-51.5, westDoor - 2.17], [westDoor + 2.17, 10.41]];
+function hallGround() {
+  const front = stairCourt(...hallStairs, 6.8, -54.9, 0xa48069, 0xb17556);
+  const f = { x: 0, z: 0, dx: 0, dz: 1 };
+  const flight = westSteps.map(({ p, y }) => ({
+    p, f, kind: 1, rgb: 0x9f7660, up: 0, clear: true, share: [1, 1, 1, 1], level: Array(4).fill(y), under: 0.1,
+  }));
+  const turf = westLawns.flatMap(([a, b]) => [
+    { p: rect(4.47, b - a, 29.42, (a + b) / 2).flat(), f, kind: 2, rgb: 0x81935a, up: 0.09, clear: true },
+    { p: rect(1.21, b - a, 32.25, (a + b) / 2).flat(), f, kind: 3.125, rgb: 0x4a3c2d, up: 0.094, clear: true },
+  ]);
+  const apron = { p: rect(1.08, 4.34, 32.96, westDoor).flat(), f, kind: 1, rgb: 0xbdb4a5, up: 0.075, clear: true };
+  const side = [...flight, apron, ...turf];
+  return { ...front, own: [...front.own, ...side.map(s => s.p)], slabs: [...front.slabs, ...side] };
+}
+
+function hudsonDoor(b: Building) {
+  const x = 27.2, a = pi / 2, f = b.wall(x, westDoor, a);
+  const stone = 0x9b7464;
+  for (const { from, to, y } of westSteps) {
+    f('stone', stone, 0, y - 0.32, x - (from + to) / 2, westWidth, 0.64, from - to);
+    f('stone', 0xc8ad93, 0, y - 0.026, x - from - 0.021, westWidth, 0.052, 0.056);
+  }
+  f('stone', sandstone, 0, 2.97, -0.18, 2.61, 3.76, 0.42);
+  f('paint', 0x352b26, 0, 2.76, -0.44, 1.99, 3.27, 0.23);
+  f('stone', lintel, 0, 4.47, -0.36, 2.85, 0.28, 0.59);
+  panel(b, 'stone', lintel, [[-1.24, 4.56], [-0.89, 5.18], [0, 5.8], [0.89, 5.18], [1.24, 4.56]], -0.43, 0.36, x, westDoor, a);
+  b.detail('hood', 0, 5.19, -0.51, 2.58, 1.46, x, westDoor, a);
+  for (const s of [-1, 1]) {
+    f('paint', 0x463a33, s * 0.46, 2.78, -0.56, 0.86, 2.96, 0.1);
+    glazing(f, s * 0.46, -0.62, 0.67, 2.85, 4.08, 2, 3, reveal);
+    f('gold', 0xbca47e, s * 0.15, 2.36, -0.73, 0.055, 0.42, 0.08);
+    f('lamp', cream, s * 1.69, 4.07, -0.51, 0.29, 0.38, 0.29);
+    for (const y of [3.85, 4.31]) f('paint', black, s * 1.69, y, -0.5, 0.4, 0.086, 0.4);
+    const z = westDoor + s * westWidth / 2, rail = b.wall(0, z);
+    panel(b, 'stone', stone, [[27.2, -1.4], [32.53, -1.4], [32.53, -0.77], [28.57, 1.32], [27.2, 1.32]], z - 0.17, 0.34);
+    for (const [i, q] of westSteps.entries()) if (i % 2 === 0 || i === 11) {
+      rail('paint', black, q.from, q.y + 0.43, 0, 0.048, 1.06, 0.048);
+    }
+    rail('paint', black, 30.49, 1.03, 0, 4.52, 0.084, 0.08, -Math.atan2(0.182, 0.35));
+    rail('paint', black, 27.92, 2.04, 0, 1.42, 0.084, 0.08);
+  }
+}
+
+// A few larger shade trees along Hudson. The forked branches carry
+// separate crowns to keep an open view of the door beneath the canopy.
+const hudsonTrees = [[-36.2, -1.46, 1.11], [-23.45, -1.28, 1.05], [-14.73, -1.14, 0.94]];
+function shadeTree(b: Building, x: number, y: number, z: number, scale: number, seed: number) {
+  const bark = 0x57483b;
+  b.part('paint', dye(rod(0.31 * scale, 0.19 * scale, scale * 4.65, x, y - 0.28, z, 9), bark));
+  for (let j = 0; j < 7; j++) {
+    const turn = 2.4 * j + seed, pitch = 0.79 - j * 0.075, len = scale * (3.71 + 0.56 * cos(j));
+    const foot = y + scale * (2.83 + j * 0.24), reach = len * sin(pitch);
+    b.part('paint', dye(rod(0.147 * scale, 0.035, len, 0, 0, 0, 6).rotateZ(-pitch).rotateY(-turn).translate(x, foot, z), bark));
+    shrub(b, x + reach * cos(turn), foot + len * cos(pitch) - 1.25 * scale, z + reach * sin(turn),
+      scale * (4.52 + 0.52 * sin(turn)), scale * 4.3, seed + j, true);
+  }
+}
+
+function hudsonPlanting(b: Building) {
+  for (const [i, [z, y, scale]] of hudsonTrees.entries()) shadeTree(b, 32.19, y, z, scale, i * 3);
+  for (const [a, end] of westLawns) {
+    for (let i = 0; i < Math.floor((end - a) / 0.77); i++) {
+      const z = a + 0.46 + i * 0.77;
+      if (hudsonTrees.some(([v]) => Math.abs(v - z) < 0.92)) continue;
+      const y = Math.max(-1.6, -1 + z * 0.014);
+      shrub(b, 32.12, y, z, z < westDoor ? 0.81 : 1.03, 0.94 + 0.105 * cos(i * 2.72), i + 1);
+    }
+  }
+  for (let i = 0; i < 8; i++) shrub(b, 28.3, -0.99 + i * 0.015, -1.5 + i * 1.53, 1.68, 1.19, i);
+}
+
 function stevensHall() {
   const b = new Building(), f = b.wall(0, -24.8);
   b.part('ashlar', prism(eastHall, -3.9, 12.61, gneiss));
@@ -602,6 +690,8 @@ function stevensHall() {
   b.detail('paired', 0, 11.43, -25.28, 3.32, 2.38);
   stevensDoor(b);
   stevensTower(b);
+  hudsonDoor(b);
+  hudsonPlanting(b);
   // Raised roof over DeBaun Auditorium and its narrower rear stage house.
   b.part('slate', prism(rect(19, 26, -1.1, 12), 12.68, 15.72, slate, rect(2.1, 24, -1.1, 12)));
   const rear = b.wall(-1.1, 24.8, pi);
@@ -1852,13 +1942,16 @@ export default [
     name: 'Edwin A. Stevens Hall', alias: 'Edwin A. Stevens Hall and DeBaun Auditorium',
     lat: 40.7424611, lon: -74.0277144, look: 193, clear: 21,
     spots: [[-19, -11, 9], [20, -10, 9], [0, 18, 7]],
-    body: [eastHall, rect(0.1, 7.1, 0, -31), ...[-1, 1].flatMap(s => [
+    body: [eastHall, rect(0.1, 7.1, 0, -31),
+      ...westLawns.map(([a, b]) => rect(0.81, b - a, 32.12, (a + b) / 2)),
+      ...[-1, 1].flatMap(s => [
+      rect(5.25, 0.34, 29.82, westDoor + s * westWidth / 2),
       rect(0.35, 9.6, s * 4.3, -29.7), rect(1.05, 13.9, s * 4, -46.7),
       rect(0.24, 0.24, s * 6.3, -35), rect(0.24, 0.24, s * 5.4, -47),
     ])],
     frontage: { width: 0, noParking: 0, free: [[0, -33, 12], [0, -46, 11], [0, -55, 7], [0, -66, 6]],
       lights: [[-6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52], [6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52]] },
-    floor: () => stairCourt(...hallStairs, 6.8, -54.9, 0xa48069, 0xb17556),
+    floor: hallGround,
     build: stevensHall,
     move(o, _, night) { flood(o, night, 0xffd5ac, 0.57, 39); shine(o, night, 1.9); },
   },
