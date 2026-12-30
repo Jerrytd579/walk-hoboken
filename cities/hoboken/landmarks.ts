@@ -1001,6 +1001,54 @@ const trackDoors = [
   gymApproach(18.08, -1.58, pi / 2 - 0.132, 0.41, 2, 0.328),
 ];
 
+// The mapped beds curve away from the stair and wrap around the oval.
+// Heights here are relative to the entrance base on the sloping site.
+const gymBeds: P2[][] = [
+  [[3.53, -22.72], [3.55, -26.94], [7.05, -27.08], [10.6, -26.44], [13.9, -24.2], [16.3, -21.12],
+    [18.13, -6.96], [15.58, -9.11], [11.14, -12.54], [10.99, -22.72]],
+  [[-4.65, -22.72], [-11.68, -22.72], [-11.88, -13.25], [-16.8, -6], [-19.05, 3.46], [-17.4, 8.31],
+    [-20.02, 8.59], [-12.83, -28.42], [-8.53, -27.32], [-4.67, -26.46]],
+];
+const gymTrees = [[10.12, -0.862, -24.38, 1.21], [14.79, -0.046, -12.76, 1.15],
+  [-10.73, -1.09, -25.63, 1.11], [-13.5, 4.16, 18.9, 1.04], [11.96, 2.38, 20.16, 1.16]];
+function gymPlanting(b: Building) {
+  gymTrees.forEach(([x, y, z, k], i) => shadeTree(b, x, y, z, k, 4 + i * 2));
+  const violet = [0x8265b9, 0x88619e, 0xc2b8db, 0x574684, 0xaaa0e3];
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 10; j++) {
+      const x = gymAxis + s * (4.7 + 0.84 * j), z = -23.28 - 0.22 * cos(j * 2.41);
+      const y = -1.27 + 0.067 * j + 0.05 * s;
+      shrub(b, x, y, z, 1.55 + 0.17 * sin(j * 0.65), 1.15 + 0.22 * cos(j * 1.56), j + 52);
+      for (let k = 0; k < 3; k++) {
+        const t = 3 * j + k, u = x + s * (k - 1) * 0.302, v = -24.68 + 0.41 * cos(t * 0.74);
+        const h = y - 0.135 + 0.051 * cos(t);
+        b.detail('tuft', 0, h + 0.272, 0, 0.699, 0.57, u, v, t);
+        b.bud(u, h + 0.21, v, 0.266, 0.217, t, 0x59632a);
+        for (let l = 0; l < 3; l++) {
+          const a = l * 2.1 + t;
+          b.bud(u + 0.095 * sin(a), h + 0.381 + 0.067 * cos(a), v + 0.12 * cos(a), 0.073, 0.061, a,
+            violet[(t + l) % violet.length]);
+        }
+      }
+    }
+    for (let j = 0; j < 9; j++) {
+      const z = -21.9 + j * 1.27, u = s * (12.51 + j * 0.21);
+      shrub(b, u, -0.81 + j * 0.094, z, 1.93, 1.35 + 0.57 * sin(j * 1.902), 73 + j);
+    }
+  }
+  // Shrubs beside the north entry stay behind the line of the through path.
+  for (let i = 0; i < 13; i++) {
+    const x = 3.1 - i * 1.28, z = 14.82 * Math.sqrt(1 - (x / 19.08) ** 2);
+    shrub(b, x, Math.min(3.81, 3.03 - 0.111 * x), z, 1.42, 0.89 + 0.143 * cos(i), 89 + i);
+  }
+  const sign = b.wall(8.41, 13.41, pi - 0.32);
+  for (const u of [-0.67, 0.67]) sign('paint', black, u, 2.8, 0, 0.052, 1.69, 0.05);
+  sign('paint', 0x27282c, 0, 3.22, 0, 1.47, 0.85, 0.13);
+  sign('paint', 0x872739, 0, 3.21, -0.076, 1.33, 0.64, 0.03);
+  word(sign, 'WALKER', 0, 3.33, -0.095, 0.148, false, cream);
+  word(sign, 'GYMNASIUM', 0, 3.084, -0.095, 0.126, false, cream);
+}
+
 function walkerCourt() {
   const court = stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase, gymAxis);
   // The brick parapet edges the terrace. Its two wings are open to walkers.
@@ -1017,10 +1065,17 @@ function walkerCourt() {
         share: [1, 1, 1, 1], level: Array(4).fill(y + gymBase), under: 0.1 });
     }
   }
+  for (const bed of gymBeds) {
+    const p = bed.flat();
+    court.own.push(p);
+    court.slabs.push({ p, f: { x: 0, z: 0, dx: 1, dz: 0 }, kind: 3.125, rgb: 0x594535, up: 0.067, clear: true });
+  }
   return court;
 }
+
 function walkerGym() {
   const b = new Building(), brick = 0x714039, terra = 0x955744, frame = 0x344947, stone = 0xe3c6a3;
+  gymPlanting(b);
   b.part('brick', prism(track, -5.2, 10.92, brick));
   b.part('copper', prism(oval(19.15, 15.08, 48), 10.92, 11.18, frame));
   b.part('slate', prism(oval(19.19, 15.11, 48), 11.17, 13.61, 0x676463, oval(11.1, 7.05, 48)));
@@ -1034,7 +1089,14 @@ function walkerGym() {
     g('paint', frame, len / 2, 10.68, -0.42, 0.13, 0.42, 0.94);
     if (i % 2) {
       glazing(g, 0, -0.13, len * 0.86, 8.33, 10.48, 3, 2, frame);
-      if (i !== 11) glazing(g, 0, -0.14, 1.1, -1.62, 1.21, 2, 3, frame);
+      if (i !== 11) {
+        // The basement emerges above the western path and disappears uphill.
+        const sill = i < 16 ? 2.16 : 3.34;
+        glazing(g, 0, -0.14, 1.1, sill - 2.58, sill, 2, 4, frame);
+        g('brick', terra, 0, sill + 0.137, -0.123, 1.49, 0.241, 0.346);
+        g('stone', 0xb39480, 0, sill + 0.269, -0.18, 1.52, 0.074, 0.373);
+      }
+      if (i % 8 === 1) g('paint', 0x4f443a, len * 0.48, 5.9, -0.23, 0.112, 9.39, 0.097);
     } else {
       g('stone', stone, 0, 9.39, -0.13, len * 0.76, 1.67, 0.22);
       b.detail('urn', 0, 9.39, -0.265, len * 0.78, 1.72, (x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x));
@@ -2145,10 +2207,11 @@ export default [
   },
   {
     name: 'Walker Gymnasium', lat: 40.7437786, lon: -74.025764, look: 209, clear: 15.6,
-    body: [track, ...trackDoors.flatMap(door => door.blocks), rect(20.9, 5.52, gymAxis, -11.38),
+    body: [track, ...gymTrees.map(([x, , z]) => rect(0.51, 0.51, x, z)), rect(1.42, 0.23, 8.41, 13.41),
+      ...trackDoors.flatMap(door => door.blocks), rect(20.9, 5.52, gymAxis, -11.38),
       ...[-1, 1].flatMap(s => [rect(7.04, 0.45, gymAxis + 7.25 * s, -22.27),
         rect(0.38, 8.11, gymAxis + 10.53 * s, -18.28), rect(0.37, 4.2, gymAxis + 3.75 * s, -24.6)])],
-    frontage: { width: 0, noParking: 0, free: [[0, -22, 12], [0, -32, 8]] },
+    frontage: { width: 0, noParking: 0, free: [[0, -22, 12], [0, -32, 8], [10, -24, 5.8], [-10, -25, 5.2], [14.79, -12.76, 4.7], [5.9, 15.7, 3.9]] },
     floor: walkerCourt,
     build: walkerGym, move(o, _, night) { flood(o, night, 0xffce96, 0.49, 27); shine(o, night); },
   },
