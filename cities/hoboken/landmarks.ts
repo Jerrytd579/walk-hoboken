@@ -269,7 +269,7 @@ function stairCourt(width: number, from: number, to: number, door: number, base:
 }
 
 function steps(b: Building, width: number, from: number, to: number, door: number, base: number,
-  top: number, count: number, colour: number, midRail: boolean, cheek: Finish = 'ashlar', center = 0) {
+  top: number, count: number, colour: number, midRail: boolean | 'masonry', cheek: Finish = 'ashlar', center = 0) {
   const f = b.wall(center), run = (to - from) / count, rise = (top - base) / count;
   for (let i = 0; i < count; i++) {
     const z = from + run * i, y = base + (i + 1) * rise;
@@ -278,9 +278,18 @@ function steps(b: Building, width: number, from: number, to: number, door: numbe
   }
   f('stone', colour, 0, top - 2.3, (door + to) / 2, width, 4.6, door - to);
   for (const x of [-width / 2, width / 2]) {
+    if (midRail === 'masonry') {
+      panel(b, 'brick', 0x79483e, [[from, -3], [to, -3], [to, top + 0.32], [from, base + 0.32]],
+        -0.184, 0.368, x + center, 0, pi / 2);
+      const cap = b.wall(x + center, 0, pi / 2);
+      cap('stone', 0xd4bfa2, (to + from) / 2, (base + top) / 2 + 0.34, 0,
+        Math.hypot(to - from, top - base) + 0.14, 0.15, 0.448, Math.atan2(rise, run));
+      continue;
+    }
     panel(b, cheek, colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
       -0.16, 0.32, x + center, 0, pi / 2);
   }
+  if (midRail === 'masonry') return;
   for (const x of midRail ? [-width / 2, 0, width / 2] : [-width / 2, width / 2]) {
     const rail = b.wall(x + center, 0, pi / 2);
     for (let i = 0; i <= count; i += x === 0 ? 3 : 1) {
@@ -981,7 +990,8 @@ function burchard() {
 // Walker Gymnasium. A rectangular entrance and terrace cut across the oval.
 // The foot of the stair is 3.1 m below the centre of the rising site.
 const gymBase = -1.84;
-const walkerSteps = [7.5, -24.45, -20.35, -14.05, -1.26, 0.5, 10] as const;
+const gymAxis = -0.5;
+const walkerSteps = [7.5, -26.7, -22.5, -14.05, -1.41, 0.5, 11] as const;
 function oval(rx: number, rz: number, n: number): P2[] {
   return Array.from({ length: n }, (_, i) => [rx * sin(i * 2 * pi / n), -rz * cos(i * 2 * pi / n)]);
 }
@@ -992,7 +1002,12 @@ const trackDoors = [
 ];
 
 function walkerCourt() {
-  const court = stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase);
+  const court = stairCourt(...walkerSteps, 8.16, -29.5, 0xaa9986, 0xb28a69, gymBase, gymAxis);
+  // The brick parapet edges the terrace. Its two wings are open to walkers.
+  const [, , top, door, , , count] = walkerSteps;
+  const terrace = rect(21.5, door - top, gymAxis, (top + door) / 2).flat();
+  court.slabs[count].p = terrace;
+  court.own.push(terrace);
   for (const { bearing, treads } of trackDoors) {
     const f = { x: 0, z: 0, dx: cos(bearing), dz: sin(bearing) };
     for (const { ring, y } of treads) {
@@ -1026,7 +1041,7 @@ function walkerGym() {
     }
   }
   for (const door of trackDoors) gymEntry(b, door);
-  const front = b.wall(0, -14.14);
+  const front = b.wall(gymAxis, -14.14);
   front('brick', brick, 0, 4.66, 2.76, 20.9, 17.86, 5.52);
   front('stone', stone, 0, 13.63, 2.76, 21.24, 0.18, 5.95);
   for (const [y, h, d] of [[11.4, 0.21, 0.42], [11.95, 0.28, 0.9], [12.14, 0.16, 0.97]]) {
@@ -1034,20 +1049,20 @@ function walkerGym() {
   }
   for (let i = -20; i <= 20; i++) front('stone', stone, i * 0.517, 11.67, -0.36, 0.23, 0.32, 0.45);
   front('stone', stone, 0, 10, -0.12, 12.86, 1.2, 0.31);
-  b.detail('walker', 0, 10.02, -14.479, 11.02, 1.49);
+  b.detail('walker', gymAxis, 10.02, -14.479, 11.02, 1.49);
   for (const s of [-1, 1]) {
     for (const x of [7.96, 9.83]) {
       front('stone', stone, x * s, 10, -0.29, 1.08, 1.26, 0.23);
-      b.detail('urn', x * s, 10, -14.569, 1.06, 1.23);
+      b.detail('urn', gymAxis + x * s, 10, -14.569, 1.06, 1.23);
     }
     glazing(front, 8.9 * s, -0.38, 0.81, 9.39, 10.6, 2, 3, frame);
-    b.detail('frieze', 5.27 * s, 11.01, -14.495, 10.56, 0.79);
+    b.detail('frieze', gymAxis + 5.27 * s, 11.01, -14.495, 10.56, 0.79);
   }
   // Large half-round multi-light steel window and two brick arch rings.
   const r = 3.76, spring = 3.91;
   const opening: P2[] = [[-r, 2.95], [r, 2.95]];
   for (let k = 0; k <= 24; k++) opening.push([r * cos(k * pi / 24), spring + r * sin(k * pi / 24)]);
-  panel(b, 'glass', 0x536979, opening, -14.38, 0.15);
+  panel(b, 'glass', 0x536979, opening, -14.38, 0.15, gymAxis);
   for (const [radius, width, rgb] of [[3.92, 0.27, terra], [4.31, 0.47, 0x9e5341], [4.62, 0.11, terra]]) {
     arch(front, 'brick', rgb, 0, spring, -0.32, radius, radius, width, 30);
   }
@@ -1071,16 +1086,18 @@ function walkerGym() {
     }
     front('paint', frame, s * 0.53, 1.69, -0.21, 1.02, 2.53, 0.34);
     glazing(front, s * 0.53, -0.4, 0.77, 0.84, 2.78, 1, 3, frame);
-    b.part('lamp', dye(new IcosahedronGeometry(0.27, 1).translate(2.8 * s, 2.9, -14.88), cream));
+    b.part('lamp', dye(new IcosahedronGeometry(0.27, 1).translate(gymAxis + 2.8 * s, 2.9, -14.88), cream));
     front('paint', black, s * 2.8, 2.41, -0.74, 0.082, 0.67, 0.11);
     // Brick balustrade and short return walls to the upper terrace.
-    front('brick', brick, s * 7.25, -1.48, -3.13, 7.04, 3.93, 6.22);
-    for (const h of [0.64, 1.46]) front('brick', terra, s * 7.25, h, -6.07, 7.13, 0.24, 0.46);
-    for (let k = 0; k < 17; k++) front('brick', brick, s * (3.93 + k * 0.41), 1.01, -6.07, 0.23, 0.82, 0.36);
-    for (const x of [3.93, 7.23, 10.51]) front('brick', brick, x * s, 0.89, -6.08, 0.58, 1.54, 0.65);
+    front('brick', brick, s * 7.25, -1.48, -4.18, 7.04, 3.93, 8.36);
+    front('brick', brick, s * 10.53, 0.976, -4.14, 0.37, 1.03, 8.11);
+    front('brick', terra, s * 10.53, 1.48, -4.14, 0.442, 0.14, 8.11);
+    for (const h of [0.64, 1.46]) front('brick', terra, s * 7.25, h, -8.13, 7.13, 0.24, 0.46);
+    for (let k = 0; k < 17; k++) front('brick', brick, s * (3.93 + k * 0.41), 1.01, -8.13, 0.23, 0.82, 0.36);
+    for (const x of [3.93, 7.23, 10.51]) front('brick', brick, x * s, 0.89, -8.14, 0.58, 1.54, 0.65);
   }
   front('stone', stone, 0, 2.98, -0.34, 2.65, 0.23, 0.56);
-  steps(b, ...walkerSteps, 0xb7a290, false);
+  steps(b, ...walkerSteps, 0xb7a290, 'masonry', 'brick', gymAxis);
   return b.build(0, 0, gymBase);
 }
 
@@ -2128,8 +2145,9 @@ export default [
   },
   {
     name: 'Walker Gymnasium', lat: 40.7437786, lon: -74.025764, look: 209, clear: 15.6,
-    body: [track, ...trackDoors.flatMap(door => door.blocks), rect(20.9, 5.52, 0, -11.38), ...[-1, 1].flatMap(s =>
-      [rect(7.04, 6.3, 7.25 * s, -17.24), rect(0.29, 4.13, 3.75 * s, -22.39)])],
+    body: [track, ...trackDoors.flatMap(door => door.blocks), rect(20.9, 5.52, gymAxis, -11.38),
+      ...[-1, 1].flatMap(s => [rect(7.04, 0.45, gymAxis + 7.25 * s, -22.27),
+        rect(0.38, 8.11, gymAxis + 10.53 * s, -18.28), rect(0.37, 4.2, gymAxis + 3.75 * s, -24.6)])],
     frontage: { width: 0, noParking: 0, free: [[0, -22, 12], [0, -32, 8]] },
     floor: walkerCourt,
     build: walkerGym, move(o, _, night) { flood(o, night, 0xffce96, 0.49, 27); shine(o, night); },
