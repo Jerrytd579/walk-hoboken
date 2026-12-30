@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { dye, flood, prism, rect, rod, shine, type P2 } from '../../src/landmarks/kit';
-import { Building, evergreen, gardenRail, sapling, shadeTree, shrub, type Finish, type Wall } from './later';
+import { Building, evergreen, gardenRail, sapling, shadeTree, shrub, torch, type Finish, type Wall } from './later';
 
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
 const bronze = 0x493932, trim = 0x755548, black = 0x27292c, copper = 0x53857a, edge = 0x84b1a0;
@@ -2041,6 +2041,7 @@ export default [
     frontage: { width: 0, noParking: 0, free: [[0, 0, 3.5]] },
     build: anchor,
   },
+  torch,
   {
     name: 'Samuel C. Williams Library', lat: 40.7447889, lon: -74.0253343, look: 193,
     clear: 15.72, spots: [[-11.8, -14.5, 4.67], [11, -29.75, 4.6]],

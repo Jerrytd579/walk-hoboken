@@ -2,6 +2,9 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import { box, dye, lights, made, rod, type Made, type Parts } from '../../src/landmarks/kit';
 
+import { torch } from './places/torch';
+export { torch };
+
 // Windows, cornices, clock markings and ironwork share a small number of meshes.
 // Batch the cuboids before making the meshes to avoid a geometry allocation per pane.
 export type Finish = Made | 'lamp' | 'opal';
