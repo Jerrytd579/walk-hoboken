@@ -25,7 +25,7 @@ slots[8]=rect(5,9,502,110,'#d6b98e')+rect(9,15,494,98,'#efd4a7')+rect(10,21,492,
 slots[9]=label('Wesley J. Howe Center',37);
 slots[10]=rect(3,2,506,124,'#ded5bb')+rect(9,8,494,112,'#625e54')+rect(12,11,488,106,'#f7eed8')+text('S.S.  STEVENS',256,52,38,'#342622','Georgia',2)+text('STEVENS INSTITUTE OF TECHNOLOGY',256,86,16,'#5b4638','Arial',1.8)+rect(131,98,250,2,'#8a675b');
 slots[11]=label('S.C. WILLIAMS LIBRARY',35);
-slots[12]=rect(4,22,504,84,'#dfc8a8')+rect(6,25,500,78,'#49423c')+text('DEBAUN AUDITORIUM',256,77,33,cream,'Georgia',1.7);
+slots[12]=rect(4,7,504,114,'#624d3e')+rect(8,11,496,106,'#f7f2dc')+text('DEBAUN AUDITORIUM',256,83,36,'#48392d','Georgia',0.5,'normal');
 slots[13]=label('BURCHARD BUILDING',37,'#312422');
 slots[14]=text('STEVENS',256,94,89,'#ae2432','Georgia',4.5);
 slots[15]=step(12,i=>'<g transform="translate('+(i*42+4)+' 42)scale(.16)">'+rosette+'</g>')+rect(4,38,504,4,brown)+rect(4,87,504,4,brown);
@@ -68,8 +68,11 @@ const grass = step(112,i=>{
     ' Q'+(x+dx*.32)+' '+(248-h*1.24)+' '+(x+5)+' 251', ['#5e692a','#a29748','#969445','#cdb675'][i%4]);
 });
 const fence=step(29,i=>rect(8+i*17.7,3,2.8,58,'#272a28'));
+// Door sign and the two lines cut into the stone at DeBaun.
+const title = text('EDWIN A. STEVENS HALL',256,29,31,'#51372e','Georgia',1.25,'normal')+
+  text('Charles V. Schaefer, Jr. School of Engineering',256,56,21,'#49362d','Georgia',0.1,'normal');
 const extras=place(0,1024,lab)+place(0,1088,entry('GIANFORTE FAMILY HALL'))+place(512,1088,entry('SOUTH HALL'))+
-  place(0,1216,roundel)+place(256,1216,boxwood)+place(512,1216,crown)+place(768,1216,grass)+place(0,1472,fence);
+  place(0,1216,roundel)+place(256,1216,boxwood)+place(512,1216,crown)+place(768,1216,grass)+place(0,1472,fence)+place(512,1472,title);
 const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536" viewBox="0 0 1024 1536">'+slots.map((s,i)=>'<g transform="translate('+(i<8?256*(i%4):512*(i%2))+' '+(i<8?256*Math.floor(i/4):512+128*Math.floor((i-8)/2))+')">'+s+'</g>').join('')+extras+'</svg>';
 const browser=await chromium.launch({channel:'chrome'});
 try{

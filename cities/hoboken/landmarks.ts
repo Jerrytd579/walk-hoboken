@@ -39,7 +39,7 @@ const tiles = {
   debaun: [0, 768, 512, 128], burchard: [512, 768, 512, 128], stevens: [0, 896, 512, 128], frieze: [512, 896, 512, 128],
   carnegie: [0, 1024, 1024, 64], gianforte: [0, 1088, 512, 128], south: [512, 1088, 512, 128],
   roundel: [0, 1216, 256, 256], boxwood: [256, 1216, 256, 256], crown: [512, 1216, 256, 256],
-  tuft: [768, 1216, 256, 256], pickets: [0, 1472, 512, 64],
+  tuft: [768, 1216, 256, 256], pickets: [0, 1472, 512, 64], hall: [512, 1472, 512, 64],
 };
 type Tile = keyof typeof tiles;
 let trimSheet: Texture | undefined;
@@ -53,16 +53,20 @@ function campusTrim() {
   return trimSheet;
 }
 
+const cutoutColour = new Color();
 class Building {
+  private readonly detailColour: number[] = [];
   private readonly detailPosition: number[] = [];
   private readonly detailUV: number[] = [];
   // Coordinates follow wall(). At most one extra draw per decorated building.
-  detail(tile: Tile, u: number, y: number, v: number, w: number, h: number, x = 0, z = 0, a = 0) {
+  detail(tile: Tile, u: number, y: number, v: number, w: number, h: number, x = 0, z = 0, a = 0, rgb = 0xffffff) {
     const [left, top, width, height] = tiles[tile];
+    const tint = cutoutColour.setHex(rgb);
     const c = cos(a), s = sin(a);
     for (const j of [0, 2, 3, 0, 3, 1]) {
       const r = j % 2, d = j >> 1, dx = u + (0.5 - r) * w;
       this.detailPosition.push(x + dx * c - v * s, y + (0.5 - d) * h, z + dx * s + v * c);
+      this.detailColour.push(tint.r, tint.g, tint.b);
       this.detailUV.push((left + 2 + r * (width - 4)) / 1024, 1 - (top + 2 + d * (height - 4)) / 1536);
     }
   }
@@ -84,10 +88,11 @@ class Building {
     if (this.detailPosition.length) {
       const surface = new BufferGeometry()
         .setAttribute('position', new BufferAttribute(new Float32Array(this.detailPosition), 3))
+        .setAttribute('color', new BufferAttribute(new Float32Array(this.detailColour), 3))
         .setAttribute('uv', new BufferAttribute(new Float32Array(this.detailUV), 2));
       surface.computeVertexNormals();
       const details = new Mesh(surface, new MeshStandardMaterial({
-        map: campusTrim(), side: DoubleSide, roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
+        map: campusTrim(), vertexColors: true, side: DoubleSide, roughness: 0.78, alphaTest: 0.38, polygonOffset: true, polygonOffsetFactor: -1,
       }));
       details.receiveShadow = true;
       details.position.set(x, y, z);
@@ -347,16 +352,18 @@ function lantern(b: Building, x: number, z: number, foot: number, h: number) {
   b.part('paint', prism(rect(0.6, 0.6, x, z), foot + h + 0.16, foot + h + 0.42, black, rect(0.08, 0.08, x, z)));
 }
 
+const clump = new IcosahedronGeometry(1, 0);
 // A solid core casts a shadow. Overlapping sprays break up the silhouette
 // from both the street and the paths alongside the planting beds.
 function shrub(b: Building, x: number, y: number, z: number, w: number, h: number, seed: number, tree = false) {
   const tint = tree ? 0x677630 : seed % 3 ? 0x435425 : 0x54692e;
-  b.part('paint', dye(new IcosahedronGeometry(1, 0).rotateY(seed * 1.7)
+  b.part('paint', dye(clump.clone().rotateY(seed * 1.7)
     .scale(w * 0.245, h * 0.325, w * 0.245).translate(x, y + h * 0.46, z), tint));
   const n = tree ? 7 : 5;
   for (let j = 0; j < n; j++) {
     const a = 2 * pi * j / n + seed * 2.4, k = 0.95 + 0.09 * sin(seed + j * 1.7);
-    b.detail(tree ? 'crown' : 'boxwood', 0, y + h * (0.52 + 0.047 * cos(seed + j)), -w * 0.245, w * k, h * k, x, z, a);
+    b.detail(tree ? 'crown' : 'boxwood', 0, y + h * (0.52 + 0.047 * cos(seed + j)), -w * 0.245, w * k, h * k, x, z, a,
+      tree ? 0xe4f3da : seed % 3 ? 0xc6e1bf : 0xd2eac6);
   }
   b.detail(tree ? 'crown' : 'boxwood', 0, y + h * 0.58, 0, w * 0.93, h * 0.96, x, z, seed * 1.4);
 }
@@ -435,7 +442,7 @@ const eastHall: P2[] = [[-27.2, -22.1], [-9, -22.1], [-9, -24.8], [9, -24.8], [9
   [27.2, -22.1], [27.2, 10.5], [16.3, 10.5], [16.3, -1.5], [11.9, -1.5], [11.9, 6.8],
   [8, 6.8], [8, 24.8], [-10.2, 24.8], [-10.2, 13.3], [-27.2, 13.3]];
 const gneiss = 0x9b9c9d, sandstone = 0xb48671, lintel = 0xe5c8a5, reveal = 0x302e2d;
-const slate = 0x747c86, verdigris = 0x659386;
+const slate = 0x89929e, verdigris = 0x659386;
 const hallStairs = [8.6, -34.5, -27.5, -24.6, -1, 1.24, 14] as const;
 
 // In the lower storey the brownstone lintels are nearly flat. Above them
@@ -515,12 +522,20 @@ function hallWing(b: Building, side: number) {
       sash(f, u, 9.07, w, 2.64, true, i + 2);
       const wallX = x + distance * sin(a), wallZ = z - distance * cos(a);
       b.detail('hood', u, 10.98, -0.366, w + 0.38, 1.26, wallX, wallZ, a);
+      if (a === 0) {
+        for (const y of [5.14, 10.4]) {
+          const h = 0.44 + ((i + Math.round(y) + side) % 4) * 0.23;
+          f('paint', i % 3 ? 0xc9cac3 : 0x9d9e9c, u, y - h / 2, -0.235, w - 0.04, h, 0);
+        }
+        b.detail('rose', u, 5.49, -0.332, 0.38, 0.38, wallX, wallZ, 0);
+      }
       if (i % 2) b.detail('sash', u, 9.07, -0.238, w - 0.01, 2.64, wallX, wallZ, a);
       if (!door && i % 3 !== 1) b.detail('sash', u, 3.82, -0.238, w - 0.01, 2.64, wallX, wallZ, a);
       // Slate cheeks leave the dormer panes upright on the sloping mansard.
       f('slate', 0x41464b, u, 14.59, 0.47, 1.75, 2.57, 1.32);
       f('glass', i % 2 ? 0x53646d : 0x324856, u, 14.51, -0.217, 1.32, 2.18, 0.065);
       f('paint', reveal, u, 14.5, -0.27, 1.39, 0.092, 0.066);
+      f('paint', reveal, u, 13.96, -0.271, 0.055, 1.08, 0.058);
       f('copper', verdigris, u, 15.9, 0.39, 1.97, 0.14, 1.57);
     }
   }
@@ -550,12 +565,12 @@ function stevensTower(b: Building) {
     for (let j = 0; j < 5; j++) face('paint', reveal, 0, 25.5 + j * 0.24, 0.3, 1.18, 0.14, 0.15);
     for (const side of [-1, 1]) face('stone', ivory, side * 0.51, 27.06, 0.91, 1.37, 0.24, 1.75, -side * 0.66);
   }
-  b.part('slate', prism(rect(7.94, 7.94, 0, -21.42), top, 27.82, 0x737880, rect(2.63, 2.63, 0, -21.42)));
+  b.part('slate', prism(rect(7.94, 7.94, 0, -21.42), top, 27.82, 0xb3b6b9, rect(2.63, 2.63, 0, -21.42)));
   const cap = (bottom: number, high: number, r: number, end: number, rgb: number) =>
     b.part('slate', dye(rod(r, end, high - bottom, 0, bottom, -21.42, 8), rgb));
   cap(27.68, 29, 1.52, 1.45, ivory);
   cap(28.95, 29.44, 1.93, 1.43, 0xc3bdb3);
-  cap(29.44, 35.29, 1.43, 0.095, 0x7a8187);
+  cap(29.44, 35.29, 1.43, 0.095, 0xd2ceca);
   cap(35.24, 35.69, 0.19, 0.12, 0xa08453);
   cap(35.64, 36.15, 0.062, 0.02, 0xb48a50);
 }
@@ -585,7 +600,12 @@ function stevensDoor(b: Building) {
   }
   b.detail('fanlight', 0, 5.13, -25.393, 3.98, 2.74);
   f('paint', bronze, 0, 3.87, -0.66, 3.74, 0.33, 0.25);
-  b.detail('debaun', 0, 3.87, -25.603, 3.69, 0.48);
+  b.detail('debaun', 0, 3.87, -25.603, 3.34, 0.49);
+  b.detail('hall', 0, 7.43, -25.35, 6.56, 0.72);
+  for (const s of [-1, 1]) {
+    for (let j = -1; j <= 1; j++) f('paint', black, 0.85 * s, 2.84 + j * 0.38, -0.754, 1.36, 0.039, 0.07);
+    f('paint', 0x695d52, s * 0.85, 1.72, -0.684, 1.31, 0.56, 0.085);
+  }
 }
 
 // The Hudson Street entrance occupies the fourth bay up from 5th Street.
@@ -602,10 +622,13 @@ function hallGround() {
   const flight = westSteps.map(({ p, y }) => ({
     p, f, kind: 1, rgb: 0x9f7660, up: 0, clear: true, share: [1, 1, 1, 1], level: Array(4).fill(y), under: 0.1,
   }));
-  const turf = westLawns.flatMap(([a, b]) => [
-    { p: rect(4.47, b - a, 29.42, (a + b) / 2).flat(), f, kind: 2, rgb: 0x81935a, up: 0.09, clear: true },
-    { p: rect(1.21, b - a, 32.25, (a + b) / 2).flat(), f, kind: 3.125, rgb: 0x4a3c2d, up: 0.094, clear: true },
-  ]);
+  const turf = westLawns.flatMap(([a, b]) => {
+    const edge = Math.max(a, -22.1); // Leave the existing 5th Street lawn uninterrupted.
+    return [
+      { p: rect(4.47, b - edge, 29.42, (edge + b) / 2).flat(), f, kind: 2, rgb: 0x81935a, up: 0.09, clear: true },
+      { p: rect(1.21, b - a, 32.25, (a + b) / 2).flat(), f, kind: 3.125, rgb: 0x4a3c2d, up: 0.094, clear: true },
+    ];
+  });
   const apron = { p: rect(1.08, 4.34, 32.96, westDoor).flat(), f, kind: 1, rgb: 0xbdb4a5, up: 0.075, clear: true };
   const side = [...flight, apron, ...turf];
   return { ...front, own: [...front.own, ...side.map(s => s.p)], slabs: [...front.slabs, ...side] };
@@ -651,6 +674,21 @@ function shadeTree(b: Building, x: number, y: number, z: number, scale: number, 
     b.part('paint', dye(rod(0.147 * scale, 0.035, len, 0, 0, 0, 6).rotateZ(-pitch).rotateY(-turn).translate(x, foot, z), bark));
     shrub(b, x + reach * cos(turn), foot + len * cos(pitch) - 1.25 * scale, z + reach * sin(turn),
       scale * (4.52 + 0.52 * sin(turn)), scale * 4.3, seed + j, true);
+  }
+}
+
+// The conifers sit back from the hedge-lined brick walk so the upper
+// windows remain visible down the middle of the lawn.
+function evergreen(b: Building, x: number, y: number, z: number, h: number) {
+  b.part('paint', dye(rod(0.18, 0.06, h * 0.8, x, y - 0.15, z), 0x594535));
+  for (let i = 0; i < 9; i++) {
+    const t = i / 9, at = y + h * (0.06 + 0.84 * t), r = h * (0.235 - t * 0.213);
+    b.part('grass', dye(rod(r, r * 0.12, h * 0.21, x, at, z, 9), 0x3e541f));
+    for (let j = 0; j < 8; j++) {
+      const a = j * pi / 4 + i * 1.2;
+      b.detail('crown', 0, at + 0.36 + 0.13 * sin(j + i), -r * 0.84, 1.29 * r, h * 0.168, x, z, a,
+        j % 3 === 0 ? 0x9ebcbd : 0xb9c9ce);
+    }
   }
 }
 
@@ -707,11 +745,23 @@ function stevensHall() {
       word(flag, 'STEVENS', -s * 0.55, y + 2.62, -0.044, 0.108, false, 0xfff4e3);
       for (const h of [2.02, 3.04]) flag('paint', ivory, -s * 0.55, y + h, -0.033, 0.75, 0.063, 0.03);
     }
+    evergreen(b, 19.1 * s, s === 1 ? -1.07 : -0.92, -27.82, s === 1 ? 8.23 : 8.76);
+    for (let i = 0; i < 21; i++) {
+      const z = -53 + i * 0.64;
+      const y = (s < 0 ? -1.68 : -1.61) + Math.max(0, z + 46) * 0.059;
+      shrub(b, 4.06 * s, y, z, 1.31, 1.13 + 0.09 * sin(i), i);
+    }
     for (let i = 0; i < 26; i++) {
-      const z = -53 + i * 0.51;
-      b.part('grass', dye(new IcosahedronGeometry(0.76, 0).rotateY(3.4 * i)
-        .scale(0.94, 1.09 + 0.12 * sin(i), 1).translate(4 * s, -1.35 + i * 0.012, z),
-        [0x48582b, 0x566930, 0x3e572d][i % 3]));
+      const y = s < 0 ? -1.68 - i * 0.016 : -1.58;
+      shrub(b, (6.48 + i * 0.84) * s, y, -52.81, 1.18, 1.1 + sin(1.67 * i) * 0.14, i);
+    }
+    for (const [x, z, y] of [[8.24, -32.17, -0.96], [11.62, -36.83, -1.18]]) {
+      const f = b.wall(x * s, z);
+      f('paint', black, 0, y + 0.91, 0, 0.074, 1.99, 0.076);
+      f('paint', black, 0, y + 1.54, 0, 0.84, 1.13, 0.12);
+      f('paint', 0x9c233a, 0, y + 1.52, -0.07, 0.7, 0.95, 0.045);
+      b.detail('roundel', 0, y + 1.78, -0.106, 0.29, 0.29, x * s, z);
+      for (const dy of [1.09, 1.31, 1.42]) f('paint', 0xe9e5d4, 0, y + dy, -0.105, 0.56, 0.036, 0);
     }
   }
   return b.build();
@@ -1945,10 +1995,11 @@ export default [
     body: [eastHall, rect(0.1, 7.1, 0, -31),
       ...westLawns.map(([a, b]) => rect(0.81, b - a, 32.12, (a + b) / 2)),
       ...[-1, 1].flatMap(s => [
-      rect(5.25, 0.34, 29.82, westDoor + s * westWidth / 2),
-      rect(0.35, 9.6, s * 4.3, -29.7), rect(1.05, 13.9, s * 4, -46.7),
-      rect(0.24, 0.24, s * 6.3, -35), rect(0.24, 0.24, s * 5.4, -47),
-    ])],
+        rect(5.25, 0.34, 29.82, westDoor + s * westWidth / 2),
+        rect(21.96, 0.86, s * 16.98, -52.81), rect(0.41, 0.41, s * 19.1, -27.82),
+        rect(0.35, 9.6, s * 4.3, -29.7), rect(1.05, 13.9, s * 4, -46.7),
+        rect(0.24, 0.24, s * 6.3, -35), rect(0.24, 0.24, s * 5.4, -47),
+      ])],
     frontage: { width: 0, noParking: 0, free: [[0, -33, 12], [0, -46, 11], [0, -55, 7], [0, -66, 6]],
       lights: [[-6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52], [6, 3.2, -35, 28, 11, 0, 0, 1, 0.78, 0.52]] },
     floor: hallGround,
