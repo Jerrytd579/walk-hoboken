@@ -1324,9 +1324,63 @@ function howeCenter() {
   return b.build();
 }
 
+// Positions in the anchor's frame. Keep the main sight line along Wittpenn
+// Walk open. The tree layer already supplies the large trees beside the path.
+const lawnTrees = [
+  [-20, -1.39, -50.75, 0.86], [2.26, -1.01, -51.31, 0.7],
+  [4.55, -0.86, -48.36, 1.05], [9.52, -0.6, -43.89, 1.12],
+  [12.8, -0.19, -34.02, 0.86], [24.07, 0.36, -28.93, 1.09], [17.6, -0.72, -50.54, 0.91],
+];
+const studyTables = [[-17.33, -1.32, -50.76], [-15.83, -1.17, -40.13]];
+const lawnBenches = [[18.56, 1.08, 12.4], [18.27, 1.04, 8.93], [16.94, 0.99, 6.21], [14.22, 0.94, 4.62]]
+  .map(([x, y, z]) => ({ x, y, z, a: Math.atan2(13 - x, z - 10.7) }));
+const benchFootprint = (x: number, z: number, a: number) =>
+  rect(1.92, 0.62).map(([u, v]): P2 => [x + u * cos(a) - v * sin(a), z + v * cos(a) + u * sin(a)]);
+
+function parkBench(b: Building, x: number, y: number, z: number, a: number) {
+  const f = b.wall(x, z, a), iron = 0x27322f;
+  for (const side of [-0.78, 0.78]) {
+    for (const v of [-0.19, 0.21]) f('paint', iron, side, y + 0.23, v, 0.06, 0.72, 0.06);
+    f('paint', iron, side, y + 0.62, 0, 0.057, 0.052, 0.49);
+    f('paint', iron, side, y + 0.68, 0.215, 0.055, 0.52, 0.055);
+  }
+  for (let i = 0; i < 6; i++) {
+    f('paint', iron, 0, y + 0.45, -0.24 + i * 0.086, 1.92, 0.044, 0.067);
+    f('paint', 0x35443f, 0, y + 0.54 + i * 0.072, 0.17, 1.92, 0.055, 0.053);
+  }
+}
+
+function studyTable(b: Building, x: number, y: number, z: number) {
+  const f = b.wall(x, z, -0.49), iron = 0x293934;
+  for (let i = -3; i <= 3; i++) f('paint', 0x665441, 0, y + 0.79, i * 0.108, 1.97, 0.068, 0.098);
+  for (const s of [-1, 1]) {
+    for (const v of [0.71, 0.87]) f('paint', 0x756048, 0, y + 0.45, s * v, 1.97, 0.068, 0.147);
+    for (const v of [-0.68, 0.68]) {
+      f('paint', iron, v, y + 0.18, 0.65 * s, 0.065, 0.51, 0.067);
+      f('paint', iron, v, y + 0.56, 0.31 * s, 0.065, 0.41, 0.067);
+    }
+    f('paint', iron, s * 0.68, y + 0.39, 0, 0.077, 0.072, 1.82);
+  }
+}
+
+function libraryGreen(b: Building) {
+  for (const [i, [x, y, z, size]] of lawnTrees.entries()) shadeTree(b, x, y, z, size, i + 1);
+  for (const { x, y, z, a } of lawnBenches) parkBench(b, x, y, z, a);
+  for (const [x, y, z] of studyTables) studyTable(b, x, y, z);
+
+  // The planting wraps around the outside of the circular bench walk.
+  for (let j = 0; j < 24; j++) {
+    const a = -1.52 + j * 0.091, x = 13 + cos(a) * 7.26, z = 10.7 + sin(a) * 7.26;
+    const y = 0.93 + 0.012 * (z - 5);
+    shrub(b, x, y, z, 1.45, 0.77 + 0.23 * cos(j * 2.24), j);
+    b.detail('tuft', 0, y + 0.26, -0.54, 0.82, 0.64, x, z, a - pi / 2);
+  }
+}
+
 // S.S. Stevens memorial, looking out over the Hudson from the lawn.
 function anchor() {
   const b = new Building(), f = b.wall(), iron = 0x222128;
+  libraryGreen(b);
   b.part('stone', prism(oval(2.06, 1.18, 24), -0.32, 0.105, 0x6b5039));
   f('stone', 0xa6a097, 0, 0.235, 0.14, 2.63, 0.36, 0.86);
   f('paint', iron, 0, 0.59, 0, 2, 0.33, 0.39);
@@ -1345,14 +1399,11 @@ function anchor() {
       link('paint', 0x474548, 0.082 * cos(a), 2.05 - 0.163 * i + 0.135 * sin(a), 0, 0.102, 0.04, 0.045, a + pi / 2);
     }
   }
-  for (let i = 0; i < 23; i++) {
-    const a = i * 2 * pi / 23, h = 0.14 + 0.25 * Math.abs(sin(a)) ** 6;
-    b.part('paint', dye(new IcosahedronGeometry(1, 0).scale(0.37, h, 0.24)
-      .translate(1.77 * sin(a), 0.12 + 0.38 * h, 0.85 * cos(a)), [0x57693a, 0x7a863c, 0x8b944b, 0x405e35][i % 4]));
-  }
-  for (const s of [-1, 1]) for (let i = -5; i <= 5; i++) {
-    const leaf = b.wall(1.46 * s, -0.36, i * 1.78);
-    leaf('paint', i % 2 ? 0x809343 : 0xb2ab55, i * 0.077, 0.38, 0, 0.052, 0.62, 0.024, -i * 0.17);
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2 * pi / 26, h = 0.2 + 0.22 * Math.abs(sin(a)) ** 6;
+    const x = 1.73 * sin(a), z = 0.85 * cos(a);
+    shrub(b, x, 0.1, z, 0.58, h, i);
+    b.detail('tuft', 0, 0.29, 0, 0.63, h + 0.14, x, z, -a);
   }
   f('paint', iron, 1.77, 0.43, -0.6, 0.053, 1.12, 0.061);
   f('stone', 0xe1d8bf, 1.77, 1.04, -0.64, 0.78, 0.38, 0.054);
@@ -1984,7 +2035,10 @@ export default [
   },
   {
     name: 'S.S. Stevens Memorial Anchor', lat: 40.7445881, lon: -74.0244522, look: 283, clear: 1.5,
-    body: [oval(1.94, 0.96, 14)], frontage: { width: 0, noParking: 0, free: [[0, 0, 3.5]] },
+    body: [oval(1.94, 0.96, 14), ...lawnTrees.map(([x, , z]) => rect(0.53, 0.53, x, z)),
+      ...studyTables.map(([x, , z]) => rect(2.07, 1.91, x, z)),
+      ...lawnBenches.map(({ x, z, a }) => benchFootprint(x, z, a))],
+    frontage: { width: 0, noParking: 0, free: [[0, 0, 3.5]] },
     build: anchor,
   },
   {
