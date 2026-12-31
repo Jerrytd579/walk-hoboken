@@ -1233,6 +1233,91 @@ const howeLobby: P2[] = howeTower.map(([x, z]) => [Math.min(x, 18.6), z]);
 const howePodium: P2[] = [[-20.35, -27.35], [13.85, -27.35], [13.85, 2.45], [-12.3, 2.45],
   [-12.3, 10.2], [-20.35, 10.2]];
 
+// The shorter stair serves the terrace in the lower wing. The two groups
+// of tables leave a clear strip from the middle flight to the second door.
+const wingDoor = -7.77, terraceY = 0.666, terraceWidth = 8.66;
+const patioTables = [[16.87, -6.99], [15.43, -6.76], [16.49, -5.37], [14.87, -5.15],
+  [17.05, -8.8], [16.5, -10.22], [14.89, -10.51], [15.53, -8.84]];
+const wingRails = [-2.66, -0.71, 0.71, 2.66];
+const wingFlight = Array.from({ length: 4 }, (_, i) => ({
+  x: 19.36 - 0.514 * (i + 0.5), y: terraceY - (3 - i) * 0.159,
+}));
+const wingLanding = rect(3.46, terraceWidth, 15.574, wingDoor);
+const wingEdges = [
+  rect(0.46, 2.4, 14.08, wingDoor),
+  ...wingRails.map(v => rect(2.08, 0.067, 18.33, wingDoor + v)),
+  ...patioTables.map(([x, z]) => rect(0.82, 0.82, x, z)),
+  ...[-1, 1].flatMap(s => [rect(3.4, 0.11, 15.61, wingDoor + s * terraceWidth / 2),
+    rect(0.11, 1.66, 17.29, wingDoor + s * 3.5)]),
+];
+
+function howeGround(): ReturnType<NonNullable<Landmark['floor']>> {
+  const court = howeWalk(), f = { x: 0, z: 0, dx: 1, dz: 0 };
+  const platform = (p: P2[], y: number) => ({
+    p: p.flat(), kind: 1, f, up: 0, clear: true, rgb: 0x958472, level: [y, y, y, y], share: [1, 1, 1, 1], under: 0.081,
+  });
+  const pieces = [
+    platform(wingLanding, terraceY),
+    ...wingFlight.map(({ x, y }) => platform(rect(0.514, 5.34, x, wingDoor), y)),
+  ];
+  for (const piece of pieces) {
+    court.slabs.push(piece);
+    court.own.push(piece.p);
+  }
+  return court;
+}
+
+function howeWing(b: Building) {
+  const f = b.wall(), face = b.wall(13.85, wingDoor, pi / 2), trim = 0xc8c8c4;
+  const top = terraceY;
+  // The glass recess between the square end of the screens and the tower
+  // is two windows high, with three lights across.
+  const corner = b.wall(13.85, -0.03, pi / 2);
+  glazing(corner, 0, -0.123, 4.89, 5.89, 10.73, 3, 2, 0x524e51);
+  for (const s of [-1, 1]) corner('paint', 0x504952, s * 2.54, 7.92, -0.31, 0.31, 8.16, 0.57);
+  for (const z of [-23.51, -16.78, -12.99, -10.03, -5.37, -2.56]) {
+    f('concrete', 0xb2a89b, 14.04, 1.55, z, 0.49, 4.63, 0.84);
+    f('paint', 0x595656, 14.3, 1.81, z, 0.013, 0.034, 0.845);
+  }
+  // Double doors sit beneath the lower edge of the metal panels.
+  face('paint', 0x393b3d, 0, top + 1.54, -0.294, 2.41, 3.17, 0.211);
+  for (const s of [-1, 1]) {
+    face('glass', 0x324753, 0.55 * s, top + 1.21, -0.403, 0.991, 2.27, 0);
+    face('steel', trim, 0.15 * s, top + 1.16, -0.481, 0.041, 0.641, 0.116);
+    face('paint', trim, 0.55 * s, top + 0.097, -0.411, 0.994, 0.18, 0.028);
+    face('lamp', cream, 1.54 * s, 3.788, -0.602, 0.274, 0.052, 0.212);
+  }
+  face('glass', 0x49616c, 0, top + 2.71, -0.403, 2.19, 0.563, 0);
+  f('concrete', 0x998b7d, 15.574, top - 0.62, wingDoor, 3.46, 1.24, terraceWidth);
+  for (const { x, y } of wingFlight) {
+    f('concrete', 0x988779, x, y - 0.43, wingDoor, 0.514, 0.86, 5.34);
+    f('paint', trim, x + 0.25, y - 0.032, wingDoor, 0.05, 0.054, 5.34);
+  }
+  for (const dz of wingRails) {
+    const z = wingDoor + dz;
+    for (const dy of [0.77, 0.99]) {
+      f('paint', trim, 18.33, top - 0.292 + dy, z, 2.22, 0.059, 0.059, -0.299);
+      f('paint', trim, 17.09, top + dy + 0.018, z, 0.43, 0.06, 0.06);
+    }
+    for (const [x, y] of [[19.31, 0.063], [17.33, top]]) f('paint', trim, x, y + 0.476, z, 0.069, 1.09, 0.069);
+  }
+  for (const s of [-1, 1]) {
+    gardenRail(b, 15.61, top, wingDoor + s * terraceWidth / 2, 3.41, 0.85);
+    gardenRail(b, 17.29, top, wingDoor + s * 3.5, 1.66, 0.85, pi / 2);
+  }
+  for (const [x, z] of patioTables) {
+    const iron = 0x3a4143;
+    b.part('paint', dye(rod(0.09, 0.063, 0.76, x, top, z, 6), iron));
+    b.part('paint', dye(rod(0.411, 0.411, 0.066, x, top + 0.737, z, 10), 0x454747));
+    for (const side of [-1, 1]) {
+      const u = x + side * 0.497;
+      f('paint', iron, u, top + 0.42, z, 0.37, 0.062, 0.44);
+      f('paint', iron, u + side * 0.18, top + 0.687, z, 0.052, 0.52, 0.435);
+      f('paint', iron, u, top + 0.196, z, 0.069, 0.44, 0.27);
+    }
+  }
+}
+
 function howeCenter() {
   const b = new Building(), f = b.wall(), cladding = 0x414044, pier = 0xd9cbb2, iron = 0x2a292d;
   b.part('concrete', prism(howeLobby, -6.5, 3.88, 0x585253));
@@ -1265,11 +1350,13 @@ function howeCenter() {
     const face = b.wall(x, z, a), bays = Math.round(length / 1.69);
     for (const [y, top] of [[0.07, 3.78], [11.34, 13.84]]) glazing(face, 0, -0.12, length, y, top, bays, 1, iron);
     for (let i = 0; i < bays; i++) {
+      if (a === pi / 2 && i >= bays - 3) continue; // Glazed corner above the ramp garden.
       face('paint', i % 4 ? 0x48474b : 0x434146, length * ((i + 0.5) / bays - 0.5), 7.6, -0.38, length / bays - 0.047, 7.61, 0.86);
     }
     face('concrete', 0x979184, 0, 14.21, -0.2, length + 0.59, 0.84, 0.69);
   }
   howeEntry(b);
+  howeWing(b);
   for (const x of [-6, 1.8, 9]) {
     f('paint', 0x73716f, x, 54.14, 15.76, 0.21, 2.64, 0.21);
     f('paint', 0xaba8a0, x, 53.08, 15.76, 1.47, 0.66, 1.47);
@@ -2094,8 +2181,8 @@ export default [
   {
     name: 'Wesley J. Howe Center', lat: 40.7448209, lon: -74.0238943, look: 193, high: true, clear: 14,
     spots: [[4, 15, 13], [-4, -10, 14], [24.5, 18.1, 7], [-14, -24, 6], [7, -25, 6]],
-    body: [howeLobby, howePodium, ...howeEdges],
-    floor: howeWalk,
+    body: [howeLobby, howePodium, ...howeEdges, ...wingEdges],
+    floor: howeGround,
     frontage: { width: 0, noParking: 0, free: [[24.9, 18.1, 7], [17, -12, 4]] },
     build: howeCenter, move(o, _, night) { shine(o, night); },
   },

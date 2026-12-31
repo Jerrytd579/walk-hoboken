@@ -79,6 +79,10 @@ it('keeps the covered lane and both approaches open behind the glass', () => {
   expect(clearance(howe, [[31, 16.74], [27, 16.74]])).toBeLessThan(0.02);
 });
 
+it('leaves a central aisle between the two rows of tables on the Howe terrace', () => {
+  expect(clearance(howe, [[20.69, -7.77], [14.76, -7.77]])).toBeGreaterThan(0.32);
+});
+
 it('keeps the lawn path and crosswalk under the Schaefer canopy clear of piers and planting', () => {
   const gym = site('Schaefer Athletic Center');
   expect(clearance(gym, [[19.4, -41.2], [19.4, -15.5]])).toBeGreaterThan(0.32);
