@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial, ShapeUtils, Vector2 } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { dye, flood, prism, rect, rod, shine, type P2 } from '../../src/landmarks/kit';
 import {
@@ -865,6 +865,13 @@ const trackDoors = [
   gymApproach(18.08, -1.58, pi / 2 - 0.132, 0.41, 2, 0.328),
 ];
 
+// Walking surfaces are clipped as convex polygons. Keep the original
+// outline for collisions and split the concave beds only for the ground.
+function bedSlabs(bed: P2[]) {
+  const outline = bed.map(([x, z]) => new Vector2(x, z));
+  return ShapeUtils.triangulateShape(outline, []).map(tri => tri.flatMap(i => bed[i]));
+}
+
 // The mapped beds curve away from the stair and wrap around the oval.
 // Heights here are relative to the entrance base on the sloping site.
 const gymBeds: P2[][] = [
@@ -929,8 +936,7 @@ function walkerCourt() {
         share: [1, 1, 1, 1], level: Array(4).fill(y + gymBase), under: 0.1 });
     }
   }
-  for (const bed of gymBeds) {
-    const p = bed.flat();
+  for (const p of gymBeds.flatMap(bedSlabs)) {
     court.own.push(p);
     court.slabs.push({ p, f: { x: 0, z: 0, dx: 1, dz: 0 }, kind: 3.125, rgb: 0x594535, up: 0.067, clear: true });
   }
@@ -2159,8 +2165,7 @@ export default [
       const own = [rect(45.24, 5.8, 1.37, -17.45).flat(), rect(4.24, 9.51, 19.42, -25.105).flat()];
       const f = { x: 0, z: 0, dx: 1, dz: 0 };
       const slabs = own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true }));
-      for (const bed of schaeferBeds) {
-        const p = bed.flat();
+      for (const p of schaeferBeds.flatMap(bedSlabs)) {
         own.push(p);
         slabs.push({ p, f, kind: 3.125, rgb: 0x55412e, up: 0.076, clear: true });
       }

@@ -2,7 +2,7 @@ import { Line3, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import models from '../cities/hoboken/landmarks';
 import { bodiesOf, type Landmark } from '../src/landmarks';
-import { Floors } from '../src/shared/floor';
+import { Floors, holds } from '../src/shared/floor';
 
 type Point = [number, number];
 
@@ -36,6 +36,18 @@ function clearance(mark: Landmark, path: Point[]) {
   });
   return Math.sqrt(width);
 }
+
+it('keeps every ground piece convex so the walker and the paving use the same outline', () => {
+  for (const mark of models as Landmark[]) {
+    const floor = mark.floor?.();
+    if (!floor) continue;
+    for (const p of [...floor.own, ...floor.slabs.map(s => s.p)]) {
+      for (let i = 0; i < p.length; i += 2) {
+        expect(holds(p, p[i], p[i + 1]), `${mark.name} near ${p[i]}, ${p[i + 1]}`).toBe(true);
+      }
+    }
+  }
+});
 
 const howe = site('Wesley J. Howe Center');
 const ramp: Point[] = [[23.3, 13.49], [21.76, 13.49], [21.76, 5.81], [19.82, 5.81], [19.82, 15.27], [20.9, 15.27]];
