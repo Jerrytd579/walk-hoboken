@@ -1972,6 +1972,47 @@ const schaeferHall: P2[] = [[-21.3, -14.6], [24, -14.6], [24, -18.5], [28.1, -18
   [-25.2, 17.4], [-30.9, 17.9], [-34.9, 16.7], [-37.2, 15], [-40, 11.9], [-41.1, 9.3],
   [-41.6, 1.6], [-24.8, 1.9], [-25, -1.5], [-23.7, -6.2], [-25.1, -6.2], [-25.1, -7.6], [-21.3, -7.6]];
 const schaeferPiers = Array.from({ length: 11 }, (_, j) => -20.94 + j * 4.48).filter((_, i) => i !== 9);
+// The two curved beds are on opposite sides of the east walk. The
+// picnic table stands under the trees at the south end, off the route.
+const schaeferBeds: P2[][] = [
+  [[8.44, -21.37], [9.22, -23.61], [11.22, -25.45], [17.19, -28.96], [17.4, -25.09],
+    [16.04, -24.69], [14.85, -23.8], [14.2, -21.78]],
+  [[21.71, -29.89], [21.64, -25.02], [23.26, -24.2], [24.41, -22.87], [24.7, -21.47],
+    [28.86, -20.56], [28.74, -23.16], [27.85, -25.2], [26.15, -27.38], [23.2, -29.38]],
+];
+const schaeferTrees = [[2.85, 2.404, -25.46, 1.44], [-3.08, 2.78, -29.61, 1.6],
+  [-10.86, 2.72, -27.03, 1.31], [-7.51, 2.88, -29.63, 1.11], [39.01, 0.99, -20.13, 1.68],
+  [36.01, 1.14, -19.9, 1.23], [37.78, 0.97, -18.58, 1.44]];
+
+function schaeferGarden(b: Building) {
+  const f = b.wall();
+  schaeferTrees.forEach(([x, y, z, k], i) => sapling(b, x, y, z, k, i + 31));
+  studyTable(b, 43, 0.745, -19.01);
+  // The sign sits down among the shrubs, with yellow-green topiary behind it.
+  f('paint', 0x353933, 12.33, 2.655, -24.17, 3.79, 1.53, 0.33);
+  f('paint', 0x666353, 12.33, 3.42, -24.17, 3.85, 0.069, 0.39);
+  word(f, 'SCHAEFER', 12.33, 3.188, -24.348, 0.239, false, 0xfdf2cf);
+  word(f, 'ATHLETIC CENTER', 12.33, 2.854, -24.348, 0.176, false, 0xe7dfbe);
+  for (const [x, y, z, w, h] of [[10.49, 2.11, -22.58, 2.52, 1.3], [12.54, 2.04, -22.75, 2.22, 2.47],
+    [15.7, 1.99, -25.9, 1.77, 1.62], [23.08, 1.77, -26.39, 2.11, 1.46],
+    [25.34, 1.602, -24.15, 3.61, 2.21], [27.57, 1.53, -22.27, 1.78, 1.19]]) {
+    shrub(b, x, y, z, w, h, Math.floor(x));
+    b.bud(x, y + h * 0.64, z, w * 0.23, h * 0.29, x, 0x879b3d);
+    for (let i = 0; i < 8; i++) {
+      const a = i * pi / 4 + x;
+      b.detail('crown', 0, y + h * (0.694 + 0.046 * sin(a)), -w * 0.252, w * 0.79, h * 0.79, x, z, a, 0xebff9a);
+    }
+  }
+  for (const s of [-1, 1]) for (let j = 0; j <= 13; j++) {
+    const x = 19.46 + s * (2.81 + 0.437 * j), z = -28.38 + 0.32 * j + s * 0.16 * sin(j);
+    const y = 1.92 - 0.044 * (x - 19.46) - 0.01 * j;
+    shrub(b, x, y - 0.06, z, 0.998, 0.49 + 0.081 * sin(2.47 * j), j + 28);
+    b.detail('tuft', 0, y + 0.181, 0, 0.77, 0.453, x, z - 0.349, -s * 0.67);
+    for (let k = 0; k < 3; k++) b.bud(x + 0.16 * cos(k * 2), y + 0.44 + 0.075 * sin(j - k),
+      z + sin(j + k) * 0.118, 0.083, 0.058, j + k, j % 4 > 1 ? 0xf2ded7 : 0xaf506f);
+  }
+}
+
 function schaefer() {
   const b = new Building(), f = b.wall(), brick = 0x834f42, frame = 0xbdb9ab;
   b.part('brick', prism(schaeferHall, -3.42, 9.63, brick));
@@ -2028,15 +2069,7 @@ function schaefer() {
     west('brick', 0x704334, i * 5.55, 3.76, -0.21, 0.77, 11.58, 0.55);
     glazing(west, 2.77 + i * 5.55, -0.18, 4.51, 5.27, 8.46, 5, 3, frame);
   }
-  for (const [x, z, y] of [[-8.52, -21.71, 2.23], [11.62, -21.82, 1.99]]) {
-    for (let i = -2; i <= 2; i++) {
-      const bush = new IcosahedronGeometry(1, 0).scale(1.54, i === 0 ? 1.26 : 0.82, 1.22);
-      b.part('grass', dye(bush.translate(x + i * 1.52, y + 0.23, z), i % 2 ? 0x526824 : 0x708432));
-    }
-  }
-  f('paint', 0x373e39, 9.5, 2.93, -23.22, 8.56, 2.13, 0.36);
-  word(f, 'SCHAEFER', 9.5, 3.52, -23.46, 0.57, false, 0xe7dfbe);
-  word(f, 'ATHLETIC CENTER', 9.5, 2.93, -23.46, 0.32, false, 0xe7dfbe);
+  schaeferGarden(b);
   return b.build();
 }
 
@@ -2288,13 +2321,19 @@ export default [
     name: 'Schaefer Athletic Center', lat: 40.7443727, lon: -74.0257422, look: 103, clear: 16.8,
     spots: [[-29.4, 10, 6.22], [28.2, -1.3, 10.42]],
     body: [schaeferHall, ...schaeferPiers.map(u => rect(0.61, 0.92, u, -18.16)),
-      rect(8.56, 0.41, 9.5, -23.22), rect(8.69, 1.91, -8.52, -21.71), rect(8.69, 1.86, 11.62, -21.82)],
-    frontage: { width: 0, noParking: 0, free: [[1.41, -24.73, 5.86], [18.9, -19.72, 5.61]] },
+      ...schaeferBeds, rect(2.02, 1.93, 43, -19.01), ...schaeferTrees.map(([x, , z]) => rect(0.38, 0.38, x, z))],
+    frontage: { width: 0, noParking: 0, free: [[1.41, -24.73, 5.86], [18.9, -19.72, 5.61], [-7.8, -28.55, 5.34], [38.6, -19.8, 5.1]] },
     // Connect the sheltered path to the east-west walk at the southern end.
     floor() {
       const own = [rect(45.24, 5.8, 1.37, -17.45).flat(), rect(4.24, 9.51, 19.42, -25.105).flat()];
       const f = { x: 0, z: 0, dx: 1, dz: 0 };
-      return { x: 0, z: 0, own, slabs: own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true })), kerbs: [] };
+      const slabs = own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true }));
+      for (const bed of schaeferBeds) {
+        const p = bed.flat();
+        own.push(p);
+        slabs.push({ p, f, kind: 3.125, rgb: 0x55412e, up: 0.076, clear: true });
+      }
+      return { x: 0, z: 0, own, slabs, kerbs: [] };
     },
     build: schaefer, move(o, _, night) { shine(o, night); },
   },
