@@ -1,5 +1,5 @@
 // Keep detailed meshes and textures in the on-demand Hoboken bundle.
-import { rect, type P2 } from '../../src/landmarks/kit';
+import { dye, rect, rod, type P2 } from '../../src/landmarks/kit';
 import {
   Building, aluminium, arch, black, blueGlass, cream, entrance, evergreen, gardenRail, glazing, gymApproach, gymEntry,
   lantern, mullion, pane, panel, parkBench, sapling, shadeTree, shrub, stairCourt, steps, studyTable, word,
@@ -28,7 +28,48 @@ const ramps = [
   { x: lines[1], z: mouth, width: 1.85, length: start - mouth, y: lower, to: lower },
 ];
 const stepsWidth = 2 * (door - start);
+
+// Howe Circle wraps around a slightly tilted island. The outer paving
+// follows the two service lanes and meets the apron under the roof.
+const island: P2[] = [
+  [37.57, 24.3], [36.19, 23.79], [35.26, 22.82], [34.47, 21.57], [34.03, 20.11], [33.74, 17.92],
+  [33.96, 16.12], [34.47, 14.26], [35.36, 12.85], [36.67, 12.17], [38.08, 12.15], [39.33, 12.75],
+  [40.33, 14.16], [41.12, 16.65], [41.37, 18.46], [41.1, 20.26], [40.69, 21.73], [40.12, 22.99],
+  [39.21, 23.82],
+];
+const circle: P2[] = [
+  [24.53, 9.38], [28.86, 7.04], [34.76, 4.99], [37.66, 4.24], [41.25, 5.07], [44.37, 6.93],
+  [46.8, 10.15], [48.53, 14.23], [49.14, 17.72], [48.65, 21.3], [47.24, 25.38], [44.27, 28.69],
+  [40.21, 31.21], [37.23, 31.97], [33.07, 31.17], [29.45, 29.02], [26.17, 25.18], [24.53, 21.75],
+];
+const inset = (outline: P2[], sx: number, sz: number) =>
+  outline.map(([x, z]): P2 => [37.55 + (x - 37.55) * sx, 18.17 + (z - 18.17) * sz]);
+const planting = inset(island, 0.82, 0.874);
+const lanterns = [[28.12, -0.42, 4.88], [35.04, -0.42, 2.22], [47.2, -0.47, 6],
+  [50.19, -0.55, 25.63], [28.21, -0.64, 32.11]];
+const borderTrees = [[42.03, -0.44, 1.74, 1.11], [48.54, -0.47, 6.56, 1.54], [50.23, -0.47, 9.37, 1.05],
+  [47.27, -0.59, 31.61, 1.28], [44.68, -0.64, 33.6, 1.04]];
+const bowls = [[24.85, -0.36, 9.47], [32.78, -0.43, 5.36], [37.22, -0.44, 4.05], [41.36, -0.45, 4.96]];
+const maples = [[37.15, -0.34, 14.97, 1], [37.89, -0.39, 21.44, 0.9]];
+
+function drive() {
+  const f = { x: 37.55, z: 18.17, dx: 0, dz: 1 };
+  const ground = (ring: P2[], kind: number, rgb: number, up: number) => ({ p: ring.flat(), f, kind, rgb, up, clear: true });
+  // In order from the centre out. Successive slabs are clipped against
+  // the earlier ones, so the gravel has a clean border against the pavers.
+  return [
+    ground(planting, 3.125, 0x5a4234, 0.148),
+    ground(inset(island, 0.945, 0.96), 5, 0x948b7b, 0.131),
+    ground(island, 10, 0xd2bca1, 0.133),
+    ground(inset(island, 1.068, 1.044), 13, 0xbda78c, 0.041),
+    ground(circle, 13, 0x918979, 0.039),
+    ground(inset(circle, 1.018, 1.017), 13, 0xb5a084, 0.04),
+  ];
+}
+
 export const howeEdges = [
+  planting, ...bowls.map(([x, , z]) => rect(0.96, 0.96, x, z)),
+  ...[...borderTrees, ...lanterns].map(([x, , z]) => rect(0.28, 0.28, x, z)),
   // The screen is on the far side of the drive. Both ends stay open.
   rect(0.49, 8.4, 29.21, 18.11), rect(0.53, 0.53, 29.21, 14.19), rect(0.53, 0.53, 29.21, 22.03),
   Array.from({ length: 12 }, (_, i): P2 => [19.2 + 1.09 * Math.sin(pi * i / 11), door - 1.09 * Math.cos(pi * i / 11)]),
@@ -51,11 +92,14 @@ export function howeWalk() {
     slab(rect(2.37, stepsWidth, 20.095, door), upper),
   ];
   const apron = [
-    { p: rect(2.09, 14.33, lines[2] + 2.09 / 2, 15.89).flat(), f, kind: 13.0625, rgb: 0x9d6958, up: 0.063, clear: true },
+    { p: rect(2.09, 14.33, lines[2] + 2.09 / 2, 15.89).flat(), f, kind: 13.0625, rgb: 0xa37563, up: 0.063, clear: true },
     { p: rect(4.78, 14.28, 26.99, 16.54).flat(), f, kind: 13.0625, rgb: 0x8b8374, up: 0.042, clear: true },
   ];
-  const slabs = [...fixed, ...apron];
-  return { x: 0, z: 0, own: slabs.map(s => s.p), slabs, kerbs: [] };
+  const paving = drive();
+  const own = [...fixed, ...apron, paving[paving.length - 1]].map(s => s.p);
+  const rim = [...island, island[0]];
+  const kerbs = [{ p: rim.flat(), up: rim.map(() => 0.133), rgb: 0xb19d86 }];
+  return { x: 0, z: 0, own, slabs: [...fixed, ...apron, ...paving], kerbs };
 }
 
 function rampRails(b: Building) {
@@ -108,9 +152,54 @@ function howeDoors(b: Building) {
   for (let j = -3; j <= 3; j++) west('lamp', cream, 1.91 * j, 3.84, -1.08, 0.24, 0.057, 0.24);
 }
 
+// Two small ornamental trees bracket the low planting. The foliage uses
+// the campus crown texture with a warm autumn tint.
+function circlePlanting(b: Building) {
+  const { sin, cos } = Math;
+  for (const [x, y, z, k] of maples) {
+    // Fork the stems above a short trunk. Leave gaps between the sprays.
+    const trunk = b.wall(x, z);
+    trunk('paint', 0x8c6954, 0, y + 0.34 * k, 0, 0.109, 0.89 * k, 0.11);
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4 + z, height = (1.6 + 0.43 * sin(7 * i) + (i % 2) * 0.27) * k;
+      const r = k * (0.72 + 0.206 * cos(3.9 * i)), rise = height - k * 0.38;
+      const px = x + r * cos(a), pz = z + r * sin(a);
+      const stem = b.wall(x, z, a);
+      stem('paint', 0x907056, r / 2, y + height - rise / 2, 0, 0.041,
+        Math.hypot(r, rise), 0.041, -Math.atan2(r, rise));
+      const shade = [0xff6329, 0xff885b, 0xff5143][i % 3];
+      for (let j = 0; j < 3; j++) {
+        b.detail('crown', 0, y + height, 0, 0.817 * k, 0.91 * k, px, pz, a + j * 1.047, shade);
+        b.detail('crown', 0, y + height + 0.29 * k, 0, 0.64 * k, 0.733 * k,
+          x + cos(a + 0.19) * r * 0.481, z + sin(a + 0.19) * r * 0.481, a + j * 1.21, 0xff8545);
+      }
+    }
+  }
+  for (const [x, y, z] of lanterns) lantern(b, x, z, y, 4.14);
+  borderTrees.forEach(([x, y, z, k], i) => sapling(b, x, y, z, k, i + 44));
+  for (const [x, y, z] of bowls) {
+    b.part('concrete', dye(rod(0.35, 0.58, 0.52, x, y - 0.052, z, 14), 0x908775));
+    b.part('concrete', dye(rod(0.63, 0.63, 0.097, x, y + 0.425, z, 14), 0xafa28c));
+    b.part('paint', dye(rod(0.51, 0.51, 0.05, x, y + 0.495, z, 14), 0x453429));
+    for (let i = 0; i < 8; i++) b.detail('tuft', 0, y + 0.649, -0.238, 0.65, 0.435, x, z, i * pi / 4);
+  }
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2 * pi / 13, x = 37.55 + 2.03 * cos(a), z = 18.17 + 3.12 * sin(a);
+    const y = -0.33 - 0.008 * (z - 16);
+    shrub(b, x, y, z, 1.36, 0.51 + 0.26 * cos(i * 1.89), 52 + i);
+  }
+  for (let i = 0; i < 54; i++) {
+    const a = i * 2 * pi / 54;
+    const x = 37.55 + cos(a) * 2.74 + sin(a) * 0.18, z = 18.17 + sin(a) * 4.96;
+    for (const s of [-1, 1]) b.detail('tuft', 0, -0.21 - 0.007 * (z - 16), 0, 0.63, 0.43 + sin(7 * a) * 0.065, x, z,
+      a + s * 0.65, 0xffe7a1);
+  }
+}
+
 export function howeEntry(b: Building) {
   howeDoors(b);
   rampRails(b);
+  circlePlanting(b);
   const f = b.wall(), blue = 0x353f52, post = 0x262b37, trim = 0xc5c5be;
   // The lettering faces the lawn. Howe's name faces traffic approaching
   // from the two ends of the porte cochere.
