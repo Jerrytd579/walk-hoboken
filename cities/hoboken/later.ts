@@ -167,11 +167,11 @@ function circlePlanting(b: Building) {
       const stem = b.wall(x, z, a);
       stem('paint', 0x907056, r / 2, y + height - rise / 2, 0, 0.041,
         Math.hypot(r, rise), 0.041, -Math.atan2(r, rise));
-      const shade = [0xff6329, 0xff885b, 0xff5143][i % 3];
+      const shade = [0xffd1aa, 0xfff1dc, 0xff997d][i % 3];
       for (let j = 0; j < 3; j++) {
-        b.detail('crown', 0, y + height, 0, 0.817 * k, 0.91 * k, px, pz, a + j * 1.047, shade);
-        b.detail('crown', 0, y + height + 0.29 * k, 0, 0.64 * k, 0.733 * k,
-          x + cos(a + 0.19) * r * 0.481, z + sin(a + 0.19) * r * 0.481, a + j * 1.21, 0xff8545);
+        b.detail('maple', 0, y + height, 0, 0.715 * k, 0.91 * k, px, pz, a + j * 1.047, shade);
+        b.detail('maple', 0, y + height + 0.29 * k, 0, 0.64 * k, 0.733 * k,
+          x + cos(a + 0.19) * r * 0.481, z + sin(a + 0.19) * r * 0.481, a + j * 1.21, 0xffcfb1);
       }
     }
   }
@@ -187,6 +187,7 @@ function circlePlanting(b: Building) {
     const a = i * 2 * pi / 13, x = 37.55 + 2.03 * cos(a), z = 18.17 + 3.12 * sin(a);
     const y = -0.33 - 0.008 * (z - 16);
     shrub(b, x, y, z, 1.36, 0.51 + 0.26 * cos(i * 1.89), 52 + i);
+    if (i % 3 === 0) b.flowers('daisies', x + 0.23, y, z, 0.78, 0.684, i);
   }
   for (let i = 0; i < 54; i++) {
     const a = i * 2 * pi / 54;

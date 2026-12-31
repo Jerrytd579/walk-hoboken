@@ -884,7 +884,6 @@ const gymTrees = [[10.12, -0.862, -24.38, 1.21], [14.79, -0.046, -12.76, 1.15],
   [-10.73, -1.09, -25.63, 1.11], [-13.5, 4.16, 18.9, 1.04], [11.96, 2.38, 20.16, 1.16]];
 function gymPlanting(b: Building) {
   gymTrees.forEach(([x, y, z, k], i) => shadeTree(b, x, y, z, k, 4 + i * 2));
-  const violet = [0x8265b9, 0x88619e, 0xc2b8db, 0x574684, 0xaaa0e3];
   for (const s of [-1, 1]) {
     for (let j = 0; j < 10; j++) {
       const x = gymAxis + s * (4.7 + 0.84 * j), z = -23.28 - 0.22 * cos(j * 2.41);
@@ -893,13 +892,7 @@ function gymPlanting(b: Building) {
       for (let k = 0; k < 3; k++) {
         const t = 3 * j + k, u = x + s * (k - 1) * 0.302, v = -24.68 + 0.41 * cos(t * 0.74);
         const h = y - 0.135 + 0.051 * cos(t);
-        b.detail('tuft', 0, h + 0.272, 0, 0.699, 0.57, u, v, t);
-        b.bud(u, h + 0.21, v, 0.266, 0.217, t, 0x59632a);
-        for (let l = 0; l < 3; l++) {
-          const a = l * 2.1 + t;
-          b.bud(u + 0.095 * sin(a), h + 0.381 + 0.067 * cos(a), v + 0.12 * cos(a), 0.073, 0.061, a,
-            violet[(t + l) % violet.length]);
-        }
+        b.flowers('violets', u, h, v, 0.69, 0.57 + 0.077 * cos(t), t);
       }
     }
     for (let j = 0; j < 9; j++) {
@@ -1843,9 +1836,7 @@ function schaeferGarden(b: Building) {
     const x = 19.46 + s * (2.81 + 0.437 * j), z = -28.38 + 0.32 * j + s * 0.16 * sin(j);
     const y = 1.92 - 0.044 * (x - 19.46) - 0.01 * j;
     shrub(b, x, y - 0.06, z, 0.998, 0.49 + 0.081 * sin(2.47 * j), j + 28);
-    b.detail('tuft', 0, y + 0.181, 0, 0.77, 0.453, x, z - 0.349, -s * 0.67);
-    for (let k = 0; k < 3; k++) b.bud(x + 0.16 * cos(k * 2), y + 0.44 + 0.075 * sin(j - k),
-      z + sin(j + k) * 0.118, 0.083, 0.058, j + k, j % 4 > 1 ? 0xf2ded7 : 0xaf506f);
+    b.flowers(j % 4 > 1 ? 'daisies' : 'pinks', x, y - 0.022, z - 0.299, 0.707, 0.64 + 0.086 * cos(j), j);
   }
 }
 

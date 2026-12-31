@@ -31,7 +31,7 @@ function blocks(list: Block[]) {
 }
 
 // One atlas for original architectural details and planting. Each entry
-// gives the top left corner and size in the 1024 x 1536 sheet.
+// gives the top left corner and size in the 1024 x 1792 sheet.
 const tiles = {
   hood: [0, 0, 256, 256], rose: [256, 0, 256, 256], paired: [512, 0, 256, 256], fanlight: [768, 0, 256, 256],
   urn: [0, 256, 256, 256], arch: [256, 256, 256, 256], sash: [512, 256, 256, 256], shades: [768, 256, 256, 256],
@@ -40,6 +40,8 @@ const tiles = {
   carnegie: [0, 1024, 1024, 64], gianforte: [0, 1088, 512, 128], south: [512, 1088, 512, 128],
   roundel: [0, 1216, 256, 256], boxwood: [256, 1216, 256, 256], crown: [512, 1216, 256, 256],
   tuft: [768, 1216, 256, 256], pickets: [0, 1472, 512, 64], hall: [512, 1472, 512, 64],
+  violets: [0, 1536, 256, 256], pinks: [256, 1536, 256, 256], daisies: [512, 1536, 256, 256],
+  maple: [768, 1536, 256, 256],
 };
 type Tile = keyof typeof tiles;
 let trimSheet: Texture | undefined;
@@ -94,7 +96,15 @@ export class Building {
       const r = j % 2, d = j >> 1, dx = u + (0.5 - r) * w;
       this.detailPosition.push(x + dx * c - v * s, y + (0.5 - d) * h, z + dx * s + v * c);
       this.detailColour.push(tint.r, tint.g, tint.b);
-      this.detailUV.push((left + 2 + r * (width - 4)) / 1024, 1 - (top + 2 + d * (height - 4)) / 1536);
+      this.detailUV.push((left + 2 + r * (width - 4)) / 1024, 1 - (top + 2 + d * (height - 4)) / 1792);
+    }
+  }
+  // Cross the sprays so that the flowers also read from the side of the bed.
+  flowers(kind: 'violets' | 'pinks' | 'daisies', x: number, y: number, z: number, w: number, h: number, seed: number) {
+    for (let i = 0; i < 3; i++) {
+      const a = seed * 2.42 + i * pi / 3;
+      const rise = h * (0.94 + 0.12 * sin(a * 4.3));
+      this.detail(kind, 0, y + rise * 0.45, w * sin(a) * 0.11, w, rise, x, z, a);
     }
   }
   private readonly layers = new Map<Finish, { cubes: Block[]; other: Parts }>();

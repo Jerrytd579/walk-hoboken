@@ -2,7 +2,7 @@
 // All motifs are drawn here. The simulator only loads the packed PNG.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-const width=1024, height=1536;
+const width=1024, height=1792;
 const slots=[];
 const step=(n,paint)=>Array.from({length:n},(_,i)=>paint(i)).join('');
 const disk=(x,y,r,fill,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
@@ -73,11 +73,59 @@ const title = text('EDWIN A. STEVENS HALL',256,29,31,'#51372e','Georgia',1.25,'n
   text('Charles V. Schaefer, Jr. School of Engineering',256,56,21,'#49362d','Georgia',0.1,'normal');
 const extras=place(0,1024,lab)+place(0,1088,entry('GIANFORTE FAMILY HALL'))+place(512,1088,entry('SOUTH HALL'))+
   place(0,1216,roundel)+place(256,1216,boxwood)+place(512,1216,crown)+place(768,1216,grass)+place(0,1472,fence)+place(512,1472,title);
-const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536" viewBox="0 0 1024 1536">'+slots.map((s,i)=>'<g transform="translate('+(i<8?256*(i%4):512*(i%2))+' '+(i<8?256*Math.floor(i/4):512+128*Math.floor((i-8)/2))+')">'+s+'</g>').join('')+extras+'</svg>';
+// Draw several layers of leaves, then the stalks and heads. The transparent
+// gaps between stems let the mulch show through from the footpath.
+function flowers(palette) {
+  const greens = ['#364529', '#57652b', '#667737', '#899444', '#98aa53'];
+  const blade = path('M0 0 Q-18 -27 0 -56 Q20 -36 0 0', 'currentColor') +
+    path('M0 0 Q2 -24 0 -44', 'none', '#a5ad5f', 1.6);
+  const leaves = (height, count) => step(count, i => {
+    const x = 63 + rand() * 130, y = height - rand() * 48;
+    const angle = (x - 128) * .56 + rand() * 70 - 35;
+    const tint = greens[(i + Math.floor(rand() * 4)) % greens.length];
+    return place(x, y, turn(angle, '<g color="' + tint + '">' + blade + '</g>', 0, 0));
+  });
+  const heads = step(23, i => {
+    const x = 25 + rand() * 206;
+    const y = 24 + 4.7 * i + 0.0025 * (x - 132) ** 2 + rand() * 18;
+    const stem = path('M' + x + ' ' + y + ' Q' + (x + rand() * 54 - 27) + ' 147 ' +
+      (98 + 0.49 * (x - 72)) + ' 229', 'none', greens[i % 4], 3);
+    const petals = step(6, j => turn(60 * j,
+      path('M0 0 C-19 -15 -2 -23 5 -15 Q10 -8 0 0', palette[(i + (j % 3 === 0 ? 1 : 0)) % palette.length]), 0, 0));
+    const shape = petals + disk(0, 0, 5.1, '#744024') + disk(0, -1, 3.4, '#ffcb4d');
+    const size = 0.52 + rand() * 0.55;
+    return stem + place(x, y, '<g transform="rotate(' + (rand() * 60) + ') scale(' + size + ' ' +
+      size * (0.64 + rand() * 0.36) + ')">' + shape + '</g>');
+  });
+  return leaves(213, 52) + heads + leaves(246, 43);
+}
+
+const colours = ['#7f3524', '#a1321d', '#c44c21', '#db6b32', '#ed8143', '#e6a546'];
+const maple = step(21, i => {
+  const a = i * 2.4, r = 99 * Math.sqrt(i / 21);
+  const x = 126 + Math.sin(a) * r, y = 118 + Math.cos(a) * r;
+  const twig = path('M128 244 Q121 ' + (y + 41) + ' ' + x + ' ' + y, 'none', '#684934', 2.1);
+  return twig + step(38, j => {
+    const dx = (rand() - 0.5) * 57, dy = (rand() - 0.5) * 56;
+    const u = x + dx, v = y + dy;
+    if (Math.min(u, v, 256 - u, 256 - v) < 17) return '';
+    const tint = colours[Math.max(0, Math.min(5, Math.floor(2.6 - dy * .081 + rand() * 3 - v * .009)))];
+    const leaf = path('M0 7 L-9 -1 L-4 -2 L-7 -8 L-2 -6 L0 -13 L4 -6 L8 -7 L6 -2 L10 -3 L6 4 Z', tint);
+    return place(u, v, turn(117 * j + i, leaf, 0, 0));
+  });
+});
+
+const planting = place(0, 1536, flowers(['#513869','#684799','#8260b9','#a28ad1','#ceb5ef'])) +
+  place(256, 1536, flowers(['#ffd3cc','#c83b65','#ac3759','#e3879f','#fff1e8'])) +
+  place(512, 1536, flowers(['#fff5db','#e9d4ae','#e3b96c','#fff3cd','#ffc65e'])) +
+  place(768, 1536, maple);
+const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+slots.map((s,i)=>'<g transform="translate('+(i<8?256*(i%4):512*(i%2))+' '+(i<8?256*Math.floor(i/4):512+128*Math.floor((i-8)/2))+')">'+s+'</g>').join('')+extras+planting+'</svg>';
 const browser=await chromium.launch({channel:'chrome'});
 try{
- const page=await browser.newPage({viewport:{width,height}});
+ // Keep the original viewport so Chrome rasterizes the architecture at
+ // the same tile boundaries. Capture the planting row below it as well.
+ const page=await browser.newPage({viewport:{width,height:1536}});
  await page.setContent('<!doctype html><style>html,body,svg{margin:0;background:transparent;display:block}</style>'+svg);
- await page.screenshot({path:'public/hoboken/stevens-trim.png',omitBackground:true});
+ await page.screenshot({path:'public/hoboken/stevens-trim.png',omitBackground:true,fullPage:true});
  console.log('Local atlas',fs.statSync('public/hoboken/stevens-trim.png').size);
 }finally{await browser.close()}
