@@ -1251,6 +1251,22 @@ const wingEdges = [
     rect(0.11, 1.66, 17.29, wingDoor + s * 3.5)]),
 ];
 
+// The path to the side steps skirts two beds, then turns south towards
+// the benches. Keep that curved route and the end of the ramp unobstructed.
+const wingGardens: P2[][] = [
+  [[22.22, 4.53], [18.75, 4.42], [18.74, 9.38], [12.22, 9.38], [12.22, 4.52], [13.91, 4.52],
+    [13.91, -2.24], [15.5, -2.61], [17.35, -3.51], [17.76, -3.51], [25.38, 3.99], [23.4, 6.45], [22.64, 8.7]],
+  [[21.09, -3.09], [20.88, -3.58], [21.71, -5.45], [22.07, -7.48], [22.03, -9.62], [20.59, -12.72],
+    [25.89, -17.38], [27.44, -16.67], [26.05, -12.66], [27.1, -9.52], [30.26, -3.68], [34.43, -1.15],
+    [31.57, -0.26], [28.48, 1.22], [26.82, 2.58]],
+  [[24.36, -18.72], [23.04, -21.15], [22.77, -22.81], [13.77, -23.02], [13.83, -14.73],
+    [15.07, -14.53], [16.33, -14.05], [18.03, -12.8]],
+];
+const wingTrees = [[22.21, -0.32, 3.06, 1.47], [26.57, -0.29, 0.78, 1.41],
+  [22.94, -0.06, -11.42, 1.44], [18.53, 0.084, -16.5, 1.78], [31.68, -0.21, -3.32, 1.82]];
+const wingPath: P2[] = [[29.68, 8.68], [22.8, 0.38], [18.61, -3.47], [19.96, -4.73], [20.79, -6.58],
+  [20.7, -7.63], [20.53, -9.81], [19.18, -12.46], [26.11, -19.22]];
+
 function howeGround(): ReturnType<NonNullable<Landmark['floor']>> {
   const court = howeWalk(), f = { x: 0, z: 0, dx: 1, dz: 0 };
   const platform = (p: P2[], y: number) => ({
@@ -1264,10 +1280,72 @@ function howeGround(): ReturnType<NonNullable<Landmark['floor']>> {
     court.slabs.push(piece);
     court.own.push(piece.p);
   }
+  const patch = (p: number[], kind: number, rgb: number, way = f) => {
+    court.slabs.push({ p, f: way, kind, up: 0.063, rgb, clear: true });
+    court.own.push(p);
+  };
+  patch(rect(3.37, 7.82, 18.99, wingDoor).flat(), 1, 0xb4a791);
+  for (let i = 1; i < wingPath.length; i++) {
+    const [x, z] = wingPath[i - 1], [u, v] = wingPath[i];
+    const a = Math.atan2(v - z, u - x), run = Math.hypot(u - x, v - z);
+    patch(rect(run + 0.85, 2.23).flatMap(([l, w]) => [(x + u) / 2 + l * cos(a) - w * sin(a),
+      (z + v) / 2 + l * sin(a) + w * cos(a)]), 1, 0xb4a791, { x, z, dx: cos(a), dz: sin(a) });
+  }
+  for (const p of wingGardens.flatMap(bedSlabs)) patch(p, 3.125, 0x564132);
   return court;
 }
 
+// Small groups of light trunks and separate crowns flank the concrete walk.
+function courtyardTree(b: Building, x: number, y: number, z: number, scale: number, seed: number) {
+  for (let j = 0; j < 3; j++) {
+    const a = seed + j * 2.09, tilt = 0.19 + 0.067 * cos(seed + j);
+    const h = (2.46 + 0.46 * sin(j * 2.2 + seed)) * scale;
+    const r = h * sin(tilt), u = x + r * cos(a), v = z + r * sin(a);
+    b.part('paint', dye(rod(0.069 * scale, 0.036, h + 0.16, 0, 0, 0, 6).rotateZ(-tilt).rotateY(-a)
+      .translate(x, y - 0.16, z), j % 2 ? 0xada086 : 0x8f836d));
+    for (let i = 0; i < 3; i++) {
+      const at = y + h * cos(tilt) - 0.51 * scale, dir = a + (i - 1) * 1.63;
+      const tip = (i === 1 ? 1.82 : 1.14) * scale, radius = 0.62 * scale;
+      b.part('paint', dye(rod(0.055, 0.017, Math.hypot(radius, tip), 0, 0, 0, 5)
+        .rotateZ(-Math.atan2(radius, tip)).rotateY(-dir).translate(u, at, v), 0x786d56));
+      shrub(b, u + radius * cos(dir), at + tip - 1.14 * scale, v + radius * sin(dir),
+        (1.42 + 0.186 * sin(dir)) * scale, 1.771 * scale, seed + i + j * 5, true);
+    }
+  }
+}
+
+function wingPlanting(b: Building) {
+  wingTrees.forEach(([x, y, z, k], i) => {
+    if (i === 4) shadeTree(b, x, y, z, k * 0.57, 34);
+    else if (i === 2) sapling(b, x, y, z, k, i + 61);
+    else courtyardTree(b, x, y, z, k, i + 61);
+  });
+  // Short clipped lengths along the walk and a taller screen by the tables.
+  for (const [x, y, z, dx, dy, dz, n, h] of [
+    [17.87, -0.114, -2.08, 0.49, -0.021, 0.46, 8, 0.91],
+    [21.87, -0.063, -3.05, 0.59, -0.027, 0.49, 8, 0.96],
+    [22.65, -0.021, -10, 0.02, -0.008, 0.76, 7, 1.19],
+    [24.18, -0.145, -1.73, 0.86, -0.017, -0.19, 8, 0.78],
+    [14.62, 0.22, -15.28, 0.78, -0.024, -0.4, 8, 1.06],
+    [16.03, -0.198, 0.15, -0.041, -0.016, 0.85, 11, 0.88],
+  ]) {
+    for (let i = 0; i < n; i++) shrub(b, x + i * dx, y + i * dy - 0.045, z + i * dz, 1.32, h + 0.03 * cos(i), i + 31);
+  }
+  for (let j = 0; j < 9; j++) {
+    const x = 21.14 + j * 0.405, z = 3.64 + 0.35 * sin(1.73 * j);
+    for (const a of [0, pi / 2]) b.detail('tuft', 0, -0.091, 0, 0.997, 0.773, x, z, a + j);
+  }
+  // Plain burgundy campus banners on the two lamps facing the lawn.
+  for (const [x, z] of [[28.12, 4.88], [35.04, 2.22]]) {
+    const banner = b.wall(x, z, pi * 0.72);
+    for (const y of [1.25, 2.91]) banner('paint', black, 0.411, y, 0, 0.824, 0.04, 0.043);
+    banner('paint', 0x972034, 0.445, 2.08, 0, 0.677, 1.624, 0.021);
+    word(banner, 'STEVENS', 0.445, 2.102, -0.019, 0.082, false, 0xf6eedd);
+  }
+}
+
 function howeWing(b: Building) {
+  wingPlanting(b);
   const f = b.wall(), face = b.wall(13.85, wingDoor, pi / 2), trim = 0xc8c8c4;
   const top = terraceY;
   // The glass recess between the square end of the screens and the tower
@@ -2181,7 +2259,7 @@ export default [
   {
     name: 'Wesley J. Howe Center', lat: 40.7448209, lon: -74.0238943, look: 193, high: true, clear: 14,
     spots: [[4, 15, 13], [-4, -10, 14], [24.5, 18.1, 7], [-14, -24, 6], [7, -25, 6]],
-    body: [howeLobby, howePodium, ...howeEdges, ...wingEdges],
+    body: [howeLobby, howePodium, ...howeEdges, ...wingEdges, ...wingTrees.map(([x, , z]) => rect(0.33, 0.33, x, z))],
     floor: howeGround,
     frontage: { width: 0, noParking: 0, free: [[24.9, 18.1, 7], [17, -12, 4]] },
     build: howeCenter, move(o, _, night) { shine(o, night); },
