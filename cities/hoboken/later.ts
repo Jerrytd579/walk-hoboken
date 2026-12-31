@@ -51,7 +51,7 @@ export function howeWalk() {
     slab(rect(2.37, stepsWidth, 20.095, door), upper),
   ];
   const apron = [
-    { p: rect(2.03, 14.33, 23.66, 15.89).flat(), f, kind: 13.0625, rgb: 0x9d6958, up: 0.063, clear: true },
+    { p: rect(2.09, 14.33, lines[2] + 2.09 / 2, 15.89).flat(), f, kind: 13.0625, rgb: 0x9d6958, up: 0.063, clear: true },
     { p: rect(4.78, 14.28, 26.99, 16.54).flat(), f, kind: 13.0625, rgb: 0x8b8374, up: 0.042, clear: true },
   ];
   const slabs = [...fixed, ...apron];
