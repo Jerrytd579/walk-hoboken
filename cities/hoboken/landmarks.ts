@@ -1,37 +1,16 @@
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { Landmark } from '../../src/landmarks';
 import { dye, flood, prism, rect, rod, shine, type P2 } from '../../src/landmarks/kit';
-import { Building, evergreen, gardenRail, gymApproach, gymEntry, sapling, shadeTree, shrub, torch, type Finish, type Wall } from './later';
+import {
+  Building, aluminium, arch, black, blueGlass, cream, entrance, evergreen, gardenRail, glazing, gymApproach, gymEntry,
+  lantern, mullion, pane, panel, parkBench, sapling, shadeTree, shrub, stairCourt, steps, studyTable, word,
+  type Finish, type Wall,
+  torch,
+} from './later';
 
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
-const bronze = 0x493932, trim = 0x755548, black = 0x27292c, copper = 0x53857a, edge = 0x84b1a0;
-const dark = 0x284c49, granite = 0x988d7d, ivory = 0xd6c4a6, pane = 0x334c54, cream = 0xffecbc;
-
-// Letters over the platform doors and down the four sides of the tower.
-// Strokes on a three by five grid, laid out looking towards the building.
-const strokes: Record<string, string[]> = {
-  A: ['0410', '1024', '0323'], B: ['0004', '0010', '1021', '2112', '1202', '1223', '2314', '1404'],
-  C: ['0020', '0004', '0424'], E: ['2000', '0004', '0424', '0212'], G: ['2000', '0004', '0424', '2422', '2212'],
-  H: ['0004', '2024', '0222'], I: ['0020', '1014', '0424'], K: ['0004', '0220', '0224'], L: ['0004', '0424'],
-  D: ['0400', '0010', '1021', '2123', '2314', '1404'], F: ['0400', '0020', '0212'],
-  J: ['0020', '2023', '2314', '1403'], M: ['0400', '0012', '1220', '2024'],
-  P: ['0400', '0020', '2022', '2202'], U: ['0003', '0314', '1423', '2320'], Y: ['0012', '2012', '1214'],
-  N: ['0400', '0024', '2420'], O: ['0020', '2024', '2404', '0400'], R: ['0400', '0020', '2022', '2202', '1224'],
-  S: ['2000', '0002', '0222', '2224', '2404'], T: ['0020', '1014'], V: ['0014', '1420'],
-  W: ['0004', '0412', '1224', '2420'],
-};
-function word(f: Wall, text: string, x: number, y: number, z: number, h: number, vertical = false, ink?: number) {
-  for (let i = 0; i < text.length; i++) {
-    const offset = (text.length - 1) / 2 - i;
-    for (const line of strokes[text[i]] ?? []) {
-      const [a, b, c, d] = Array.from(line, Number);
-      const dx = (a - c) * h * 0.31, dy = (b - d) * h * 0.25;
-      f(ink === undefined ? 'lamp' : 'paint', ink ?? 0xe6c180, x + (vertical ? 0 : offset * h * 0.94) + (2 - a - c) * h * 0.155,
-        y + (vertical ? offset * h * 1.51 : 0) + (4 - b - d) * h * 0.125, z,
-        Math.hypot(dx, dy) + h * 0.069, h * 0.105, 0, Math.atan2(dy, dx));
-    }
-  }
-}
+const bronze = 0x493932, trim = 0x755548, copper = 0x53857a, edge = 0x84b1a0;
+const dark = 0x284c49, granite = 0x988d7d, ivory = 0xd6c4a6;
 
 // A scale of one fits the terminal clock. A smaller pair sits back to back on Washington.
 function dial(b: Building, x: number, y: number, z: number, a: number, size: number, inset = 0) {
@@ -78,16 +57,6 @@ function clock(b: Building, x: number, z: number) {
   b.part('copper', prism(rect(7.9, 7.9, x, z), 58.55, 66.7, 0x49322c, rect(0.4, 0.4, x, z)));
   b.part('steel', dye(rod(0.16, 0.08, 3.5, x, 66.6, z), trim));
   b.part('lamp', dye(rod(0.18, 0.16, 0.24, x, 69.9, z), 0xff543d));
-}
-
-// A fanlight with a raised surround. Straight joints between the individual arch stones.
-function arch(f: Wall, m: Finish, colour: number, x: number, y: number, z: number, radius: number, rise: number, width: number, n = 13) {
-  for (let j = 0; j < n; j++) {
-    const a = j * pi / n, b = (j + 1) * pi / n;
-    const dx = radius * (cos(b) - cos(a)), dy = rise * (sin(b) - sin(a));
-    f(m, colour, x + radius * cos(a) + dx / 2, y + rise * sin(a) + dy / 2, z,
-      Math.hypot(dx, dy) + width * 0.12, width, width * 0.86, Math.atan2(dy, dx));
-  }
 }
 
 function waitingRoom(b: Building) {
@@ -223,81 +192,6 @@ function terminal() {
   block('ashlar', granite, -4, 3, 145, 47, 12, 38);
   block('copper', dark, -4, 9.3, 145, 48.6, 0.82, 39);
   return b.build(13.5, -110);
-}
-
-// A wall has its own horizontal axis, with negative depth towards the viewer.
-// Panels are drawn in elevation, then turned into the same frame as the masonry.
-function panel(b: Building, m: Finish, rgb: number, outline: P2[], z: number, d: number,
-  x = 0, depth = 0, turn = 0) {
-  const g = prism(outline.map(([u, y]) => [u, -y]), z, z + d, rgb);
-  b.part(m, g.rotateX(pi / 2).rotateY(-turn).translate(x, 0, depth));
-}
-
-function lantern(b: Building, x: number, z: number, foot: number, h: number) {
-  const f = b.wall(x, z);
-  f('paint', black, 0, foot + h / 2 - 0.42, 0, 0.1, h + 0.5, 0.1);
-  f('paint', black, 0, foot - 0.23, 0, 0.25, 1.8, 0.25);
-  for (const [y, w] of [[0.12, 0.42], [0.71, 0.31], [h - 0.44, 0.4], [h + 0.14, 0.6]]) {
-    f('paint', black, 0, foot + y, 0, w, 0.09, w);
-  }
-  f('lamp', 0xfce3af, 0, foot + h - 0.15, 0, 0.36, 0.54, 0.36);
-  for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) {
-    f('paint', black, dx, foot + h - 0.15, dz, 0.035, 0.58, 0.035);
-  }
-  b.part('paint', prism(rect(0.6, 0.6, x, z), foot + h + 0.16, foot + h + 0.42, black, rect(0.08, 0.08, x, z)));
-}
-
-// Slabs support the walker as well as replacing the generated surfacing. The path
-// follows the slope. At each stair the footing is level with the building.
-function stairCourt(width: number, from: number, to: number, door: number, base: number, top: number,
-  count: number, pathWidth: number, street: number, rgb: number, pathColour: number, offset = 0, center = 0) {
-  const strip = (w: number, a: number, b: number) => rect(w, b - a, center, (a + b) / 2).flat();
-  const f = { x: 0, z: 0, dx: 1, dz: 0 };
-  const piece = (a: number, b: number, y: number) => ({
-    p: strip(width, a, b), f, kind: 1, rgb, up: 0, clear: true,
-    share: [1, 1, 1, 1], level: Array(4).fill(y + offset), under: 0.1,
-  });
-  const range = (i: number) => from + (to - from) * i / count;
-  return {
-    x: 0, z: 0, own: [strip(width, from, door), strip(pathWidth, street, from)],
-    slabs: [
-      ...Array.from({ length: count }, (_, i) => piece(range(i), range(i + 1), base + (top - base) * (i + 1) / count)),
-      piece(to, door, top),
-      { p: strip(pathWidth, street, from), f, kind: 13.0625, rgb: pathColour, up: 0.075, clear: true },
-    ], kerbs: [],
-  };
-}
-
-function steps(b: Building, width: number, from: number, to: number, door: number, base: number,
-  top: number, count: number, colour: number, midRail: boolean | 'masonry', cheek: Finish = 'ashlar', center = 0) {
-  const f = b.wall(center), run = (to - from) / count, rise = (top - base) / count;
-  for (let i = 0; i < count; i++) {
-    const z = from + run * i, y = base + (i + 1) * rise;
-    f('stone', colour, 0, y - 0.28, z + run / 2, width, 0.56, run);
-    f('stone', 0xc6ad93, 0, y - 0.024, z - 0.012, width, 0.048, 0.052);
-  }
-  f('stone', colour, 0, top - 2.3, (door + to) / 2, width, 4.6, door - to);
-  for (const x of [-width / 2, width / 2]) {
-    if (midRail === 'masonry') {
-      panel(b, 'brick', 0x79483e, [[from, -3], [to, -3], [to, top + 0.32], [from, base + 0.32]],
-        -0.184, 0.368, x + center, 0, pi / 2);
-      const cap = b.wall(x + center, 0, pi / 2);
-      cap('stone', 0xd4bfa2, (to + from) / 2, (base + top) / 2 + 0.34, 0,
-        Math.hypot(to - from, top - base) + 0.14, 0.15, 0.448, Math.atan2(rise, run));
-      continue;
-    }
-    panel(b, cheek, colour, [[from, -3], [door, -3], [door, top + 0.23], [to, top + 0.23], [from, base + 0.23]],
-      -0.16, 0.32, x + center, 0, pi / 2);
-  }
-  if (midRail === 'masonry') return;
-  for (const x of midRail ? [-width / 2, 0, width / 2] : [-width / 2, width / 2]) {
-    const rail = b.wall(x + center, 0, pi / 2);
-    for (let i = 0; i <= count; i += x === 0 ? 3 : 1) {
-      rail('paint', black, from + i * run, base + i * rise + 0.47, 0, 0.055, 1.04, 0.055);
-    }
-    rail('paint', black, (to + from) / 2, (base + top) / 2 + 1, 0, Math.hypot(to - from, top - base), 0.087, 0.087, Math.atan2(rise, run));
-    if (x) rail('paint', black, (to + door) / 2, top + 1, 0, door - to, 0.087, 0.087);
-  }
 }
 
 // Edwin A. Stevens Hall. The front steps face 5th Street.
@@ -602,36 +496,6 @@ function stevensHall() {
     }
   }
   return b.build();
-}
-
-// Continuous glass, split into individual panes so the reflections vary across a bay.
-const mullion = 0x48515a, aluminium = 0xbac1c2, blueGlass = [0x3d677a, 0x48788b, 0x4c8499, 0x365867];
-function glazing(f: Wall, x: number, z: number, width: number, low: number, high: number, cols: number, rows: number, frame = mullion) {
-  const w = width / cols, h = (high - low) / rows;
-  for (let j = 0; j < cols; j++) {
-    const u = x - width / 2 + w * j;
-    for (let i = 0; i < rows; i++) {
-      f('glass', blueGlass[(j + i * 3) % 4], u + w / 2, low + h * (i + 0.5), z - 0.05, w, h, 0);
-    }
-  }
-  // Uprights and transoms span multiple panels.
-  for (let j = 0; j <= cols; j++) f('paint', frame, x + width * (j / cols - 0.5), (low + high) / 2, z - 0.11, 0.095, high - low, 0.21);
-  for (let i = 0; i <= rows; i++) f('paint', frame, x, low + h * i, z - 0.14, width + 0.1, 0.1, 0.15);
-}
-
-function entrance(f: Wall, u: number, v: number, level: number, bays: number) {
-  const w = bays * 2.23;
-  f('paint', mullion, u, level + 1.7, v, w + 0.33, 3.62, 0.26);
-  for (let i = 0; i < bays; i++) {
-    const centre = u + (i + 0.5 - bays / 2) * 2.23;
-    for (const s of [-1, 1]) {
-      f('glass', pane, centre + s * 0.53, level + 1.44, v - 0.15, 0.94, 2.44, 0.09);
-      f('steel', aluminium, centre + s * 0.14, level + 1.38, v - 0.26, 0.05, 0.84, 0.15);
-    }
-    f('glass', 0x5f909b, centre, level + 3.03, v - 0.16, 2.07, 0.54, 0.1);
-    f('lamp', cream, centre, level + 3.6, v - 0.8, 1.11, 0.056, 0.17);
-  }
-  f('paint', 0x6b747b, u, level + 3.73, v - 0.86, w + 1.15, 0.18, 2.21);
 }
 
 // Gateway Academic Center. The origin is in the gap over 6th Street.
@@ -1434,32 +1298,6 @@ const lawnBenches = [[18.56, 1.08, 12.4], [18.27, 1.04, 8.93], [16.94, 0.99, 6.2
   .map(([x, y, z]) => ({ x, y, z, a: Math.atan2(13 - x, z - 10.7) }));
 const benchFootprint = (x: number, z: number, a: number) =>
   rect(1.92, 0.62).map(([u, v]): P2 => [x + u * cos(a) - v * sin(a), z + v * cos(a) + u * sin(a)]);
-
-function parkBench(b: Building, x: number, y: number, z: number, a: number) {
-  const f = b.wall(x, z, a), iron = 0x27322f;
-  for (const side of [-0.78, 0.78]) {
-    for (const v of [-0.19, 0.21]) f('paint', iron, side, y + 0.23, v, 0.06, 0.72, 0.06);
-    f('paint', iron, side, y + 0.62, 0, 0.057, 0.052, 0.49);
-    f('paint', iron, side, y + 0.68, 0.215, 0.055, 0.52, 0.055);
-  }
-  for (let i = 0; i < 6; i++) {
-    f('paint', iron, 0, y + 0.45, -0.24 + i * 0.086, 1.92, 0.044, 0.067);
-    f('paint', 0x35443f, 0, y + 0.54 + i * 0.072, 0.17, 1.92, 0.055, 0.053);
-  }
-}
-
-function studyTable(b: Building, x: number, y: number, z: number) {
-  const f = b.wall(x, z, -0.49), iron = 0x293934;
-  for (let i = -3; i <= 3; i++) f('paint', 0x665441, 0, y + 0.79, i * 0.108, 1.97, 0.068, 0.098);
-  for (const s of [-1, 1]) {
-    for (const v of [0.71, 0.87]) f('paint', 0x756048, 0, y + 0.45, s * v, 1.97, 0.068, 0.147);
-    for (const v of [-0.68, 0.68]) {
-      f('paint', iron, v, y + 0.18, 0.65 * s, 0.065, 0.51, 0.067);
-      f('paint', iron, v, y + 0.56, 0.31 * s, 0.065, 0.41, 0.067);
-    }
-    f('paint', iron, s * 0.68, y + 0.39, 0, 0.077, 0.072, 1.82);
-  }
-}
 
 function libraryGreen(b: Building) {
   for (const [i, [x, y, z, size]] of lawnTrees.entries()) shadeTree(b, x, y, z, size, i + 1);
