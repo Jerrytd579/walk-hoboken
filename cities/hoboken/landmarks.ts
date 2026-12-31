@@ -1971,32 +1971,37 @@ const schaeferHall: P2[] = [[-21.3, -14.6], [24, -14.6], [24, -18.5], [28.1, -18
   [37.1, -12.5], [39.3, -9.1], [40.9, -5.2], [41.5, -1.2], [41.6, 18.4], [-21, 18.6],
   [-25.2, 17.4], [-30.9, 17.9], [-34.9, 16.7], [-37.2, 15], [-40, 11.9], [-41.1, 9.3],
   [-41.6, 1.6], [-24.8, 1.9], [-25, -1.5], [-23.7, -6.2], [-25.1, -6.2], [-25.1, -7.6], [-21.3, -7.6]];
-const schaeferPiers = Array.from({ length: 11 }, (_, j) => -20.94 + j * 4.48);
+const schaeferPiers = Array.from({ length: 11 }, (_, j) => -20.94 + j * 4.48).filter((_, i) => i !== 9);
 function schaefer() {
   const b = new Building(), f = b.wall(), brick = 0x834f42, frame = 0xbdb9ab;
   b.part('brick', prism(schaeferHall, -3.42, 9.63, brick));
   b.part('paint', prism(schaeferHall, 9.63, 9.88, 0x736f69));
   const lobby = b.wall(0, -14.6);
-  for (const [i, u] of schaeferPiers.entries()) {
+  for (const u of schaeferPiers) {
     f('brick', brick, u, 4.48, -18.16, 0.61, 9.89, 0.92);
     f('paint', 0x776151, u, 8.68, -18.16, 0.69, 0.24, 1);
-    if (i === 10) break;
-    const x = u + 2.24;
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = -18.7 + 4.48 * i;
     if (i === 1 || i === 3 || i === 6) {
       lobby('brick', 0x613a32, x, 4.44, -0.08, 4.45, 8.55, 0.22);
-    } else glazing(lobby, x, -0.09, 4.33, 2.19, 8.53, 5, 7, frame);
+    } else glazing(lobby, x, -0.09, 4.33, i === 0 ? 1.42 : 2.19, 8.53, 5, 7, frame);
     lobby('lamp', cream, x, 8.52, -2.33, 1.06, 0.08, 0.28);
-    if (i >= 8) {
-      for (const s of [-1, 1]) {
-        const dx = x + 0.69 * s;
-        lobby('paint', frame, dx, 2.98, -0.34, 1.42, 2.99, 0.14);
-        lobby('glass', pane, dx, 3.04, -0.43, 1.2, 2.68, 0.09);
-        lobby('paint', frame, dx - s * 0.44, 2.88, -0.56, 0.06, 0.88, 0.1);
-      }
-    }
+  }
+  // A double bay opens onto the main walk. Keep both the sightline to
+  // the doors and the through path between the piers and lobby unobstructed.
+  const entry = b.wall(19.4, -14.6);
+  glazing(entry, 0, -0.09, 8.81, 1.31, 8.53, 10, 7, frame);
+  entrance(entry, 0, -0.405, 1.366, 2);
+  entry('paint', 0x595348, 0, 5.42, -0.35, 5.46, 0.594, 0.233);
+  word(entry, 'SCHAEFER', 0, 5.425, -0.48, 0.286, false, cream);
+  for (const s of [-1, 1]) {
+    entry('lamp', cream, s * 3.29, 8.52, -2.33, 1.06, 0.08, 0.28);
+    entry('paint', frame, s * 3.23, 3.208, -0.43, 0.095, 3.62, 0.13);
+    entry('paint', frame, s * 3.23, 3.21, -0.466, 1.99, 0.073, 0.09);
   }
   // The outer canopy is an open truss. Leave a continuous path behind the piers.
-  f('paint', 0x5a5550, 1.4, 8.81, -17.13, 45.7, 0.39, 5.29);
+  f('paint', 0x787568, 1.4, 8.81, -17.13, 45.7, 0.39, 5.29);
   for (const y of [8.26, 8.69]) f('paint', frame, 1.41, y, -19.9, 45.74, 0.1, 0.17);
   for (let i = 0; i < 100; i++) f('paint', frame, -21.04 + 0.454 * i, 8.47, -19.9, 0.65, 0.064, 0.1, i % 2 ? 0.76 : -0.76);
   for (const u of schaeferPiers) f('paint', frame, u, 8.44, -18.24, 0.11, 0.39, 3.56);
@@ -2015,6 +2020,7 @@ function schaefer() {
     const [x, z] = schaeferHall[k], [dx, dz] = schaeferHall[k + 1];
     const curve = b.wall((x + dx) / 2, (z + dz) / 2, Math.atan2(dz - z, dx - x));
     glazing(curve, 0, -0.11, 2.94, 2.16, 7.47, 3, 5, frame);
+    curve('paint', 0xc3baaa, 0, 2.054, -0.174, 3.22, 0.152, 0.407);
     curve('paint', frame, 0, 8.76, -0.24, Math.hypot(dx - x, dz - z) + 0.24, 0.28, 0.73);
   }
   const west = b.wall(0, 18.55, pi);
@@ -2286,7 +2292,7 @@ export default [
     frontage: { width: 0, noParking: 0, free: [[1.41, -24.73, 5.86], [18.9, -19.72, 5.61]] },
     // Connect the sheltered path to the east-west walk at the southern end.
     floor() {
-      const own = [rect(45.24, 5.8, 1.37, -17.45).flat(), rect(4.36, 5.6, 19, -23.15).flat()];
+      const own = [rect(45.24, 5.8, 1.37, -17.45).flat(), rect(4.24, 9.51, 19.42, -25.105).flat()];
       const f = { x: 0, z: 0, dx: 1, dz: 0 };
       return { x: 0, z: 0, own, slabs: own.map(p => ({ p, f, kind: 1, rgb: 0xbfb4a3, up: 0.064, clear: true })), kerbs: [] };
     },
