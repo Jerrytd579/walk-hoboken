@@ -5,7 +5,7 @@ import {
   Building, aluminium, arch, black, blueGlass, cream, entrance, evergreen, gardenRail, glazing, gymApproach, gymEntry,
   lantern, mullion, pane, panel, parkBench, sapling, shadeTree, shrub, stairCourt, steps, studyTable, word,
   type Finish, type Wall,
-  torch,
+  howeEdges, howeEntry, howeWalk, torch,
 } from './later';
 
 const sin = Math.sin, cos = Math.cos, pi = Math.PI;
@@ -1229,12 +1229,14 @@ function universityCenter() {
 const howeTower: P2[] = [[-12.3, 2.45], [13.85, 2.45], [13.85, 4.5], [12.25, 4.5],
   [12.25, 9.35], [20.35, 9.35], [20.35, 24.35], [11.75, 24.35], [11.75, 27.35],
   [-3.4, 27.35], [-3.4, 24.15], [-12.3, 24.15]];
+// Recess the west lobby under the upper storeys so the ramp passes the corner.
+const howeLobby: P2[] = howeTower.map(([x, z]) => [Math.min(x, 18.6), z]);
 const howePodium: P2[] = [[-20.35, -27.35], [13.85, -27.35], [13.85, 2.45], [-12.3, 2.45],
   [-12.3, 10.2], [-20.35, 10.2]];
 
 function howeCenter() {
   const b = new Building(), f = b.wall(), cladding = 0x414044, pier = 0xd9cbb2, iron = 0x2a292d;
-  b.part('concrete', prism(howeTower, -6.5, 3.88, 0x585253));
+  b.part('concrete', prism(howeLobby, -6.5, 3.88, 0x585253));
   b.part('paint', prism(howeTower, 3.88, 52.54, cladding));
   b.part('concrete', prism(howeTower, 52.54, 53.04, 0x817f77));
   // Alternate the dark spandrels with bands of strip windows, twelve above the lobby.
@@ -1253,7 +1255,7 @@ function howeCenter() {
       face('concrete', pier, u + w / 2, 50.27, -0.11, w - 0.1, 5.45, 0.23);
       for (let i = start; i < 12; i++) {
         const tint = [0x46515a, 0x526068, 0x394851, 0x46535a, 0x637480][(j * 2 + i * 3) % 5];
-        face('glass', tint, u + w / 2, 5.66 + i * 3.66, -0.075, w - 0.14, 1.96, 0.11);
+        face('glass', tint, u + w / 2, 5.66 + i * 3.66, -0.13, w - 0.14, 1.96, 0);
       }
     }
   }
@@ -1268,17 +1270,7 @@ function howeCenter() {
     }
     face('concrete', 0x979184, 0, 14.21, -0.2, length + 0.59, 0.84, 0.69);
   }
-  const west = b.wall(20.35, 18.1, pi / 2);
-  glazing(west, -1.25, -0.07, 14.84, -0.57, 3.89, 10, 2, iron);
-  entrance(west, 0, -0.34, -0.48, 3);
-  // The drop-off canopy and its shallow ridge project west toward the lawn.
-  west('paint', 0x615f5e, 0, 3.85, -4.52, 8.38, 0.92, 9.24);
-  b.part('paint', prism(rect(9.57, 8.82, 24.89, 18.1), 4.31, 5.62, 0xc6ccbe, rect(5, 0.13, 24.89, 18.1)));
-  b.detail('howe', 0, 3.87, -9.18, 6.56, 0.98, 20.35, 18.1, pi / 2);
-  for (const s of [-1, 1]) {
-    west('steel', 0x787a79, 3.79 * s, 1.17, -8.52, 0.32, 4.65, 0.32);
-    west('lamp', cream, 2.84 * s, 3.37, -5.27, 0.15, 0.09, 5.64);
-  }
+  howeEntry(b);
   for (const x of [-6, 1.8, 9]) {
     f('paint', 0x73716f, x, 54.14, 15.76, 0.21, 2.64, 0.21);
     f('paint', 0xaba8a0, x, 53.08, 15.76, 1.47, 0.66, 1.47);
@@ -2105,7 +2097,8 @@ export default [
   {
     name: 'Wesley J. Howe Center', lat: 40.7448209, lon: -74.0238943, look: 193, high: true, clear: 14,
     spots: [[4, 15, 13], [-4, -10, 14], [24.5, 18.1, 7], [-14, -24, 6], [7, -25, 6]],
-    body: [howeTower, howePodium, rect(0.32, 0.32, 28.87, 14.31), rect(0.32, 0.32, 28.87, 21.89)],
+    body: [howeLobby, howePodium, ...howeEdges],
+    floor: howeWalk,
     frontage: { width: 0, noParking: 0, free: [[24.9, 18.1, 7], [17, -12, 4]] },
     build: howeCenter, move(o, _, night) { shine(o, night); },
   },
