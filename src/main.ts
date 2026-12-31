@@ -544,9 +544,11 @@ async function jump(s: Stop) {
   bound = s;
   // Far from where the city was started the plane map gets less exact, so begin anew there. After a failed start there is no city at all.
   if (!city || Math.hypot(x, z) > 12000 || city.world.tile(x, z)?.data.lod !== 0) { go({ ...p, lat: s.lat, lon: s.lon, look: s.look, see, exact: s.exact, top: undefined, town: undefined, result: s.site ? s : undefined }); return; }
-  const w = city.world, reach = s.site ? reachOf(w.origin, s) : 900;
-  // A search within the ride can reuse all its streets, including squares already on the way.
-  if (s.site && !w.stands(x, z, reach)) {
+  // The viewpoint and its building can straddle a map tile boundary. As on
+  // first load, wait for nearby ground before placing the walker on a landing.
+  const walkStop = s.exact && rider.walking && inHoboken(p) && inHoboken(s);
+  const w = city.world, reach = s.site ? reachOf(w.origin, s) : walkStop ? 110 : 900;
+  if ((s.site || walkStop) && !w.stands(x, z, reach)) {
     const since = performance.now(), turn = turnOfCity;
     mode = 'loading'; ui.riding(false); ui.cover(true, 'Filling in the neighborhood…');
     while (!w.stands(x, z, reach)) {
