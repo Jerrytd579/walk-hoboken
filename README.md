@@ -63,7 +63,7 @@ Follow Walker’s curved brick wall toward Schaefer Athletic Center and Samuel C
 
 ### Find a building
 
-Open **Landmarks** (`L`) to search 16 Stevens stops and 8 places around town. Choose **Stevens** to browse by the numbers on the [August 2025 campus map (PDF)](https://assets.stevens.edu/mviowpldu823/4pRkyEHgWAtjtu6XJSZEnF/7c8352d1e585b4875ba573640336e051/Stevens-Campus-map-2025-08-updated.pdf). To visit Williams Library, type `35` or `TRAC` and select the result. Search for `anchor` to start on Castle Point Lawn.
+Open **Landmarks** (`L`) to search 17 Stevens stops and 8 places around town. Choose **Stevens** to browse by the numbers on the [August 2025 campus map (PDF)](https://assets.stevens.edu/mviowpldu823/4pRkyEHgWAtjtu6XJSZEnF/7c8352d1e585b4875ba573640336e051/Stevens-Campus-map-2025-08-updated.pdf). To visit Williams Library, type `35` or `TRAC` and select the result. Search for `anchor` to start on Castle Point Lawn or `horse` to visit **The Torch Bearers** near Williams Library.
 
 <details>
 <summary>See the campus directory in the simulator</summary>

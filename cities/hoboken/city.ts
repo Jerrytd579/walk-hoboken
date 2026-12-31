@@ -78,5 +78,6 @@ export default {
     { name: 'Wesley J. Howe Center', kind: 'Tower', everyday: 'Administration', lat: 40.744695, lon: -74.02459, look: 55, exact: true, up: 21 },
     { name: 'Samuel C. Williams Library', kind: 'Library', everyday: 'Library & TRAC', lat: 40.744601, lon: -74.025018, look: 283, exact: true, up: 13 },
     { name: 'Schaefer Athletic Center', kind: 'Stadium', everyday: 'Athletics & recreation', lat: 40.744119, lon: -74.025318, look: 276, exact: true, up: 10 },
+    { name: 'The Torch Bearers', kind: 'Landmark', everyday: 'Sculpture by Anna Hyatt Huntington', lat: 40.7445425, lon: -74.0248089, look: 13, exact: true, up: 8 },
   ],
 } satisfies City;

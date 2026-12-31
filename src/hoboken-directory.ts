@@ -24,6 +24,7 @@ const campus: Record<string, { numbers: number[]; detail?: string; aliases?: str
   'Walker Gymnasium': { numbers: [40], detail: 'Athletics' },
   'Stevens Institute of Technology': { numbers: [], detail: 'Castle Point Lawn · S.S. Stevens anchor' },
   'Castle Point': { numbers: [], detail: 'Hudson River overlook', aliases: 'waterfront skyline' },
+  'The Torch Bearers': { numbers: [], aliases: 'horse equestrian statue monument torchbearers' },
 };
 
 // For a precise search, identify which part of a shared view the number means.
